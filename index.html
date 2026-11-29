@@ -857,30 +857,27 @@ function zlLoad(key, videoEl, loaderEl, setHls, getIframe, notify, unmute = true
     let done = false, played = false;
     const f0 = getIframe(); f0.style.display = 'none'; f0.src = '';
 
-    const fallback = async (msg) => {
+    // remember=true : ne mémorise QUE les échecs "durs" (flux vraiment introuvable)
+    const fallback = async (msg, remember) => {
         if (done) return; done = true;
         if (!alive()) return;
         setHls(null);
         videoEl.pause(); videoEl.removeAttribute('src'); videoEl.style.display = 'none';
         loaderEl.classList.remove('active');
-        // Page zonalive complète : son iframe interne transmet le bon Referer à gtazero,
-        // et le sandbox bloque l'ouverture de toute pub.
+        if (remember) localStorage.setItem('zl_bad', Date.now());
         const f = getIframe();
         f.src = 'https://zonalive.click/player/' + key;
         f.style.display = 'block';
         if (msg) notify(msg);
     };
-    const demote = () => {
-        if (!alive()) return;
-        localStorage.setItem('zl_bad', Date.now());
-        fallback('🔒 Mode sécurisé : clique sur 🔊 pour le son (aucune pub ne s\'ouvrira)');
-    };
-    // Verdict mémorisé 6 h : si le mode direct a échoué récemment, repli immédiat
-    if (Date.now() - (+localStorage.getItem('zl_bad') || 0) < 6 * 3600 * 1000) return fallback();
 
+    // Verdict mémorisé 10 min max (au lieu de 6 h)
+    if (Date.now() - (+localStorage.getItem('zl_bad') || 0) < 10 * 60 * 1000) return fallback(null, false);
+
+    // Watchdog allongé à 20 s (connexions lentes) et SANS mémorisation
     const watchdog = setTimeout(() => {
-        if (!done && !played && alive() && videoEl.readyState < 2) demote();
-    }, 12000);
+        if (!done && !played && alive() && videoEl.readyState < 2) fallback('🔒 Mode sécurisé : clique sur 🔊 pour le son', false);
+    }, 20000);
 
     if (!Hls.isSupported()) {
         if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
@@ -888,15 +885,15 @@ function zlLoad(key, videoEl, loaderEl, setHls, getIframe, notify, unmute = true
             videoEl.src = nativeUrl; videoEl.muted = !unmute;
             videoEl.play().catch(() => {});
             videoEl.addEventListener('playing', () => { played = true; loaderEl.classList.remove('active'); }, { once: true });
-            videoEl.addEventListener('error', () => { if (!done) demote(); }, { once: true });
+            videoEl.addEventListener('error', () => { if (!done) fallback(null, false); }, { once: true });
             return;
         }
         clearTimeout(watchdog);
-        return fallback();
+        return fallback(null, false);
     }
 
     videoEl.style.display = 'block';
-    const h = new Hls({ manifestLoadingTimeOut: 8000, manifestLoadingMaxRetry: 1, levelLoadingTimeOut: 8000, fragLoadingTimeOut: 15000 });
+    const h = new Hls({ manifestLoadingTimeOut: 10000, manifestLoadingMaxRetry: 2, levelLoadingTimeOut: 10000, fragLoadingTimeOut: 20000 });
     setHls(h);
     h.loadSource(nativeUrl);
     h.attachMedia(videoEl);
@@ -908,8 +905,10 @@ function zlLoad(key, videoEl, loaderEl, setHls, getIframe, notify, unmute = true
     });
     h.on(Hls.Events.ERROR, (e, d) => {
         if (!d.fatal || done || !alive()) return;
-        if (played) { played = false; h.loadSource(nativeUrl + '?fresh=1'); h.startLoad(); return; } // jeton expiré (~3 h) → reload frais
-        demote();
+        if (played) { played = false; h.loadSource(nativeUrl + '?fresh=1'); h.startLoad(); return; } // jeton ~3 h → reload frais
+        // Mémorise seulement si l'API répond "flux introuvable" (404/502), pas sur timeout réseau
+        const hard = d.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR;
+        fallback('🔒 Mode sécurisé : clique sur 🔊 pour le son', hard);
     });
 }
 
