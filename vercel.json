@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/proxy", "destination": "/api/proxy" }
+    { "source": "/api/proxy", "destination": "/api/proxy" },
+    { "source": "/live/:a/:b.m3u8", "destination": "/api/live?src=:a/:b" }
   ]
 }
