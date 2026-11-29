@@ -1,6 +1,13 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/api/proxy", "destination": "/api/proxy" },
-    { "source": "/live/:a/:b.m3u8", "destination": "/api/live?src=:a/:b" }
+    {
+      "source": "/api/proxy",
+      "destination": "/api/proxy"
+    },
+    {
+      "source": "/live/:a/:b.m3u8",
+      "destination": "/api/live?src=:a/:b"
+    }
   ]
 }
