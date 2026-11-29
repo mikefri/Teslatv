@@ -472,6 +472,17 @@ if (location.hostname.endsWith('github.io')) {
             .channel-card:hover { transform:translateX(4px); border-color:var(--accent); background:var(--bg-tertiary); }
         }
     </style>
+
+    <!-- ═══ PWA ═══ -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0a0e17">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TeslaTV">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/png" href="/icon-192.png">
+    
 </head>
 <body>
 
@@ -1240,5 +1251,15 @@ window['__onGCastApiAvailable']=ok=>{
 
 init();
 </script>
+
+<script>
+/* PWA : active l'installation de l'app */
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+</script>
+
+
+    
 </body>
 </html>
