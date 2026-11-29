@@ -586,7 +586,8 @@
             </div>
             <div class="loader" id="loader"><div class="spinner"></div></div>
             <video id="videoPlayer" controls autoplay playsinline></video>
-            <iframe id="iframePlayer" allowfullscreen allow="autoplay;encrypted-media" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
+            <iframe id="iframePlayer" allowfullscreen allow="autoplay;encrypted-media"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"></iframe>
         </div>
 
         <!-- MULTIVIEW -->
@@ -841,83 +842,6 @@ function render() {
     }).join('');
 }
 
-/* ── ZONALIVE : lecture native sans pub + repli sécurisé automatique ── */
-function zlKey(url) {
-    const u = String(url);
-    // Nouvelle forme : https://teslatv01.vercel.app/live/4/11.m3u8
-    let m = u.match(/\/live\/([a-z0-9_-]+\/[a-z0-9_-]+)\.m3u8/i);
-    if (m) return m[1];
-    // Ancienne forme (détection auto des gists existants) : https://zonalive.click/player/4/11
-    m = u.match(/zonalive\.click\/player\/([a-z0-9_-]+\/[a-z0-9_-]+)/i);
-    return m ? m[1] : null;
-}
-function zlLoad(key, videoEl, loaderEl, setHls, getIframe, notify, unmute = true, alive = () => true) {
-    const nativeUrl = '/live/' + key + '.m3u8';
-    let done = false, played = false;
-    const f0 = getIframe(); f0.style.display = 'none'; f0.src = '';
-
-    const fallback = async (msg) => {
-        if (done) return; done = true;
-        if (!alive()) return;
-        setHls(null);
-        videoEl.pause(); videoEl.removeAttribute('src'); videoEl.style.display = 'none';
-        loaderEl.classList.add('active');
-        // Dernier recours : page zonalive sandboxée (les pubs ne peuvent pas s'ouvrir)
-        let pageUrl = 'https://zonalive.click/player/' + key;
-        try {
-            const r = await fetch('/api/live?page=' + encodeURIComponent(key));
-            const j = await r.json();
-            if (j.page) pageUrl = j.page; // lecteur interne, sans la couche pub zonalive
-        } catch (e) {}
-        if (!alive()) return;
-        const f = getIframe();
-        f.src = pageUrl; f.style.display = 'block';
-        loaderEl.classList.remove('active');
-        if (msg) notify(msg);
-    };
-    const demote = () => {
-        if (!alive()) return;
-        localStorage.setItem('zl_bad', Date.now());
-        fallback('🔒 Mode sécurisé : clique sur 🔊 pour le son (aucune pub ne s\'ouvrira)');
-    };
-    // Verdict mémorisé 6 h : si le mode direct a échoué récemment, repli immédiat
-    if (Date.now() - (+localStorage.getItem('zl_bad') || 0) < 6 * 3600 * 1000) return fallback();
-
-    const watchdog = setTimeout(() => {
-        if (!done && !played && alive() && videoEl.readyState < 2) demote();
-    }, 12000);
-
-    if (!Hls.isSupported()) {
-        if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
-            videoEl.style.display = 'block';
-            videoEl.src = nativeUrl; videoEl.muted = !unmute;
-            videoEl.play().catch(() => {});
-            videoEl.addEventListener('playing', () => { played = true; loaderEl.classList.remove('active'); }, { once: true });
-            videoEl.addEventListener('error', () => { if (!done) demote(); }, { once: true });
-            return;
-        }
-        clearTimeout(watchdog);
-        return fallback();
-    }
-
-    videoEl.style.display = 'block';
-    const h = new Hls({ manifestLoadingTimeOut: 8000, manifestLoadingMaxRetry: 1, levelLoadingTimeOut: 8000, fragLoadingTimeOut: 15000 });
-    setHls(h);
-    h.loadSource(nativeUrl);
-    h.attachMedia(videoEl);
-    h.on(Hls.Events.MANIFEST_PARSED, () => { if (alive()) { videoEl.muted = !unmute; videoEl.play().catch(() => {}); } });
-    h.on(Hls.Events.FRAG_LOADED, () => {
-        if (!played) { played = true; notify('📡 Flux direct : son actif, zéro pub'); }
-        localStorage.removeItem('zl_bad');
-        loaderEl.classList.remove('active');
-    });
-    h.on(Hls.Events.ERROR, (e, d) => {
-        if (!d.fatal || done || !alive()) return;
-        if (played) { played = false; h.loadSource(nativeUrl + '?fresh=1'); h.startLoad(); return; } // jeton expiré (~3 h) → reload frais
-        demote();
-    });
-}
-
 /* ── LECTURE UNIQUE ── */
 function play(id) {
     const item=state.list.find(i=>i.id===id); if(!item) return;
@@ -942,14 +866,9 @@ function play(id) {
     loader.classList.add('active');
 
     const url=item.url;
-    const zl=zlKey(url);
     const isStream=/\.(m3u8|mpd|mp4)(\?.*)?$/i.test(url);
 
-    if(zl){
-        zlLoad(zl, video, loader,
-            h=>{ if(hls){try{hls.destroy();}catch(e){}} hls=h; },
-            ()=>iframe, toast, true, ()=>state.current===item);
-    } else if(!isStream){
+    if(!isStream){
         iframe.src=url.includes('mega.nz')?url.replace('/file/','/embed/'):url;
         iframe.style.display='block';
         loader.classList.remove('active');
@@ -1077,35 +996,20 @@ function mvLoadSlot(slotIndex, item) {
     loaderEl.classList.add('active');
     videoEl.muted = !slot.soundActive;
 
-    const oldIf = $(`mvIframe_${slotIndex}`);
-    if(oldIf) { oldIf.style.display='none'; oldIf.src=''; }
-
     const url = item.url;
-    const zl  = zlKey(url);
     const isStream = /\.(m3u8|mpd|mp4)(\?.*)?$/i.test(url);
 
-    const getMvIframe = () => {
+    if(!isStream) {
+        videoEl.style.display='none';
+        loaderEl.classList.remove('active');
         let ifrEl = $(`mvIframe_${slotIndex}`);
         if(!ifrEl) {
             ifrEl = document.createElement('iframe');
             ifrEl.id = `mvIframe_${slotIndex}`;
             ifrEl.style.cssText='width:100%;height:100%;border:none;position:absolute;inset:0;z-index:2';
             ifrEl.allow='autoplay;encrypted-media';
-            ifrEl.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
-            ifrEl.setAttribute('referrerpolicy','no-referrer');
             $(`mvSlot_${slotIndex}`).appendChild(ifrEl);
         }
-        return ifrEl;
-    };
-
-    if(zl) {
-        zlLoad(zl, videoEl, loaderEl,
-            h => { if(slot.hls){try{slot.hls.destroy();}catch(e){}} slot.hls=h; },
-            getMvIframe, toast, slot.soundActive, ()=>mvSlots[slotIndex].item===item);
-    } else if(!isStream) {
-        videoEl.style.display='none';
-        loaderEl.classList.remove('active');
-        const ifrEl = getMvIframe();
         ifrEl.src = url;
         ifrEl.style.display='block';
     } else if(url.endsWith('.mpd')) {
@@ -1133,11 +1037,9 @@ function mvLoadSlot(slotIndex, item) {
         }
     }
 
-    if(!videoEl.dataset.wired) {
-        videoEl.dataset.wired='1';
-        videoEl.addEventListener('waiting', ()=>loaderEl.classList.add('active'), {passive:true});
-        videoEl.addEventListener('playing', ()=>loaderEl.classList.remove('active'), {passive:true});
-    }
+    videoEl.addEventListener('waiting', ()=>loaderEl.classList.add('active'), {passive:true});
+    videoEl.addEventListener('playing', ()=>loaderEl.classList.remove('active'), {passive:true});
+
     updateMvSoundUI();
 }
 
