@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeslaTV — Générateur d'icônes</title>
+<style>
+ body{background:#0a0e17;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px}
+ h1{font-size:1.3rem}
+ canvas{border-radius:24px;border:1px solid rgba(255,255,255,.15)}
+ .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+ button{padding:12px 20px;border:none;border-radius:10px;background:#00d9ff;color:#000;font-weight:700;font-size:1rem;cursor:pointer}
+ p{color:#8b93a7;font-size:.9rem;text-align:center;max-width:420px;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>📺 Icônes TeslaTV</h1>
+<canvas id="preview" width="192" height="192"></canvas>
+<div class="btns">
+ <button onclick="dl(192)">📥 icon-192.png</button>
+ <button onclick="dl(512)">📥 icon-512.png</button>
+</div>
+<p>Clique sur les 2 boutons, puis envoie les 2 fichiers téléchargés à la racine du dépôt GitHub (Add file → Upload files).</p>
+<script>
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function draw(size){
+ const c=document.createElement('canvas');c.width=c.height=size;
+ const x=c.getContext('2d'),u=size/512;
+ x.fillStyle='#0a0e17';x.fillRect(0,0,size,size);
+ const g=x.createRadialGradient(256*u,250*u,30*u,256*u,256*u,310*u);
+ g.addColorStop(0,'rgba(0,217,255,.18)');g.addColorStop(1,'rgba(0,217,255,0)');
+ x.fillStyle=g;x.fillRect(0,0,size,size);
+ x.strokeStyle='#00d9ff';x.lineCap='round';
+ x.lineWidth=20*u;
+ x.beginPath();x.moveTo(256*u,148*u);x.lineTo(192*u,90*u);x.moveTo(256*u,148*u);x.lineTo(320*u,90*u);x.stroke();
+ x.lineWidth=22*u;rr(x,118*u,150*u,276*u,218*u,34*u);x.stroke();
+ x.fillStyle='#00d9ff';
+ x.beginPath();x.moveTo(228*u,214*u);x.lineTo(228*u,304*u);x.lineTo(308*u,259*u);x.closePath();x.fill();
+ return c;
+}
+function dl(size){
+ draw(size).toBlob(b=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='icon-'+size+'.png';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ },'image/png');
+}
+document.getElementById('preview').getContext('2d').drawImage(draw(192),0,0);
+</script>
+</body>
+</html>
