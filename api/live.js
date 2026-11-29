@@ -1,83 +1,39 @@
+// api/live.js — résout zonalive vers le flux HLS (avec le Referer exigé par le fournisseur)
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
+const HEADERS = { 'User-Agent': UA, 'Accept': '*/*', 'Referer': 'https://zonalive.click/' };
+const cache = new Map();
+
+const get = async (url, ms = 7000) => {
+    const r = await fetch(url, { headers: HEADERS, redirect: 'follow', signal: AbortSignal.timeout(ms) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+};
+
 export default async function handler(req, res) {
-    if (req.method === 'OPTIONS') {
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', '*');
-        return res.status(200).end();
-    }
-
-    const { url } = req.query;
-    if (!url) return res.status(400).json({ error: 'Missing url' });
-
-    // ── SÉCURITÉ : validation de l'URL ──────────────────────────
-    let u;
-    try { u = new URL(url); } catch { return res.status(400).json({ error: 'url invalide' }); }
-    const host = u.hostname.toLowerCase();
-    if (!/^https?:$/.test(u.protocol)
-        || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)
-        || host.endsWith('.local') || host.endsWith('.internal'))
-        return res.status(403).json({ error: 'hôte interdit' });
-
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store');
     try {
-        const response = await fetch(url, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', 'Accept': '*/*' },
-            redirect: 'follow',
-        });
+        const src = String(req.query.src || '');
+        if (!/^[\w-]+\/[\w-]+$/.test(src)) return res.status(400).json({ error: 'src invalide' });
 
-        const contentType = response.headers.get('content-type') || 'application/octet-stream';
-
-        // ── SÉCURITÉ : ce proxy ne sert JAMAIS de pages HTML ─────
-        if (contentType.includes('text/html'))
-            return res.status(403).json({ error: 'contenu non autorisé' });
-
-        const finalUrl = response.url || url;
-        const base = finalUrl.substring(0, finalUrl.lastIndexOf('/') + 1);
-
-        // ── MPD DASH ──────────────────────────────────────────────
-        if (url.endsWith('.mpd') || contentType.includes('dash+xml')) {
-            let text = await response.text();
-            text = text.replace(/<BaseURL>([^<]+)<\/BaseURL>/g, (_, href) => {
-                if (href.startsWith('http')) return `<BaseURL>${href}</BaseURL>`;
-                try { return `<BaseURL>${new URL(href, base).href}</BaseURL>`; }
-                catch { return `<BaseURL>${href}</BaseURL>`; }
-            });
-            if (!text.includes('<BaseURL>')) {
-                text = text.replace(/(<Period[^>]*>)/, `$1\n    <BaseURL>${base}</BaseURL>`);
-            }
-            res.setHeader('Access-Control-Allow-Origin', '*');
-            res.setHeader('Content-Type', 'application/dash+xml');
-            res.setHeader('Cache-Control', 'no-cache');
-            return res.status(200).send(text);
+        const hit = cache.get(src);
+        let m3u8;
+        if (hit && hit.exp > Date.now() && !req.query.fresh) {
+            m3u8 = hit.url;
+        } else {
+            const page = await get('https://zonalive.click/player/' + src);
+            let inner = (page.match(/<iframe[^>]+src="([^"]+)"/i) || [])[1];
+            if (!inner) throw new Error('lecteur introuvable');
+            if (inner.startsWith('//')) inner = 'https:' + inner;
+            const html = await get(inner);
+            const urls = [...html.matchAll(/["'](https?:\/\/[^"']+?\.m3u8[^"']*)["']/g)]
+                .map(m => m[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/'));
+            if (!urls.length) throw new Error('flux introuvable');
+            m3u8 = urls.find(u => u.includes('edge.')) || urls[0];
+            cache.set(src, { url: m3u8, exp: Date.now() + 60e3 });
         }
-
-        // ── HLS m3u8 ──────────────────────────────────────────────
-        if (url.includes('.m3u8') || contentType.includes('mpegurl')) {
-            let text = await response.text();
-            const lines = text.split('\n').map(line => {
-                const t = line.trim();
-                if (!t || t.startsWith('#')) {
-                    return line.replace(/URI="([^"]+)"/g, (_, href) => {
-                        const abs = href.startsWith('http') ? href : new URL(href, base).href;
-                        return `URI="/api/proxy?url=${encodeURIComponent(abs)}"`;
-                    });
-                }
-                const abs = t.startsWith('http') ? t : new URL(t, base).href;
-                return `/api/proxy?url=${encodeURIComponent(abs)}`;
-            });
-            res.setHeader('Access-Control-Allow-Origin', '*');
-            res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-            res.setHeader('Cache-Control', 'no-cache');
-            return res.status(200).send(lines.join('\n'));
-        }
-
-        // ── Segments vidéo/audio et tout le reste ─────────────────
-        const body = await response.arrayBuffer();
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Content-Type', contentType);
-        res.setHeader('Cache-Control', 'no-cache');
-        return res.status(200).send(Buffer.from(body));
-
+        return res.redirect(302, '/api/proxy?url=' + encodeURIComponent(m3u8));
     } catch (e) {
-        return res.status(500).json({ error: e.message });
+        return res.status(502).json({ error: e.message });
     }
 }
