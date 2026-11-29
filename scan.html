@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeslaTV — Scanner de chaînes</title>
+<style>
+  :root{--bg:#0a0e17;--bg2:#151b2b;--bg3:#1e2738;--accent:#00d9ff;--txt:#fff;--txt2:#8b93a7;--border:rgba(255,255,255,.1);--ok:#22c55e;--ko:#ef4444}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:system-ui,sans-serif;padding:16px;display:flex;flex-direction:column;gap:12px;height:100dvh}
+  h1{font-size:1.2rem}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input[type=number]{width:75px;padding:8px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:#fff}
+  button{padding:9px 16px;border:none;border-radius:8px;background:var(--accent);color:#000;font-weight:700;cursor:pointer}
+  button.secondary{background:var(--bg3);color:var(--txt);border:1px solid var(--border)}
+  button:disabled{opacity:.4;cursor:default}
+  .progress{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+  .progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+  .wrap{flex:1;display:flex;gap:14px;min-height:0}
+  .list{flex:1;overflow-y:auto;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:8px}
+  .row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer}
+  .row:hover{background:var(--bg3)}
+  .row .num{width:52px;font-weight:700}
+  .row .st{width:150px;font-size:.85rem}
+  .ok{color:var(--ok)}.ko{color:var(--ko)}.wait{color:var(--txt2)}
+  .row .h{font-size:.8rem;color:var(--txt2);flex:1}
+  .preview{width:42%;display:flex;flex-direction:column;gap:8px}
+  .preview iframe{flex:1;width:100%;border:1px solid var(--border);border-radius:12px;background:#000}
+  textarea{width:100%;height:110px;background:var(--bg2);color:#9f9;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:.75rem}
+  .info{font-size:.8rem;color:var(--txt2)}
+  @media(max-width:800px){.wrap{flex-direction:column}.preview{width:100%;height:300px}}
+</style>
+</head>
+<body>
+<h1>🔎 Scanner zonalive</h1>
+<div class="bar">
+  <label>Serveur <input type="number" id="srv" value="4" min="1"></label>
+  <label>De <input type="number" id="from" value="1" min="1"></label>
+  <label>À <input type="number" id="to" value="100" min="1"></label>
+  <button id="go">Scanner</button>
+  <button id="stop" class="secondary" disabled>Stop</button>
+  <button id="retry" class="secondary">Re-tester les ❌</button>
+  <button id="copy" class="secondary">📋 JSON des ✅</button>
+  <span class="info" id="count"></span>
+</div>
+<div class="progress"><div id="pbar"></div></div>
+<div class="wrap">
+  <div class="list" id="list"></div>
+  <div class="preview">
+    <div class="info">Clique une ligne ✅ pour prévisualiser (sandbox anti-pub) et identifier la chaîne :</div>
+    <iframe id="prev" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay;encrypted-media" allowfullscreen></iframe>
+  </div>
+</div>
+<textarea id="out" placeholder="Le JSON pour ton gist apparaîtra ici après « JSON des ✅ »"></textarea>
+<script>
+const $=id=>document.getElementById(id);
+let results={}, running=false, stopFlag=false;
+
+function row(n){
+  let el=$('r'+n);
+  if(!el){
+    el=document.createElement('div');el.className='row';el.id='r'+n;
+    el.innerHTML=`<input type="checkbox" onclick="event.stopPropagation()"><span class="num">#${n}</span><span class="st wait">…</span><span class="h"></span>`;
+    el.onclick=()=>{ if(results[n]?.ok) $('prev').src=`https://zonalive.click/player/${$('srv').value}/${n}`; };
+    $('list').appendChild(el);
+  }
+  return el;
+}
+function setRow(n,ok,label,h){
+  results[n]={ok,h};
+  const el=row(n),st=el.querySelector('.st');
+  st.textContent=label;st.className='st '+(ok?'ok':'ko');
+  el.querySelector('.h').textContent=h||'';
+  el.querySelector('input').checked=ok;
+  const v=Object.values(results);
+  $('count').textContent=`✅ ${v.filter(r=>r.ok).length} actives / ${v.length} testées`;
+}
+async function testOne(n){
+  const srv=$('srv').value;
+  row(n);
+  try{
+    const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
+    const r=await fetch(`/live/${srv}/${n}.m3u8`,{signal:ctrl.signal});
+    const txt=await r.text();clearTimeout(t);
+    if(txt.trimStart().startsWith('#EXTM3U')){
+      let h='';const m=txt.match(/url=([^&\s]+)/);
+      if(m){try{h=(decodeURIComponent(m[1]).match(/\/(H[^\/]+)\//)||[])[1]||'';}catch(e){}}
+      setRow(n,true,'✅ ACTIF',h);
+    }else{
+      let msg='hors ligne';try{msg=JSON.parse(txt).error||msg;}catch(e){}
+      setRow(n,false,'❌ '+msg);
+    }
+  }catch(e){setRow(n,false,'❌ timeout');}
+}
+async function run(nums){
+  if(running)return;running=true;stopFlag=false;
+  $('go').disabled=true;$('stop').disabled=false;
+  nums.slice().sort((a,b)=>a-b).forEach(row);
+  let done=0;const total=nums.length;const queue=[...nums];
+  const worker=async()=>{
+    while(queue.length&&!stopFlag){
+      await testOne(queue.shift());
+      done++;$('pbar').style.width=(done/total*100)+'%';
+      await new Promise(r=>setTimeout(r,400));
+    }
+  };
+  await Promise.all([worker(),worker()]);
+  running=false;$('go').disabled=false;$('stop').disabled=true;
+}
+$('go').onclick=()=>{
+  const a=+$('from').value,b=+$('to').value;
+  if(b<a||b-a>300)return alert('Plage invalide (max 300 numéros à la fois)');
+  $('pbar').style.width='0';
+  run(Array.from({length:b-a+1},(_,i)=>a+i));
+};
+$('stop').onclick=()=>{stopFlag=true;};
+$('retry').onclick=()=>{
+  const bad=Object.entries(results).filter(([n,r])=>!r.ok).map(([n])=>+n);
+  if(!bad.length)return alert('Aucun ❌ à re-tester');
+  $('pbar').style.width='0';run(bad);
+};
+$('copy').onclick=()=>{
+  const srv=$('srv').value;
+  const sel=[...document.querySelectorAll('.row')].filter(el=>el.querySelector('input').checked).map(el=>+el.id.slice(1));
+  const json=sel.map(n=>({id:300+n,name:'Chaîne '+n+(results[n]?.h?' ('+results[n].h+')':''),logo:'',category:'Sport',url:`https://zonalive.click/player/${srv}/${n}`}));
+  $('out').value=JSON.stringify(json,null,2);
+  navigator.clipboard?.writeText($('out').value);
+};
+</script>
+</body>
+</html>
