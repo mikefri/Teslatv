@@ -470,92 +470,31 @@ if (location.hostname.endsWith('github.io')) {
         }
         @media (hover:hover) {
             .channel-card:hover { transform:translateX(4px); border-color:var(--accent); background:var(--bg-tertiary); }
+        }
 
-
-
-                   }
-
-
-/* ═══ INTRO + DÉCOR DE NOËL ═══ */
-#introOverlay {
-    position:fixed; inset:0; z-index:10000; background:#000;
-    display:flex; align-items:center; justify-content:center;
-    transition:opacity 0.4s;
-}
-#introOverlay.hide { opacity:0; pointer-events:none; }
-#introOverlay.noel { background:linear-gradient(180deg,#0e2247,#081428 55%,#050b16); }
-
-/* Cadre vidéo (sucre d'orge en mode Noël) */
-.intro-frame {
-    position:relative; z-index:1;
-    width:min(92vw, calc(72dvh * 16 / 9));
-    aspect-ratio:16/9;
-    border-radius:18px; overflow:hidden;
-}
-#introOverlay.noel .intro-frame {
-    padding:8px;
-    background:repeating-linear-gradient(45deg,#e63946 0 14px,#fff 14px 28px);
-    box-shadow:0 0 45px rgba(230,57,70,0.35), 0 0 90px rgba(46,204,113,0.25);
-}
-#introVideo { width:100%; height:100%; object-fit:contain; background:#000; border-radius:12px; display:block; }
-
-/* Boutons */
-.intro-btn {
-    position:absolute; z-index:3; min-height:48px; padding:10px 18px;
-    border-radius:12px; border:1px solid rgba(255,255,255,0.25);
-    background:rgba(0,0,0,0.55); color:#fff;
-    font-family:'Inter',sans-serif; font-size:0.95rem; font-weight:600;
-    cursor:pointer; touch-action:manipulation;
-}
-#introSkip  { top:calc(14px + var(--safe-top)); right:14px; }
-#introSound { bottom:calc(14px + var(--safe-bottom)); right:14px; }
-
-/* Décor (affiché seulement en mode Noël) */
-.intro-decor { display:none; position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
-#introOverlay.noel .intro-decor { display:block; }
-
-/* Guirlande lumineuse */
-.intro-lights {
-    position:absolute; top:calc(10px + var(--safe-top)); left:0; right:0;
-    display:flex; justify-content:space-around;
-    padding:4px 12px 0; border-top:2px solid rgba(255,255,255,0.18);
-}
-.intro-bulb { width:10px; height:10px; border-radius:50%; animation:introTwinkle 1.5s ease-in-out infinite alternate; }
-@keyframes introTwinkle { from{opacity:0.3} to{opacity:1} }
-
-/* Neige */
-.intro-flake { position:absolute; top:0; color:#fff; animation:introFall linear infinite; }
-@keyframes introFall {
-    from { transform:translate3d(0,-8vh,0); }
-    to   { transform:translate3d(var(--drift,0px),108vh,0); }
-}
-
-/* Traîneau du Père Noël */
-.intro-sleigh {
-    position:absolute; top:16%; left:100%;
-    font-size:clamp(22px,4vw,38px);
-    animation:introFly 18s linear 2s infinite;
-}
-@keyframes introFly { to { transform:translateX(-170vw); } }
-
-/* Coins et message */
-.intro-corner { position:absolute; font-size:clamp(28px,5vw,54px); filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6)); }
-.intro-corner.tl { left:14px; top:calc(44px + var(--safe-top)); }
-.intro-corner.bl { left:14px; bottom:calc(14px + var(--safe-bottom)); }
-.intro-greeting {
-    position:absolute; top:calc(36px + var(--safe-top)); left:50%; transform:translateX(-50%);
-    font-family:'Syne',sans-serif; font-weight:800;
-    font-size:clamp(1rem,3vw,1.5rem); color:#ffd166;
-    text-shadow:0 0 18px rgba(255,209,102,0.5); white-space:nowrap;
-}
-@media (max-width:600px) { .intro-greeting { top:calc(74px + var(--safe-top)); } }
-
-/* Accessibilité : on coupe les animations si l'appareil le demande */
-@media (prefers-reduced-motion:reduce) {
-    .intro-flake, .intro-sleigh { display:none; }
-    .intro-bulb { animation:none; }
-}
-        
+        /* ═══ INTRO (le décor est géré par decor.js) ═══ */
+        #introOverlay {
+            position:fixed; inset:0; z-index:10000; background:#000;
+            display:flex; align-items:center; justify-content:center;
+            transition:opacity 0.4s;
+        }
+        #introOverlay.hide { opacity:0; pointer-events:none; }
+        .intro-frame {
+            position:relative; z-index:1;
+            width:min(92vw, calc(72dvh * 16 / 9));
+            aspect-ratio:16/9;
+            border-radius:18px; overflow:hidden;
+        }
+        #introVideo { width:100%; height:100%; object-fit:contain; background:#000; border-radius:12px; display:block; }
+        .intro-btn {
+            position:absolute; z-index:3; min-height:48px; padding:10px 18px;
+            border-radius:12px; border:1px solid rgba(255,255,255,0.25);
+            background:rgba(0,0,0,0.55); color:#fff;
+            font-family:'Inter',sans-serif; font-size:0.95rem; font-weight:600;
+            cursor:pointer; touch-action:manipulation;
+        }
+        #introSkip  { top:calc(14px + var(--safe-top)); right:14px; }
+        #introSound { bottom:calc(14px + var(--safe-bottom)); right:14px; }
     </style>
 
     <!-- ═══ PWA ═══ -->
@@ -567,29 +506,17 @@ if (location.hostname.endsWith('github.io')) {
     <meta name="apple-mobile-web-app-title" content="TeslaTV">
     <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="icon" type="image/png" href="/icon-192.png">
-    
+
 </head>
 <body>
-    <!-- ═══ INTRO AU LANCEMENT ═══ -->
-<!-- ═══ INTRO + DÉCOR ═══ -->
+
+<!-- ═══ INTRO AU LANCEMENT (décor géré par decor.js) ═══ -->
 <div id="introOverlay">
-    <div class="intro-decor" id="introDecor">
-        <div class="intro-lights" id="introLights"></div>
-        <div id="introSnow"></div>
-        <div class="intro-sleigh">🦌🦌🦌🎅</div>
-        <div class="intro-corner tl">🎁</div>
-        <div class="intro-corner bl">⛄🎁</div>
-        <div class="intro-greeting">🎄 Joyeux Noël 🎄</div>
-    </div>
     <div class="intro-frame">
        <video id="introVideo" src="intro.mp4" muted playsinline preload="auto"></video>
     </div>
     <button id="introSkip" class="intro-btn">Passer ⏭</button>
-
 </div>
-
-
-    
 
 <div class="toast" id="toast"></div>
 
@@ -604,7 +531,6 @@ if (location.hostname.endsWith('github.io')) {
         <div class="mode-switcher">
             <button class="mode-btn active" onclick="switchMode('tv')">TV</button>
             <button class="mode-btn tvbis-btn" onclick="switchMode('tvbis')">Sport</button>
-           
             <button class="mode-btn multi-btn" onclick="switchMode('multi')">
                 <svg style="width:13px;height:13px;fill:currentColor;vertical-align:-1px;margin-right:3px" viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>Multi
             </button>
@@ -681,7 +607,7 @@ if (location.hostname.endsWith('github.io')) {
                     <svg id="mFavIcon" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                 </button>
                 <button class="ctrl-btn" onclick="togglePiP()" title="PiP">
-                    <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.97h18v14.05z"/></svg>
+                    <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
                 </button>
                 <button class="ctrl-btn" onclick="toggleFullscreen()" title="Plein Écran">
                     <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
@@ -1208,7 +1134,6 @@ function mvLoadSlot(slotIndex, item) {
             ifrEl.style.cssText='width:100%;height:100%;border:none;position:absolute;inset:0;z-index:2';
             ifrEl.allow='autoplay;encrypted-media';
             ifrEl.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
-            
             $(`mvSlot_${slotIndex}`).appendChild(ifrEl);
         }
         return ifrEl;
@@ -1365,10 +1290,8 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <script>
-/* ═══ INTRO + DÉCOR : au lancement, jamais bloquante ═══ */
+/* ═══ INTRO : au lancement, jamais bloquante (décor géré par decor.js) ═══ */
 (function () {
-    const DECOR_NOEL = true;   // ← mets false après les fêtes, l'intro redevient noire
-
     const overlay = document.getElementById('introOverlay');
     const v       = document.getElementById('introVideo');
     const sndBtn  = document.getElementById('introSound');
@@ -1376,43 +1299,6 @@ if ('serviceWorker' in navigator) {
     // Déjà vue pendant cette session → on ne la remontre pas.
     if (sessionStorage.getItem('introSeen')) { overlay.remove(); return; }
 
-    /* ── Construction du décor ── */
-    if (DECOR_NOEL) {
-        overlay.classList.add('noel');
-
-        // Guirlande : 18 ampoules de 4 couleurs qui clignotent en décalé
-        const lights = document.getElementById('introLights');
-        const colors = ['#ff5252','#ffd166','#69f0ae','#40c4ff'];
-        for (let i = 0; i < 18; i++) {
-            const b = document.createElement('span');
-            b.className = 'intro-bulb';
-            const c = colors[i % 4];
-            b.style.background = c;
-            b.style.boxShadow = '0 0 10px 2px ' + c;
-            b.style.animationDelay = (Math.random() * 2).toFixed(2) + 's';
-            lights.appendChild(b);
-        }
-
-        // Neige : 28 flocons, tailles/vitesse/dérive aléatoires
-        const snow = document.getElementById('introSnow');
-        for (let i = 0; i < 28; i++) {
-            const f = document.createElement('span');
-            f.className = 'intro-flake';
-            f.textContent = Math.random() < 0.5 ? '❅' : '❆';
-            f.style.left = (Math.random() * 100) + '%';
-            f.style.fontSize = (8 + Math.random() * 10) + 'px';
-            f.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
-            f.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
-            const d = 6 + Math.random() * 8;
-            f.style.animationDuration = d + 's';
-            f.style.animationDelay = (-Math.random() * d) + 's'; // négatif = neige déjà en cours au lancement
-            snow.appendChild(f);
-        }
-    } else {
-        document.getElementById('introDecor').remove();
-    }
-
-    /* ── Logique de l'intro (inchangée) ── */
     let started = false, closed = false;
 
     function closeIntro() {
@@ -1420,7 +1306,7 @@ if ('serviceWorker' in navigator) {
         sessionStorage.setItem('introSeen', '1');
         v.pause();
         overlay.classList.add('hide');
-        setTimeout(() => overlay.remove(), 450);   // tout le décor est supprimé → zéro animation qui tourne derrière
+        setTimeout(() => overlay.remove(), 450);   // tout est supprimé → zéro animation qui tourne derrière
     }
 
     function toggleSound() {
@@ -1440,6 +1326,9 @@ if ('serviceWorker' in navigator) {
     v.play().catch(closeIntro);
 })();
 </script>
-    
+
+<!-- ═══ DÉCORS + PANNEAU ADMIN (5 taps sur l'horloge, ou #deco dans l'URL) ═══ -->
+<script src="decor.js"></script>
+
 </body>
 </html>
