@@ -1,11 +1,13 @@
 /* ═══════════════════════════════════════════════════════════
-   TeslaTV — decor.js (version ADMIN, v2)
+   TeslaTV — decor.js (version ADMIN, v3)
    Décor de l'intro décidé par l'admin, publié pour TOUS via un gist.
    • Tous les appareils lisent decor.json au lancement (comme les chaînes).
    • Panneau admin caché : 5 taps rapides sur l'horloge, ou #deco dans l'URL.
    • Publier exige une clé GitHub (permission « Gists » write), stockée
      uniquement sur l'appareil de l'admin — jamais dans le code.
    • Chaque fête est signée « TeslaTV vous souhaite… » au-dessus du message.
+   • Sans décor (choix « Aucun décor » ou jour sans fête en Automatique) :
+     accueil sobre « Bienvenue sur TeslaTV », sans particules ni cadre.
    ── CONFIG : colle l'ID de ton gist decor.json dans GIST_ID ci-dessous ──
 ═══════════════════════════════════════════════════════════ */
 (function () {
@@ -126,6 +128,17 @@ const BRANDS = {
     halloween: 'TeslaTV vous souhaite un'
 };
 
+/* Accueil sans décor : « Bienvenue sur TeslaTV ».
+   Utilisé par le choix « Aucun décor » ET par les jours sans fête du mode
+   Automatique. Sobre : fond noir, ni particules, ni guirlande, ni cadre. */
+const WELCOME = {
+    id: 'welcome', name: 'Bienvenue',
+    bg: null, frame: null, lights: null, snow: null, flyer: null, corners: null,
+    brand: 'Bienvenue sur',
+    greeting: 'TeslaTV', greetColor: '#00d9ff',
+    gradient: true, bigTitle: true, underline: true
+};
+
 /* ── 2. MODE AUTO : le calendrier décide (Pâques calculée chaque année) ── */
 function easter(y) { // dimanche de Pâques — algorithme de Meeus
     const a=y%19, b=Math.floor(y/100), c=y%100, d=Math.floor(b/4), e=b%4,
@@ -153,8 +166,8 @@ function autoTheme() {
     return null;
 }
 function resolve(id) {
-    if (id === 'off') return null;
-    if (id === 'auto') return autoTheme();
+    if (id === 'off') return WELCOME;
+    if (id === 'auto') return autoTheme() || WELCOME;
     return byId(id);
 }
 
@@ -174,10 +187,12 @@ if (!document.getElementById('dvrStyle')) {
 .dvr-corner{position:absolute;font-size:clamp(28px,5vw,54px);filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));}
 .dvr-tl{left:14px;top:calc(44px + env(safe-area-inset-top,0px));}
 .dvr-bl{left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));}
-.dvr-greeting{position:absolute;top:calc(30px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(1rem,3vw,1.5rem);white-space:nowrap;}
+.dvr-greeting{position:absolute;top:calc(30px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(1rem,3vw,1.5rem);white-space:nowrap;animation:dvrGreet .8s ease-out both;}
+@keyframes dvrGreet{from{opacity:0}to{opacity:1}}
 .dvr-brand{font-family:'Inter',sans-serif;font-weight:600;font-size:.62em;letter-spacing:.08em;text-transform:uppercase;opacity:.9;}
+.dvr-underline{display:block;width:140px;height:2px;border-radius:2px;margin-top:3px;}
 @media (max-width:600px){.dvr-greeting{top:calc(74px + env(safe-area-inset-top,0px));}}
-@media (prefers-reduced-motion:reduce){.dvr-flake,.dvr-flyer{display:none}.dvr-bulb{animation:none}#dvrPanel.open .dvr-card{animation:none}.dvr-opt.live .dvr-live{animation:none}}
+@media (prefers-reduced-motion:reduce){.dvr-flake,.dvr-flyer{display:none}.dvr-bulb{animation:none}.dvr-greeting{animation:none}#dvrPanel.open .dvr-card{animation:none}.dvr-opt.live .dvr-live{animation:none}}
 #dvrPanel{position:fixed;inset:0;z-index:10001;background:rgba(4,7,14,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:1rem;}
 #dvrPanel.open{display:flex;}
 .dvr-card{width:min(94vw,560px);max-height:88dvh;overflow-y:auto;background:linear-gradient(180deg,var(--bg-secondary,#151b2b),var(--bg-primary,#0a0e17));border:1px solid var(--border,rgba(255,255,255,.1));border-radius:18px;padding:1.2rem;box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(0,217,255,.06);scrollbar-width:thin;scrollbar-color:rgba(0,217,255,.45) rgba(255,255,255,.06);}
@@ -228,7 +243,7 @@ if (!document.getElementById('dvrStyle')) {
 
 /* ── 4. CONSTRUCTION DU DÉCOR (intro ou aperçu) ── */
 function buildDecor(host, t) {
-    host.style.background = t.bg;
+    if (t.bg) host.style.background = t.bg; // pas de bg → fond noir conservé (accueil)
     const layer = document.createElement('div');
     layer.className = 'dvr-layer';
 
@@ -281,7 +296,7 @@ function buildDecor(host, t) {
         if (t.corners.bl) { const c = document.createElement('div'); c.className = 'dvr-corner dvr-bl'; c.textContent = t.corners.bl; layer.appendChild(c); }
     }
 
-    if (t.greeting) { // vœu de fête, signé TeslaTV
+    if (t.greeting) { // vœu de fête (ou accueil), signé TeslaTV
         const g = document.createElement('div');
         g.className = 'dvr-greeting';
         const brand = document.createElement('span');
@@ -293,8 +308,27 @@ function buildDecor(host, t) {
         g.appendChild(brand);
         g.appendChild(msg);
         const col = t.greetColor || '#ffd166';
-        g.style.color = col;
-        g.style.textShadow = '0 0 18px ' + col + '80';
+        const clipOK = window.CSS && CSS.supports &&
+            (CSS.supports('-webkit-background-clip', 'text') || CSS.supports('background-clip', 'text'));
+        if (t.gradient && clipOK) { // titre en dégradé de marque (accueil TeslaTV)
+            msg.style.background = 'linear-gradient(90deg,#ffffff,' + col + ')';
+            msg.style.webkitBackgroundClip = 'text';
+            msg.style.backgroundClip = 'text';
+            msg.style.webkitTextFillColor = 'transparent';
+            msg.style.color = 'transparent';
+            brand.style.color = '#aab3c5';
+            g.style.filter = 'drop-shadow(0 0 16px ' + col + '59)';
+        } else { // couleur pleine (fêtes, ou navigateur sans background-clip:text)
+            g.style.color = col;
+            g.style.textShadow = '0 0 18px ' + col + '80';
+        }
+        if (t.bigTitle) msg.style.fontSize = 'clamp(1.5rem,4.5vw,2.3rem)';
+        if (t.underline) { // fin trait lumineux sous le titre d'accueil
+            const u = document.createElement('span');
+            u.className = 'dvr-underline';
+            u.style.background = 'linear-gradient(90deg,transparent,' + col + ',transparent)';
+            g.appendChild(u);
+        }
         layer.appendChild(g);
     }
 
@@ -315,13 +349,11 @@ function applyToIntro(id) {
     appliedId = id;
     const old = overlay.querySelector('.dvr-layer');
     if (old) old.remove();
+    overlay.style.background = '';
     const frame = overlay.querySelector('.intro-frame');
+    if (frame) { frame.style.padding = ''; frame.style.background = ''; frame.style.boxShadow = ''; }
     const t = resolve(id);
-    if (!t) { // décor coupé → intro sobre
-        overlay.style.background = '';
-        if (frame) { frame.style.padding = ''; frame.style.background = ''; frame.style.boxShadow = ''; }
-        return;
-    }
+    if (!t) return;
     buildDecor(overlay, t);
     if (frame && t.frame) {
         frame.style.padding = '8px';
@@ -356,7 +388,7 @@ fetchConfig().then(c => {
 /* ── 6. PANNEAU ADMIN ── */
 const OPTIONS = [
     { id: 'auto', icon: '🗓️', name: 'Automatique', period: 'selon la date' },
-    { id: 'off',  icon: '⬛', name: 'Aucun décor', period: 'intro sobre' },
+    { id: 'off',  icon: '⬛', name: 'Aucun décor', period: 'accueil simple' },
     ...THEMES
 ];
 let selected = published.theme;
@@ -402,7 +434,8 @@ function createPanel() {
         '<div class="dvr-title"><span>🎨</span><span class="dvr-title-text">Admin — Décorations</span></div>' +
         '<div class="dvr-status" id="dvrStatus">…</div>' +
         '<div class="dvr-sub">Choisis un décor puis « Publier pour tous » : il s\'applique à tous les appareils ' +
-        'à leur prochaine intro, signé TeslaTV. « Automatique » suit le calendrier (Noël, Pâques, 14 Juillet…).</div>';
+        'à leur prochaine intro, signé TeslaTV. « Automatique » suit le calendrier (Noël, Pâques, 14 Juillet…). ' +
+        'Sans décor, l\'intro affiche « Bienvenue sur TeslaTV ».</div>';
 
     const grid = document.createElement('div');
     grid.className = 'dvr-grid';
@@ -600,7 +633,7 @@ document.addEventListener('keydown', e => {
     else if (p && p.classList.contains('open')) { p.classList.remove('open'); e.stopPropagation(); }
 }, true);
 
-/* Console : TeslaDecor.open(), TeslaDecor.preview('noel'), TeslaDecor.publish('noel'), TeslaDecor.status() */
+/* Console : TeslaDecor.open(), TeslaDecor.preview('off'), TeslaDecor.publish('noel'), TeslaDecor.status() */
 window.TeslaDecor = {
     open: openPanel,
     preview: preview,
