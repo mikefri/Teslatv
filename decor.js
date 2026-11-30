@@ -1,15 +1,18 @@
 /* ═══════════════════════════════════════════════════════════
-   TeslaTV — decor.js (version ADMIN)
-   Le décor est décidé par l'admin et publié pour TOUS via un gist.
-   - Tous les appareils lisent decor.json au lancement (comme les chaînes).
-   - Panneau admin caché : 5 taps rapides sur l'horloge, ou #deco dans l'URL.
-   - Publier nécessite une clé GitHub (permission Gists write), stockée
-     uniquement sur l'appareil de l'admin, jamais dans le code.
+   TeslaTV — decor.js (version ADMIN, v2)
+   Décor de l'intro décidé par l'admin, publié pour TOUS via un gist.
+   • Tous les appareils lisent decor.json au lancement (comme les chaînes).
+   • Panneau admin caché : 5 taps rapides sur l'horloge, ou #deco dans l'URL.
+   • Publier exige une clé GitHub (permission « Gists » write), stockée
+     uniquement sur l'appareil de l'admin — jamais dans le code.
+   • Chaque fête est signée « TeslaTV vous souhaite… » au-dessus du message.
+   ── CONFIG : colle l'ID de ton gist decor.json dans GIST_ID ci-dessous ──
 ═══════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
+if (window.TeslaDecor) return; // déjà chargé → on ne double rien
 
-/* ── 0. CONFIG : colle ici l'ID de ton gist decor.json ── */
+/* ── 0. CONFIG ── */
 const GIST_ID   = 'REMPLACE_PAR_ID_DU_GIST';
 const GIST_USER = 'mikefri';
 const GIST_FILE = 'decor.json';
@@ -73,7 +76,7 @@ const THEMES = [
       frame: { bg: 'linear-gradient(135deg,#3b5bdb,#748ffc)',
                shadow: '0 0 40px rgba(59,91,219,.35)' },
       lights: null,
-      snow: { symbols: ['🪻','💙'], count: 16, minSize: 10, maxSize: 18, minDur: 10, maxDur: 18 },
+      snow: { symbols: ['💙','🤍'], count: 16, minSize: 10, maxSize: 18, minDur: 10, maxDur: 18 },
       flyer: { text: '🕊️', top: '15%', dur: 22 },
       corners: { tl: '🇫🇷', bl: '🕯️' },
       greeting: '🕊️ Devoir de mémoire 🕊️', greetColor: '#9db4ff' },
@@ -111,8 +114,20 @@ const THEMES = [
 const byId = id => THEMES.find(t => t.id === id) || null;
 const validId = id => id === 'auto' || id === 'off' || !!byId(id);
 
-/* ── 2. MODE AUTO : thème selon la date du jour ── */
-function easter(y) { // dimanche de Pâques (algorithme de Meeus)
+/* Signature TeslaTV au-dessus de chaque vœu (surcharge possible : brand: '…' dans un thème) */
+const BRANDS = {
+    noel:      'TeslaTV vous souhaite un',
+    nouvelan:  'TeslaTV vous souhaite une',
+    paques:    'TeslaTV vous souhaite de',
+    muguet:    'TeslaTV vous offre',
+    memoire:   'TeslaTV se souvient',
+    musique:   'TeslaTV vous souhaite une bonne',
+    juillet:   'TeslaTV fête avec vous',
+    halloween: 'TeslaTV vous souhaite un'
+};
+
+/* ── 2. MODE AUTO : le calendrier décide (Pâques calculée chaque année) ── */
+function easter(y) { // dimanche de Pâques — algorithme de Meeus
     const a=y%19, b=Math.floor(y/100), c=y%100, d=Math.floor(b/4), e=b%4,
           f=Math.floor((b+8)/25), g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30,
           i=Math.floor(c/4), k=c%4, l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+22*l)/451),
@@ -143,9 +158,11 @@ function resolve(id) {
     return byId(id);
 }
 
-/* ── 3. CSS injecté ── */
-const style = document.createElement('style');
-style.textContent = `
+/* ── 3. CSS injecté (décors + panneau, scrollbar et états inclus) ── */
+if (!document.getElementById('dvrStyle')) {
+    const style = document.createElement('style');
+    style.id = 'dvrStyle';
+    style.textContent = `
 .dvr-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
 .dvr-lights{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;display:flex;justify-content:space-around;padding:4px 12px 0;border-top:2px solid rgba(255,255,255,.18);}
 .dvr-bulb{width:10px;height:10px;border-radius:50%;animation:dvrTwinkle 1.5s ease-in-out infinite alternate;}
@@ -157,39 +174,59 @@ style.textContent = `
 .dvr-corner{position:absolute;font-size:clamp(28px,5vw,54px);filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));}
 .dvr-tl{left:14px;top:calc(44px + env(safe-area-inset-top,0px));}
 .dvr-bl{left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));}
-.dvr-greeting{position:absolute;top:calc(36px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(1rem,3vw,1.5rem);white-space:nowrap;}
+.dvr-greeting{position:absolute;top:calc(30px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(1rem,3vw,1.5rem);white-space:nowrap;}
+.dvr-brand{font-family:'Inter',sans-serif;font-weight:600;font-size:.62em;letter-spacing:.08em;text-transform:uppercase;opacity:.9;}
 @media (max-width:600px){.dvr-greeting{top:calc(74px + env(safe-area-inset-top,0px));}}
-@media (prefers-reduced-motion:reduce){.dvr-flake,.dvr-flyer{display:none}.dvr-bulb{animation:none}}
-#dvrPanel{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:1rem;}
+@media (prefers-reduced-motion:reduce){.dvr-flake,.dvr-flyer{display:none}.dvr-bulb{animation:none}#dvrPanel.open .dvr-card{animation:none}.dvr-opt.live .dvr-live{animation:none}}
+#dvrPanel{position:fixed;inset:0;z-index:10001;background:rgba(4,7,14,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:1rem;}
 #dvrPanel.open{display:flex;}
-.dvr-card{width:min(94vw,560px);max-height:88dvh;overflow-y:auto;background:var(--bg-secondary,#151b2b);border:1px solid var(--border,rgba(255,255,255,.1));border-radius:18px;padding:1.2rem;}
-.dvr-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:.4rem;}
-.dvr-status{font-size:.8rem;color:var(--accent,#00d9ff);background:rgba(0,217,255,.07);border:1px solid rgba(0,217,255,.25);border-radius:8px;padding:7px 10px;margin-bottom:.7rem;}
+.dvr-card{width:min(94vw,560px);max-height:88dvh;overflow-y:auto;background:linear-gradient(180deg,var(--bg-secondary,#151b2b),var(--bg-primary,#0a0e17));border:1px solid var(--border,rgba(255,255,255,.1));border-radius:18px;padding:1.2rem;box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(0,217,255,.06);scrollbar-width:thin;scrollbar-color:rgba(0,217,255,.45) rgba(255,255,255,.06);}
+.dvr-card:focus{outline:none;}
+.dvr-card::-webkit-scrollbar{width:10px;}
+.dvr-card::-webkit-scrollbar-track{background:rgba(255,255,255,.05);border-radius:8px;}
+.dvr-card::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(0,217,255,.55),rgba(124,58,237,.55));border-radius:8px;border:2px solid var(--bg-secondary,#151b2b);}
+.dvr-card::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(0,217,255,.9),rgba(124,58,237,.9));}
+#dvrPanel.open .dvr-card{animation:dvrIn .28s cubic-bezier(.2,.9,.3,1.15) both;}
+@keyframes dvrIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.dvr-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem;}
+.dvr-title-text{background:linear-gradient(90deg,#fff,var(--accent,#00d9ff));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#fff;}
+.dvr-status{font-size:.8rem;color:var(--accent,#00d9ff);background:rgba(0,217,255,.07);border:1px solid rgba(0,217,255,.25);border-radius:8px;padding:7px 10px;margin-bottom:.7rem;line-height:1.4;}
+.dvr-status.warn{color:#ffd166;background:rgba(255,209,102,.08);border-color:rgba(255,209,102,.35);}
 .dvr-sub{font-size:.78rem;color:var(--text-secondary,#8b93a7);margin-bottom:.9rem;line-height:1.45;}
-.dvr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;}
-.dvr-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;background:var(--bg-primary,#0a0e17);border:2px solid rgba(255,255,255,.08);border-radius:12px;cursor:pointer;color:var(--text-primary,#fff);font-family:'Inter',sans-serif;transition:.15s;touch-action:manipulation;}
-.dvr-opt:hover{border-color:rgba(0,217,255,.5);}
-.dvr-opt.sel{border-color:var(--accent,#00d9ff);background:rgba(0,217,255,.08);}
+.dvr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;}
+.dvr-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;min-height:92px;background:var(--bg-primary,#0a0e17);border:2px solid rgba(255,255,255,.08);border-radius:12px;cursor:pointer;color:var(--text-primary,#fff);font-family:'Inter',sans-serif;transition:transform .15s,border-color .15s,background .15s;touch-action:manipulation;}
+.dvr-opt:hover{border-color:rgba(0,217,255,.5);transform:translateY(-1px);}
+.dvr-opt:active{transform:scale(.97);}
+.dvr-opt.sel{border-color:var(--accent,#00d9ff);background:rgba(0,217,255,.08);box-shadow:0 0 16px rgba(0,217,255,.15);}
 .dvr-opt-icon{font-size:1.6rem;line-height:1;}
-.dvr-opt-name{font-weight:600;font-size:.85rem;text-align:center;}
+.dvr-opt-name{font-weight:600;font-size:.85rem;text-align:center;line-height:1.2;}
 .dvr-opt-period{font-size:.68rem;color:var(--text-secondary,#8b93a7);text-align:center;}
-.dvr-live{display:none;position:absolute;top:5px;right:6px;font-size:.58rem;font-weight:700;color:#69f0ae;background:rgba(105,240,174,.12);border:1px solid rgba(105,240,174,.4);border-radius:5px;padding:1px 5px;text-transform:uppercase;}
-.dvr-opt.live .dvr-live{display:block;}
-.dvr-actions{display:flex;gap:8px;margin-top:1rem;}
-.dvr-btn{flex:1;padding:11px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:var(--bg-tertiary,#1e2738);color:var(--text-primary,#fff);font-weight:600;font-size:.85rem;cursor:pointer;touch-action:manipulation;}
-.dvr-btn.primary{background:var(--accent,#00d9ff);color:#000;border-color:var(--accent,#00d9ff);}
+.dvr-live{display:none;position:absolute;top:5px;right:6px;font-size:.58rem;font-weight:700;color:#69f0ae;background:rgba(105,240,174,.12);border:1px solid rgba(105,240,174,.4);border-radius:5px;padding:1px 5px;text-transform:uppercase;letter-spacing:.04em;}
+.dvr-opt.live .dvr-live{display:block;animation:dvrLive 2.4s ease-in-out infinite;}
+@keyframes dvrLive{0%,100%{opacity:1}50%{opacity:.55}}
+.dvr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1rem;}
+.dvr-btn{flex:1;min-width:104px;min-height:44px;padding:11px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:var(--bg-tertiary,#1e2738);color:var(--text-primary,#fff);font-family:'Inter',sans-serif;font-weight:600;font-size:.85rem;cursor:pointer;transition:.15s;touch-action:manipulation;}
+.dvr-btn:not(.primary):hover{border-color:var(--accent,#00d9ff);color:var(--accent,#00d9ff);}
+.dvr-btn.primary{background:linear-gradient(135deg,#00d9ff,#00ffa3);color:#000;border-color:transparent;box-shadow:0 4px 18px rgba(0,217,255,.25);}
+.dvr-btn.primary:hover{filter:brightness(1.08);}
 .dvr-btn:disabled{opacity:.5;cursor:wait;}
 .dvr-publish{width:100%;margin-top:8px;padding:13px;font-size:.95rem;}
 .dvr-token{margin-top:1rem;border-top:1px solid rgba(255,255,255,.1);padding-top:.8rem;}
 .dvr-token-label{font-size:.78rem;font-weight:600;margin-bottom:.4rem;}
 .dvr-token-row{display:flex;gap:6px;}
-.dvr-token-row input{flex:1;min-width:0;padding:9px 10px;background:var(--bg-primary,#0a0e17);border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#fff;font-size:.8rem;font-family:'Inter',sans-serif;}
-.dvr-token-row button{width:42px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:var(--bg-tertiary,#1e2738);color:#fff;cursor:pointer;font-size:.95rem;}
+.dvr-token-row input{flex:1;min-width:0;padding:9px 10px;background:var(--bg-primary,#0a0e17);border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#fff;font-size:16px;font-family:'Inter',sans-serif;}
+.dvr-token-row input::placeholder{color:var(--text-secondary,#8b93a7);font-size:.8rem;}
+.dvr-token-row input:focus{border-color:var(--accent,#00d9ff);}
+.dvr-token-row button{width:42px;min-height:42px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:var(--bg-tertiary,#1e2738);color:#fff;cursor:pointer;font-size:.95rem;transition:.15s;}
+.dvr-token-row button:hover{border-color:var(--accent,#00d9ff);}
 .dvr-token-hint{font-size:.68rem;color:var(--text-secondary,#8b93a7);margin-top:.4rem;line-height:1.4;}
+.dvr-foot{margin-top:.8rem;font-size:.68rem;color:var(--text-secondary,#8b93a7);text-align:center;}
+.dvr-opt:focus-visible,.dvr-btn:focus-visible,.dvr-token-row button:focus-visible,.dvr-token-row input:focus-visible{outline:2px solid var(--accent,#00d9ff);outline-offset:2px;}
 `;
-document.head.appendChild(style);
+    document.head.appendChild(style);
+}
 
-/* ── 4. CONSTRUCTION DU DÉCOR ── */
+/* ── 4. CONSTRUCTION DU DÉCOR (intro ou aperçu) ── */
 function buildDecor(host, t) {
     host.style.background = t.bg;
     const layer = document.createElement('div');
@@ -225,12 +262,12 @@ function buildDecor(host, t) {
             f.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
             const dur = minD + Math.random() * (maxD - minD);
             f.style.animationDuration = dur + 's';
-            f.style.animationDelay = (-Math.random() * dur) + 's';
+            f.style.animationDelay = (-Math.random() * dur) + 's'; // négatif = déjà en cours au lancement
             layer.appendChild(f);
         }
     }
 
-    if (t.flyer) { // élément qui traverse l'écran (traîneau, avion…)
+    if (t.flyer) { // élément qui traverse l'écran (traîneau, avion, colombe…)
         const fl = document.createElement('div');
         fl.className = 'dvr-flyer';
         fl.textContent = t.flyer.text;
@@ -244,10 +281,17 @@ function buildDecor(host, t) {
         if (t.corners.bl) { const c = document.createElement('div'); c.className = 'dvr-corner dvr-bl'; c.textContent = t.corners.bl; layer.appendChild(c); }
     }
 
-    if (t.greeting) { // message de fête
+    if (t.greeting) { // vœu de fête, signé TeslaTV
         const g = document.createElement('div');
         g.className = 'dvr-greeting';
-        g.textContent = typeof t.greeting === 'function' ? t.greeting() : t.greeting;
+        const brand = document.createElement('span');
+        brand.className = 'dvr-brand';
+        brand.textContent = t.brand || BRANDS[t.id] || 'TeslaTV vous souhaite';
+        const msg = document.createElement('span');
+        msg.className = 'dvr-msg';
+        msg.textContent = typeof t.greeting === 'function' ? t.greeting() : t.greeting;
+        g.appendChild(brand);
+        g.appendChild(msg);
         const col = t.greetColor || '#ffd166';
         g.style.color = col;
         g.style.textShadow = '0 0 18px ' + col + '80';
@@ -273,7 +317,7 @@ function applyToIntro(id) {
     if (old) old.remove();
     const frame = overlay.querySelector('.intro-frame');
     const t = resolve(id);
-    if (!t) {
+    if (!t) { // décor coupé → intro sobre
         overlay.style.background = '';
         if (frame) { frame.style.padding = ''; frame.style.background = ''; frame.style.boxShadow = ''; }
         return;
@@ -288,13 +332,19 @@ function applyToIntro(id) {
 
 async function fetchConfig() {
     if (!CONFIGURED) return null;
-    const r = await fetch(RAW_URL + '?t=' + Date.now());
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const c = await r.json();
-    if (!c || !validId(c.theme)) throw new Error('config invalide');
-    published = { theme: c.theme, updated: +c.updated || 0 };
-    ls.set(LS_CACHE, JSON.stringify(published));
-    return published;
+    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+        const r = await fetch(RAW_URL + '?t=' + Date.now(), ctrl ? { signal: ctrl.signal } : {});
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const c = await r.json();
+        if (!c || !validId(c.theme)) throw new Error('config invalide');
+        published = { theme: c.theme, updated: +c.updated || 0 };
+        ls.set(LS_CACHE, JSON.stringify(published));
+        return published;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
 }
 
 /* Au lancement : cache (ou auto) tout de suite, puis le gist fait foi */
@@ -310,6 +360,7 @@ const OPTIONS = [
     ...THEMES
 ];
 let selected = published.theme;
+let touched = false;
 
 function optionLabel(id) {
     const o = OPTIONS.find(x => x.id === id);
@@ -322,6 +373,7 @@ function refreshPanel() {
     });
     const st = document.getElementById('dvrStatus');
     if (st) {
+        st.classList.toggle('warn', !CONFIGURED);
         if (!CONFIGURED) {
             st.textContent = '⚠️ GIST_ID non configuré dans decor.js — publication impossible';
         } else {
@@ -339,25 +391,31 @@ function refreshPanel() {
 function createPanel() {
     const p = document.createElement('div');
     p.id = 'dvrPanel';
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-modal', 'true');
+    p.setAttribute('aria-label', 'Admin décorations');
+
     const card = document.createElement('div');
     card.className = 'dvr-card';
+    card.tabIndex = -1;
     card.innerHTML =
-        '<div class="dvr-title">🎨 Admin — Décorations</div>' +
+        '<div class="dvr-title"><span>🎨</span><span class="dvr-title-text">Admin — Décorations</span></div>' +
         '<div class="dvr-status" id="dvrStatus">…</div>' +
         '<div class="dvr-sub">Choisis un décor puis « Publier pour tous » : il s\'applique à tous les appareils ' +
-        'à leur prochaine intro. « Automatique » suit le calendrier (Noël, Pâques, 14 Juillet…).</div>';
+        'à leur prochaine intro, signé TeslaTV. « Automatique » suit le calendrier (Noël, Pâques, 14 Juillet…).</div>';
 
     const grid = document.createElement('div');
     grid.className = 'dvr-grid';
     OPTIONS.forEach(o => {
         const b = document.createElement('button');
+        b.type = 'button';
         b.className = 'dvr-opt';
         b.dataset.id = o.id;
         b.innerHTML = '<span class="dvr-live">en ligne</span>' +
                       '<span class="dvr-opt-icon">' + o.icon + '</span>' +
                       '<span class="dvr-opt-name">' + o.name + '</span>' +
                       '<span class="dvr-opt-period">' + o.period + '</span>';
-        b.addEventListener('click', () => { selected = o.id; refreshPanel(); });
+        b.addEventListener('click', () => { selected = o.id; touched = true; refreshPanel(); });
         grid.appendChild(b);
     });
     card.appendChild(grid);
@@ -365,14 +423,21 @@ function createPanel() {
     const actions = document.createElement('div');
     actions.className = 'dvr-actions';
     const bPrev = document.createElement('button');
+    bPrev.type = 'button';
     bPrev.className = 'dvr-btn';
     bPrev.textContent = '👁 Aperçu';
     bPrev.addEventListener('click', () => preview(selected));
     const bReplay = document.createElement('button');
+    bReplay.type = 'button';
     bReplay.className = 'dvr-btn';
     bReplay.textContent = '▶ Revoir l\'intro';
-    bReplay.addEventListener('click', () => { sessionStorage.removeItem('introSeen'); location.reload(); });
+    bReplay.addEventListener('click', () => {
+        sessionStorage.removeItem('introSeen');
+        if (location.hash === '#deco') history.replaceState(null, '', location.pathname + location.search);
+        location.reload();
+    });
     const bClose = document.createElement('button');
+    bClose.type = 'button';
     bClose.className = 'dvr-btn';
     bClose.textContent = '✕ Fermer';
     bClose.addEventListener('click', () => p.classList.remove('open'));
@@ -380,6 +445,7 @@ function createPanel() {
     card.appendChild(actions);
 
     const bPub = document.createElement('button');
+    bPub.type = 'button';
     bPub.className = 'dvr-btn primary dvr-publish';
     bPub.id = 'dvrPublish';
     bPub.textContent = '🚀 Publier pour tous';
@@ -392,12 +458,17 @@ function createPanel() {
         '<div class="dvr-token-label">🔑 Clé GitHub — reste uniquement sur cet appareil</div>' +
         '<div class="dvr-token-row">' +
         '<input type="password" id="dvrToken" autocomplete="off" spellcheck="false" placeholder="Colle ta clé GitHub ici">' +
-        '<button id="dvrTokenSave" title="Enregistrer la clé">💾</button>' +
-        '<button id="dvrTokenDel" title="Oublier la clé">🗑</button>' +
+        '<button type="button" id="dvrTokenSave" title="Enregistrer la clé">💾</button>' +
+        '<button type="button" id="dvrTokenDel" title="Oublier la clé">🗑</button>' +
         '</div>' +
         '<div class="dvr-token-hint">GitHub → Settings → Developer settings → Fine-grained token → permission « Gists » (write). ' +
         'Ou token classic avec le scope « gist ». La clé n\'est jamais envoyée ailleurs que GitHub.</div>';
     card.appendChild(tok);
+
+    const foot = document.createElement('div');
+    foot.className = 'dvr-foot';
+    foot.textContent = 'Accès admin : 5 taps rapides sur l\'horloge, ou #deco dans l\'URL.';
+    card.appendChild(foot);
 
     p.appendChild(card);
     p.addEventListener('click', e => { if (e.target === p) p.classList.remove('open'); });
@@ -425,20 +496,34 @@ function createPanel() {
 function openPanel() {
     const p = document.getElementById('dvrPanel') || createPanel();
     selected = published.theme;
+    touched = false;
     refreshPanel();
     p.classList.add('open');
-    fetchConfig().then(refreshPanel).catch(() => {});
+    const card = p.querySelector('.dvr-card');
+    try { card.focus({ preventScroll: true }); } catch (e) {}
+    fetchConfig().then(c => {
+        if (c && !touched) selected = c.theme;
+        refreshPanel();
+    }).catch(() => {});
 }
 
 async function publish() {
     if (!CONFIGURED) { if (window.toast) window.toast('⚠️ Configure GIST_ID dans decor.js'); return; }
     const input = document.getElementById('dvrToken');
-    if (input && input.value.trim()) { ls.set(LS_TOKEN, input.value.trim()); input.value = ''; input.placeholder = 'Clé enregistrée ✓ (remplacer possible)'; }
+    if (input && input.value.trim()) {
+        ls.set(LS_TOKEN, input.value.trim());
+        input.value = '';
+        input.placeholder = 'Clé enregistrée ✓ (remplacer possible)';
+    }
     const token = ls.get(LS_TOKEN);
-    if (!token) { if (window.toast) window.toast('🔑 Ajoute ta clé GitHub d\'abord'); if (input) input.focus(); return; }
+    if (!token) {
+        if (window.toast) window.toast('🔑 Ajoute ta clé GitHub d\'abord');
+        if (input) input.focus();
+        return;
+    }
 
     const btn = document.getElementById('dvrPublish');
-    btn.disabled = true; btn.textContent = '⏳ Publication…';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Publication…'; }
     try {
         const now = Date.now();
         const r = await fetch(API_URL, {
@@ -468,10 +553,10 @@ async function publish() {
     } catch (e) {
         if (window.toast) window.toast('📡 Pas de réseau — réessaie');
     }
-    btn.disabled = false; btn.textContent = '🚀 Publier pour tous';
+    if (btn) { btn.disabled = false; btn.textContent = '🚀 Publier pour tous'; }
 }
 
-/* Aperçu plein écran (6 s, clic pour fermer) */
+/* Aperçu plein écran du décor choisi (6 s, clic ou Échap pour fermer) */
 function preview(id) {
     const old = document.getElementById('dvrPreview');
     if (old) old.remove();
@@ -506,7 +591,7 @@ function adminTap() {
 /* b) #deco dans l'URL (raccourci à mettre en favori) */
 if (location.hash === '#deco') openPanel();
 window.addEventListener('hashchange', () => { if (location.hash === '#deco') openPanel(); });
-/* c) Échap ferme panneau / aperçu (sans toucher à la sidebar) */
+/* c) Échap ferme panneau / aperçu sans toucher à la sidebar */
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     const pv = document.getElementById('dvrPreview');
@@ -515,7 +600,7 @@ document.addEventListener('keydown', e => {
     else if (p && p.classList.contains('open')) { p.classList.remove('open'); e.stopPropagation(); }
 }, true);
 
-/* Console : TeslaDecor.open(), TeslaDecor.preview('noel'), TeslaDecor.publish('noel') */
+/* Console : TeslaDecor.open(), TeslaDecor.preview('noel'), TeslaDecor.publish('noel'), TeslaDecor.status() */
 window.TeslaDecor = {
     open: openPanel,
     preview: preview,
