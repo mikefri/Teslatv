@@ -1,1181 +1,810 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chaînes HLS – Devinette ultra-tolérante</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
-  <style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaînes HLS – Devinette, Import & Vérification</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
+<style>
+  :root {
+    --bg: #eef1f4; --panel: #fff; --ink: #1b2733; --muted: #5d6b78;
+    --line: #d3dae1; --accent: #0f6e8c; --accent-ink: #fff; --sel: #e0eff4;
+    --screen: #000; --success: #008f39; --warning: #b7791f; --danger: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #eef1f4;
-      --panel: #fff;
-      --ink: #1b2733;
-      --muted: #5d6b78;
-      --line: #d3dae1;
-      --accent: #0f6e8c;
-      --accent-ink: #fff;
-      --sel: #e0eff4;
-      --screen: #000;
-      --success: #008f39;
-      --warning: #b7791f;
-      --danger: #c0392b;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #141a20;
-        --panel: #1c242c;
-        --ink: #e6ebf0;
-        --muted: #93a1ae;
-        --line: #2f3b46;
-        --accent: #4cb4d2;
-        --accent-ink: #0b1a21;
-        --sel: #23394a;
-        --success: #48bb78;
-        --warning: #ecc94b;
-        --danger: #fc8181;
-      }
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
-    }
-
-    .app {
-      display: grid;
-      grid-template-columns: minmax(320px, 420px) 1fr;
-      gap: 16px;
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 16px;
-      min-height: 100vh;
-    }
-
-    section {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 16px;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    h1 {
-      font-size: 18px;
-      margin: 0 0 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    h2 {
-      font-size: 13px;
-      margin: 18px 0 6px;
-      color: var(--muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      overflow: hidden;
-      max-height: 250px;
-      overflow-y: auto;
-    }
-
-    li button {
-      all: unset;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 9px 12px;
-      cursor: pointer;
-      border-bottom: 1px solid var(--line);
-    }
-
-    li:last-child button {
-      border-bottom: 0;
-    }
-
-    li button:hover {
-      background: var(--sel);
-    }
-
-    li button[aria-current="true"] {
-      background: var(--sel);
-      font-weight: 600;
-      box-shadow: inset 3px 0 0 var(--accent);
-    }
-
-    li small {
-      color: var(--muted);
-      font-weight: 400;
-      font-family: ui-monospace, monospace;
-      font-size: 12px;
-    }
-
-    label {
-      display: block;
-      font-size: 13px;
-      color: var(--muted);
-      margin: 10px 0 4px;
-    }
-
-    input,
-    select,
-    textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: var(--bg);
-      color: var(--ink);
-      font: inherit;
-    }
-
-    textarea {
-      font: 13px/1.4 ui-monospace, Consolas, monospace;
-      resize: vertical;
-      word-break: break-all;
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-
-    .row>* {
-      flex: 1;
-      min-width: 120px;
-    }
-
-    .btn {
-      padding: 8px 12px;
-      border: 1px solid var(--accent);
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-radius: 6px;
-      cursor: pointer;
-      font: inherit;
-      text-align: center;
-      text-decoration: none;
-      transition: opacity 0.2s;
-    }
-
-    .btn:hover:not(:disabled) {
-      opacity: 0.9;
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn.alt {
-      background: transparent;
-      color: var(--accent);
-    }
-
-    .btn.alt:hover:not(:disabled) {
-      background: var(--sel);
-    }
-
-    .btn.small {
-      padding: 4px 8px;
-      font-size: 12px;
-    }
-
-    .screen {
-      aspect-ratio: 16/9;
-      background: var(--screen);
-      border-radius: 6px;
-      overflow: hidden;
-      margin-top: 8px;
-    }
-
-    video {
-      width: 100%;
-      height: 100%;
-      display: block;
-      background: var(--screen);
-    }
-
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .chip {
-      padding: 6px 10px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--bg);
-      color: var(--ink);
-      font-size: 13px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s;
-    }
-
-    .chip:hover {
-      border-color: var(--accent);
-      background: var(--sel);
-    }
-
-    .chip .score {
-      font-size: 10px;
-      padding: 2px 5px;
-      border-radius: 4px;
-      font-weight: bold;
-    }
-
-    .score.exact {
-      background: rgba(0, 143, 57, 0.2);
-      color: var(--success);
-    }
-
-    .score.close {
-      background: rgba(183, 121, 31, 0.2);
-      color: var(--warning);
-    }
-
-    .score.alias {
-      background: rgba(15, 110, 140, 0.2);
-      color: var(--accent);
-    }
-
-    .status {
-      margin-top: 10px;
-      font-size: 14px;
-      color: var(--muted);
-      min-height: 1.4em;
-    }
-
-    .status.err {
-      color: var(--danger);
-    }
-
-    .player-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .player-head strong {
-      font-size: 18px;
-    }
-
-    .drop-zone {
-      border: 2px dashed var(--line);
-      border-radius: 8px;
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s;
-      background: var(--bg);
-    }
-
-    .drop-zone:hover,
-    .drop-zone.dragover {
-      border-color: var(--accent);
-      background: var(--sel);
-    }
-
-    .drop-zone p {
-      margin: 4px 0;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .drop-zone strong {
-      color: var(--ink);
-      font-size: 14px;
-    }
-
-    .progress-container {
-      margin-top: 10px;
-      display: none;
-    }
-
-    .progress-container.active {
-      display: block;
-    }
-
-    .progress-bar {
-      height: 6px;
-      background: var(--line);
-      border-radius: 3px;
-      overflow: hidden;
-      margin-top: 4px;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: var(--accent);
-      width: 0%;
-      transition: width 0.2s;
-    }
-
-    .progress-text {
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .results-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      margin-top: 8px;
-    }
-
-    .results-table th {
-      text-align: left;
-      padding: 8px;
-      background: var(--bg);
-      border-bottom: 2px solid var(--line);
-      font-weight: 600;
-      font-size: 12px;
-      color: var(--muted);
-      text-transform: uppercase;
-    }
-
-    .results-table td {
-      padding: 8px;
-      border-bottom: 1px solid var(--line);
-      vertical-align: middle;
-    }
-
-    .results-table tr:hover {
-      background: var(--sel);
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 10px;
-      font-size: 11px;
-      font-weight: bold;
-      text-transform: uppercase;
-    }
-
-    .badge.ok {
-      background: rgba(0, 143, 57, 0.2);
-      color: var(--success);
-    }
-
-    .badge.warn {
-      background: rgba(183, 121, 31, 0.2);
-      color: var(--warning);
-    }
-
-    .badge.err {
-      background: rgba(192, 57, 43, 0.2);
-      color: var(--danger);
-    }
-
-    .badge.info {
-      background: rgba(15, 110, 140, 0.2);
-      color: var(--accent);
-    }
-
-    .slug-cell {
-      font-family: ui-monospace, monospace;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .alias-cell {
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .stats {
-      display: flex;
-      gap: 12px;
-      padding: 10px;
-      background: var(--bg);
-      border-radius: 6px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-
-    .stat {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      flex: 1;
-      min-width: 60px;
-    }
-
-    .stat-value {
-      font-size: 18px;
-      font-weight: bold;
-    }
-
-    .stat-label {
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-    }
-
-    /* Modal des alias */
-    .modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      z-index: 1000;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-
-    .modal.active {
-      display: flex;
-    }
-
-    .modal-content {
-      background: var(--panel);
-      border-radius: 8px;
-      padding: 20px;
-      max-width: 600px;
-      width: 100%;
-      max-height: 80vh;
-      overflow-y: auto;
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 15px;
-    }
-
-    .modal-close {
-      background: none;
-      border: none;
-      font-size: 24px;
-      cursor: pointer;
-      color: var(--muted);
-    }
-
-    .alias-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .alias-tag {
-      padding: 4px 10px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      font-family: ui-monospace, monospace;
-      font-size: 12px;
-    }
-
-    @media (max-width: 900px) {
-      .app {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+      --bg: #141a20; --panel: #1c242c; --ink: #e6ebf0; --muted: #93a1ae;
+      --line: #2f3b46; --accent: #4cb4d2; --accent-ink: #0b1a21; --sel: #23394a;
+      --success: #48bb78; --warning: #ecc94b; --danger: #fc8181;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+
+  .app {
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) 1fr;
+    gap: 16px; max-width: 1400px; margin: 0 auto; padding: 16px; min-height: 100vh;
+  }
+  section {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px; min-width: 0; display: flex; flex-direction: column;
+  }
+  h1 { font-size: 18px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; max-height: 250px; overflow-y: auto; }
+  li button { all: unset; display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  li:last-child button { border-bottom: 0; }
+  li button:hover { background: var(--sel); }
+  li button[aria-current="true"] { background: var(--sel); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+  li small { color: var(--muted); font-weight: 400; font-family: ui-monospace, monospace; font-size: 12px; }
+
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
+  textarea { font: 13px/1.4 ui-monospace, Consolas, monospace; resize: vertical; word-break: break-all; }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .row > * { flex: 1; min-width: 120px; }
+
+  .btn {
+    padding: 8px 12px; border: 1px solid var(--accent); background: var(--accent);
+    color: var(--accent-ink); border-radius: 6px; cursor: pointer; font: inherit;
+    text-align: center; text-decoration: none; transition: opacity 0.2s;
+  }
+  .btn:hover:not(:disabled) { opacity: 0.9; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.alt { background: transparent; color: var(--accent); }
+  .btn.alt:hover:not(:disabled) { background: var(--sel); }
+  .btn.small { padding: 4px 8px; font-size: 12px; }
+
+  .screen { aspect-ratio: 16/9; background: var(--screen); border-radius: 6px; overflow: hidden; margin-top: 8px; }
+  video { width: 100%; height: 100%; display: block; background: var(--screen); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--bg); color: var(--ink); font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  }
+  .chip:hover { border-color: var(--accent); background: var(--sel); }
+  .chip .score { font-size: 10px; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
+  .score.exact { background: rgba(0, 143, 57, 0.2); color: var(--success); }
+  .score.close { background: rgba(183, 121, 31, 0.2); color: var(--warning); }
+  .score.alias { background: rgba(15, 110, 140, 0.2); color: var(--accent); }
+
+  .status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 1.4em; }
+  .status.err { color: var(--danger); }
+
+  .player-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .player-head strong { font-size: 18px; }
+
+  .drop-zone {
+    border: 2px dashed var(--line); border-radius: 8px; padding: 20px;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg);
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: var(--sel); }
+  .drop-zone p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+  .drop-zone strong { color: var(--ink); font-size: 14px; }
+
+  .progress-container { margin-top: 10px; display: none; }
+  .progress-container.active { display: block; }
+  .progress-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+  .progress-text { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  .results-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .results-table th { text-align: left; padding: 8px; background: var(--bg); border-bottom: 2px solid var(--line); font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .results-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .results-table tr:hover { background: var(--sel); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+  .badge.ok { background: rgba(0, 143, 57, 0.2); color: var(--success); }
+  .badge.warn { background: rgba(183, 121, 31, 0.2); color: var(--warning); }
+  .badge.err { background: rgba(192, 57, 43, 0.2); color: var(--danger); }
+  .badge.info { background: rgba(15, 110, 140, 0.2); color: var(--accent); }
+
+  .slug-cell { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+  .alias-cell { font-size: 11px; color: var(--muted); }
+
+  .stats { display: flex; gap: 12px; padding: 10px; background: var(--bg); border-radius: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .stat { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 60px; }
+  .stat-value { font-size: 18px; font-weight: bold; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+  .modal.active { display: flex; }
+  .modal-content { background: var(--panel); border-radius: 8px; padding: 20px; max-width: 700px; width: 100%; max-height: 80vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+  .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--muted); }
+  .alias-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .alias-tag { padding: 4px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12px; }
+
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+</style>
 </head>
-
 <body>
-  <div class="app">
-    <section>
-      <h1>📺 Mes Chaînes <small id="count" style="font-size:12px; color:var(--muted); font-weight:normal;"></small></h1>
-      <ul id="list"></ul>
+<div class="app">
+  <!-- ===== PANNEAU GAUCHE : LISTE, LIEN, RECHERCHE ===== -->
+  <section>
+    <h1>📺 Mes Chaînes <small id="count" style="font-size:12px; color:var(--muted); font-weight:normal;"></small></h1>
+    <ul id="list"></ul>
 
-      <h2>🔗 Lien de la chaîne</h2>
-      <label for="host">Hôte CDN</label>
-      <select id="host">
-        <option value="auto">Auto (hôte d'origine)</option>
-        <option value="r">r (Recommandé)</option>
-        <option value="n-2-1">n-2-1</option>
-        <option value="n-2-2">n-2-2</option>
-      </select>
-      <label for="url">URL .m3u8</label>
-      <textarea id="url" rows="2" readonly></textarea>
-      <div class="row">
-        <button class="btn" id="copy">📋 Copier</button>
-        <a class="btn alt" id="open" target="_blank" rel="noopener">🚀 Ouvrir</a>
-      </div>
-
-      <h2>🔍 Recherche ultra-tolérante</h2>
-      <input id="newName" placeholder="Ex: tf1 hd, france2hd, ab un, chase peche..." autocomplete="off">
-      <div class="chips" id="suggestions"></div>
-      <input id="newSlug" placeholder="slug_final" autocomplete="off" style="margin-top:8px;">
-      <div class="row">
-        <button class="btn alt" id="test">⚡ Tester</button>
-        <button class="btn" id="add">➕ Ajouter</button>
-      </div>
-      <div class="row">
-        <button class="btn alt small" id="showAliases">📖 Voir tous les alias connus</button>
-      </div>
-    </section>
-
-    <section>
-      <div class="player-head">
-        <strong id="title">Aperçu</strong>
-        <span id="sub" class="status" style="margin:0"></span>
-      </div>
-      <div class="screen"><video id="video" controls playsinline muted></video></div>
-      <div class="status" id="status">Choisis une chaîne ou importe une liste ci-dessous.</div>
-
-      <h2>📥 Import & Vérification en masse</h2>
-      <div class="drop-zone" id="dropZone">
-        <strong>📂 Dépose un fichier ici ou clique pour sélectionner</strong>
-        <p>Formats : .m3u, .txt, .json, .csv — Les variantes (TF1 HD, TF1-HD, TF 1...) sont reconnues auto.</p>
-        <input type="file" id="fileInput" accept=".m3u,.txt,.json,.csv" style="display:none">
-      </div>
-
-      <div class="progress-container" id="progressContainer">
-        <div class="progress-text">
-          <span id="progressLabel">Vérification...</span>
-          <span id="progressPercent">0%</span>
-        </div>
-        <div class="progress-bar">
-          <div class="progress-fill" id="progressFill"></div>
-        </div>
-      </div>
-
-      <div class="stats" id="stats" style="display:none">
-        <div class="stat"><span class="stat-value" id="statTotal">0</span><span class="stat-label">Total</span></div>
-        <div class="stat"><span class="stat-value" style="color:var(--success)" id="statOk">0</span><span
-            class="stat-label">Valides</span></div>
-        <div class="stat"><span class="stat-value" style="color:var(--warning)" id="statWarn">0</span><span
-            class="stat-label">Suggérées</span></div>
-        <div class="stat"><span class="stat-value" style="color:var(--danger)" id="statErr">0</span><span
-            class="stat-label">Erreurs</span></div>
-      </div>
-
-      <div style="overflow-x:auto">
-        <table class="results-table" id="resultsTable" style="display:none">
-          <thead>
-            <tr>
-              <th>Nom original</th>
-              <th>Slug trouvé</th>
-              <th>Via alias</th>
-              <th>Statut</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="resultsBody"></tbody>
-        </table>
-      </div>
-
-      <div class="row" id="exportRow" style="display:none; margin-top:12px;">
-        <button class="btn alt" id="exportValid">💾 Valides (.m3u)</button>
-        <button class="btn alt" id="exportAll">📦 Tout (.m3u)</button>
-        <button class="btn alt" id="mergeList">🔀 Fusionner</button>
-      </div>
-    </section>
-  </div>
-
-  <!-- Modal -->
-  <div class="modal" id="aliasModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 style="margin:0">📖 Dictionnaire complet des alias</h2>
-        <button class="modal-close" id="closeModal">×</button>
-      </div>
-      <div id="aliasModalBody"></div>
+    <h2>🔗 Lien de la chaîne</h2>
+    <label for="host">Hôte CDN</label>
+    <select id="host">
+      <option value="auto">Auto (hôte d'origine)</option>
+      <option value="r">r (Recommandé / Round-robin)</option>
+      <option value="n-2-1">n-2-1</option>
+      <option value="n-2-2">n-2-2</option>
+      <option value="n-5-2">n-5-2 (Groupe M6)</option>
+    </select>
+    <label for="url">URL .m3u8</label>
+    <textarea id="url" rows="2" readonly></textarea>
+    <div class="row">
+      <button class="btn" id="copy">📋 Copier</button>
+      <a class="btn alt" id="open" target="_blank" rel="noopener">🚀 Ouvrir</a>
     </div>
+
+    <h2>🔍 Recherche ultra-tolérante</h2>
+    <input id="newName" placeholder="Ex: tf1 hd, france2hd, ab un, chase peche..." autocomplete="off">
+    <div class="chips" id="suggestions"></div>
+    <input id="newSlug" placeholder="slug_final" autocomplete="off" style="margin-top:8px;">
+    <div class="row">
+      <button class="btn alt" id="test">⚡ Tester</button>
+      <button class="btn" id="add">➕ Ajouter</button>
+    </div>
+    <div class="row">
+      <button class="btn alt small" id="showAliases">📖 Voir tous les alias connus</button>
+    </div>
+  </section>
+
+  <!-- ===== PANNEAU DROITE : LECTEUR + IMPORT ===== -->
+  <section>
+    <div class="player-head">
+      <strong id="title">Aperçu</strong>
+      <span id="sub" class="status" style="margin:0"></span>
+    </div>
+    <div class="screen"><video id="video" controls playsinline muted></video></div>
+    <div class="status" id="status">Choisis une chaîne ou importe une liste ci-dessous.</div>
+
+    <h2>📥 Import & Vérification en masse</h2>
+    <div class="drop-zone" id="dropZone">
+      <strong>📂 Dépose un fichier ici ou clique pour sélectionner</strong>
+      <p>Formats : .m3u, .txt, .json, .csv — Les variantes (TF1 HD, TF1-HD, TF 1...) sont reconnues auto.</p>
+      <input type="file" id="fileInput" accept=".m3u,.txt,.json,.csv" style="display:none">
+    </div>
+
+    <div class="progress-container" id="progressContainer">
+      <div class="progress-text">
+        <span id="progressLabel">Vérification...</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="stats" id="stats" style="display:none">
+      <div class="stat"><span class="stat-value" id="statTotal">0</span><span class="stat-label">Total</span></div>
+      <div class="stat"><span class="stat-value" style="color:var(--success)" id="statOk">0</span><span class="stat-label">Valides</span></div>
+      <div class="stat"><span class="stat-value" style="color:var(--warning)" id="statWarn">0</span><span class="stat-label">Suggérées</span></div>
+      <div class="stat"><span class="stat-value" style="color:var(--danger)" id="statErr">0</span><span class="stat-label">Erreurs</span></div>
+    </div>
+
+    <div style="overflow-x:auto">
+      <table class="results-table" id="resultsTable" style="display:none">
+        <thead>
+          <tr>
+            <th>Nom original</th>
+            <th>Slug trouvé</th>
+            <th>Hôte</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="row" id="exportRow" style="display:none; margin-top:12px;">
+      <button class="btn alt" id="exportValid">💾 Valides (.m3u)</button>
+      <button class="btn alt" id="exportAll">📦 Tout (.m3u)</button>
+      <button class="btn alt" id="mergeList">🔀 Fusionner</button>
+    </div>
+  </section>
+</div>
+
+<!-- Modal des alias -->
+<div class="modal" id="aliasModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 style="margin:0">📖 Dictionnaire complet des alias</h2>
+      <button class="modal-close" id="closeModal">×</button>
+    </div>
+    <div id="aliasModalBody"></div>
   </div>
+</div>
 
-  <script>
-    // ===== BASE DE DONNÉES ÉTENDUE =====
-    const baseDictionary = [
-      {name: "MTV", slug: "mtv", host: "n-2-2"},
-      {name: "M6 Music Hits", slug: "m6_music_hits", host: "r"},
-      {name: "Action", slug: "action", host: "r"},
-      {name: "Chasse & Pêche", slug: "chasse_et_peche", host: "n-2-1"},
-      {name: "AB1", slug: "ab1", host: "r"},
-      {name: "Animaux", slug: "animaux", host: "r"},
-      {name: "Science & Vie TV", slug: "science_et_vie", host: "r"},
-      {name: "Fitting Room", slug: "fitting_room", host: "r"},
-      {name: "Toute l'Histoire", slug: "toute_lhistoire", host: "r"},
-      {name: "Mangas", slug: "mangas", host: "r"},
-      {name: "Auto Moto", slug: "automoto", host: "r"},
-      {name: "Golf Channel", slug: "golf_channel", host: "r"},
-      {name: "Lucky Jack", slug: "lucky_jack", host: "r"},
-      {name: "L'Équipe", slug: "lequipe", host: "r"},
-      {name: "RTL9", slug: "rtl9", host: "r"},
-      {name: "TF1", slug: "tf1", host: "r"},
-      {name: "TF1 Séries Films", slug: "tf1_series_films", host: "r"},
-      {name: "TFX", slug: "tfx", host: "r"},
-      {name: "TF1 Story", slug: "tf1_story", host: "r"},
-      {name: "TMC", slug: "tmc", host: "r"},
-      {name: "France 2", slug: "france_2", host: "r"},
-      {name: "France 3", slug: "france_3", host: "r"},
-      {name: "France 4", slug: "france_4", host: "r"},
-      {name: "France 5", slug: "france_5", host: "r"},
-      {name: "France Info", slug: "france_info", host: "r"},
-      {name: "France 24", slug: "france_24", host: "r"},
-      {name: "Arte", slug: "arte", host: "r"},
-      {name: "M6", slug: "m6", host: "r"},
-      {name: "W9", slug: "w9", host: "r"},
-      {name: "6ter", slug: "6ter", host: "r"},
-      {name: "C8", slug: "c8", host: "r"},
-      {name: "CStar", slug: "cstar", host: "r"},
-      {name: "Canal+", slug: "canal_plus", host: "r"},
-      {name: "Canal+ Cinéma", slug: "canal_plus_cinema", host: "r"},
-      {name: "Canal+ Sport", slug: "canal_plus_sport", host: "r"},
-      {name: "NRJ 12", slug: "nrj_12", host: "r"},
-      {name: "Chérie 25", slug: "cherie_25", host: "r"},
-      {name: "RMC Story", slug: "rmc_story", host: "r"},
-      {name: "RMC Découverte", slug: "rmc_decouverte", host: "r"},
-      {name: "BFM TV", slug: "bfm_tv", host: "r"},
-      {name: "CNews", slug: "cnews", host: "r"},
-      {name: "LCI", slug: "lci", host: "r"},
-      {name: "Euronews", slug: "euronews", host: "r"},
-      {name: "Disney Channel", slug: "disney_channel", host: "r"},
-      {name: "Gulli", slug: "gulli", host: "r"},
-      {name: "Canal J", slug: "canal_j", host: "r"},
-      {name: "Nickelodeon", slug: "nickelodeon", host: "r"},
-      {name: "Cartoon Network", slug: "cartoon_network", host: "r"},
-      {name: "Boomerang", slug: "boomerang", host: "r"},
-      {name: "Planète+", slug: "planete_plus", host: "r"},
-      {name: "National Geographic", slug: "national_geographic", host: "r"},
-      {name: "Discovery", slug: "discovery", host: "r"},
-      {name: "Histoire TV", slug: "histoire_tv", host: "r"},
-      {name: "Ushuaïa TV", slug: "ushuaia_tv", host: "r"},
-      {name: "Ciné+", slug: "cine_plus", host: "r"},
-      {name: "OCS", slug: "ocs", host: "r"},
-      {name: "Ciné+ Premier", slug: "cine_plus_premier", host: "r"},
-      {name: "Ciné+ Frisson", slug: "cine_plus_frisson", host: "r"},
-      {name: "Ciné+ Émotion", slug: "cine_plus_emotion", host: "r"}
-    ];
+<script>
+  // ============================================================
+  // 1. BASE DE DONNÉES DES CHAÎNES
+  // ============================================================
+  const baseDictionary = [
+    // Groupe AB / Redge Media (n-2-x)
+    {name: "MTV", slug: "mtv", host: "n-2-2"},
+    {name: "M6 Music Hits", slug: "m6_music_hits", host: "r"},
+    {name: "Action", slug: "action", host: "r"},
+    {name: "Chasse & Pêche", slug: "chasse_et_peche", host: "n-2-1"},
+    {name: "AB1", slug: "ab1", host: "r"},
+    {name: "Animaux", slug: "animaux", host: "r"},
+    {name: "Science & Vie TV", slug: "science_et_vie", host: "r"},
+    {name: "Fitting Room", slug: "fitting_room", host: "r"},
+    {name: "Toute l'Histoire", slug: "toute_lhistoire", host: "r"},
+    {name: "Mangas", slug: "mangas", host: "r"},
+    {name: "Auto Moto", slug: "automoto", host: "r"},
+    {name: "Golf Channel", slug: "golf_channel", host: "r"},
+    {name: "Lucky Jack", slug: "lucky_jack", host: "r"},
+    {name: "L'Équipe", slug: "lequipe", host: "r"},
+    {name: "RTL9", slug: "rtl9", host: "r"},
 
-    // ===== GÉNÉRATEUR AUTOMATIQUE D'ALIAS =====
-    function generateAliases(name, slug) {
-      const aliases = new Set();
-      const n = name.toLowerCase();
-      const s = slug.toLowerCase();
+    // Chaînes françaises (TNT)
+    {name: "TF1", slug: "tf1", host: "r"},
+    {name: "TF1 Séries Films", slug: "tf1_series_films", host: "r"},
+    {name: "TFX", slug: "tfx", host: "r"},
+    {name: "TF1 Story", slug: "tf1_story", host: "r"},
+    {name: "TMC", slug: "tmc", host: "r"},
+    {name: "France 2", slug: "france_2", host: "r"},
+    {name: "France 3", slug: "france_3", host: "r"},
+    {name: "France 4", slug: "france_4", host: "r"},
+    {name: "France 5", slug: "france_5", host: "r"},
+    {name: "France Info", slug: "france_info", host: "r"},
+    {name: "France 24", slug: "france_24", host: "r"},
+    {name: "Arte", slug: "arte", host: "r"},
+    {name: "M6", slug: "m6", host: "r"},
+    {name: "W9", slug: "w9", host: "r"},
+    {name: "6ter", slug: "6ter", host: "r"},
+    {name: "C8", slug: "c8", host: "r"},
+    {name: "CStar", slug: "cstar", host: "r"},
+    {name: "Canal+", slug: "canal_plus", host: "r"},
+    {name: "Canal+ Cinéma", slug: "canal_plus_cinema", host: "r"},
+    {name: "Canal+ Sport", slug: "canal_plus_sport", host: "r"},
+    {name: "NRJ 12", slug: "nrj_12", host: "r"},
+    {name: "Chérie 25", slug: "cherie_25", host: "r"},
+    {name: "RMC Story", slug: "rmc_story", host: "r"},
+    {name: "RMC Découverte", slug: "rmc_decouverte", host: "r"},
+    {name: "BFM TV", slug: "bfm_tv", host: "r"},
+    {name: "CNews", slug: "cnews", host: "r"},
+    {name: "LCI", slug: "lci", host: "r"},
+    {name: "Euronews", slug: "euronews", host: "r"},
+    {name: "Disney Channel", slug: "disney_channel", host: "r"},
+    {name: "Gulli", slug: "gulli", host: "r"},
+    {name: "Canal J", slug: "canal_j", host: "r"},
+    {name: "Nickelodeon", slug: "nickelodeon", host: "r"},
+    {name: "Cartoon Network", slug: "cartoon_network", host: "r"},
+    {name: "Boomerang", slug: "boomerang", host: "r"},
+    {name: "Planète+", slug: "planete_plus", host: "r"},
+    {name: "National Geographic", slug: "national_geographic", host: "r"},
+    {name: "Discovery", slug: "discovery", host: "r"},
+    {name: "Histoire TV", slug: "histoire_tv", host: "r"},
+    {name: "Ushuaïa TV", slug: "ushuaia_tv", host: "r"},
+    {name: "Ciné+", slug: "cine_plus", host: "r"},
+    {name: "OCS", slug: "ocs", host: "r"},
+    {name: "Ciné+ Premier", slug: "cine_plus_premier", host: "r"},
+    {name: "Ciné+ Frisson", slug: "cine_plus_frisson", host: "r"},
+    {name: "Ciné+ Émotion", slug: "cine_plus_emotion", host: "r"},
 
-      // Ajoute la forme originale
-      aliases.add(n);
-      aliases.add(s);
+    // Groupe M6 (n-5-2)
+    {name: "Série Club", slug: "serie_club", host: "n-5-2"},
+    {name: "Téva", slug: "teva", host: "n-5-2"},
+    {name: "Paris Première", slug: "paris_premiere", host: "n-5-2"},
+    {name: "MCM", slug: "mcm", host: "n-5-2"},
+    {name: "MCM Top", slug: "mcm_top", host: "n-5-2"},
+    {name: "RFM TV", slug: "rfm_tv", host: "n-5-2"},
+    {name: "Virgin Radio TV", slug: "virgin_radio_tv", host: "n-5-2"}
+  ];
 
-      // Décompose le nom en mots
-      const cleanName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const words = cleanName.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  // Tous les nœuds CDN connus (pour le scan automatique)
+  const ALL_HOSTS = ["r", "n-2-1", "n-2-2", "n-5-2"];
 
-      // Variantes avec séparateurs différents
-      const separators = ["_", "-", " ", ""];
-      separators.forEach(sep => {
-        aliases.add(words.join(sep));
+  // ============================================================
+  // 2. GÉNÉRATEUR AUTOMATIQUE D'ALIAS
+  // ============================================================
+  function generateAliases(name, slug) {
+    const aliases = new Set();
+    aliases.add(name.toLowerCase());
+    aliases.add(slug.toLowerCase());
+
+    const cleanName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const words = cleanName.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+    // Variantes avec séparateurs différents
+    ["_", "-", " ", ""].forEach(sep => aliases.add(words.join(sep)));
+
+    // Suffixes qualité
+    const qualities = [" hd", "hd", " sd", "sd", " fhd", "fhd", " uhd", "uhd", " 4k", "4k", " tv", "tv", " fr", "fr"];
+    const baseForms = [words.join(" "), words.join("_"), words.join("-"), words.join("")];
+    baseForms.forEach(base => {
+      qualities.forEach(suf => {
+        aliases.add(base + suf);
+        aliases.add(base + "_" + suf.trim());
+        aliases.add(base + "-" + suf.trim());
       });
+    });
 
-      // Variantes avec suffixes qualité
-      const qualitySuffixes = [" hd", "hd", " sd", "sd", " fhd", "fhd", " uhd", "uhd", " 4k", "4k", " tv", "tv", " fr", "fr"];
-      const baseForms = [
-        words.join(" "),
-        words.join("_"),
-        words.join("-"),
-        words.join("")
-      ];
-
-      baseForms.forEach(base => {
-        qualitySuffixes.forEach(suf => {
-          aliases.add(base + suf);
-          aliases.add(base + "_" + suf.trim());
-          aliases.add(base + "-" + suf.trim());
-        });
+    // Remplacements numériques
+    const numMap = {"1": "un", "2": "deux", "3": "trois", "4": "quatre", "5": "cinq", "6": "six"};
+    baseForms.forEach(base => {
+      Object.entries(numMap).forEach(([digit, word]) => {
+        if (base.includes(digit)) {
+          aliases.add(base.replace(digit, word));
+          aliases.add(base.replace(digit, " " + word));
+        }
       });
+    });
 
-      // Variantes sans chiffres romains ou spéciaux remplacés
-      const numMap = {"1": "un", "2": "deux", "3": "trois", "4": "quatre", "5": "cinq", "6": "six", "24": "vingtquatre"};
-      baseForms.forEach(base => {
-        Object.entries(numMap).forEach(([digit, word]) => {
-          if (base.includes(digit)) {
-            aliases.add(base.replace(digit, word));
-            aliases.add(base.replace(digit, " " + word));
-          }
-        });
-      });
+    // Remplacements spéciaux courants
+    const specials = {
+      "canal_plus": ["canalplus", "canal p", "canal p+", "canalplus_"],
+      "cine_plus": ["cineplus", "cine p", "cineplus_"],
+      "cherie_25": ["cherie25", "cherie 25", "cherie_25_hd"],
+      "nrj_12": ["nrj12", "nrj 12"],
+      "rmc_story": ["rmcstory", "rmc story"],
+      "rmc_decouverte": ["rmcdecouverte", "rmc decouverte"],
+      "bfm_tv": ["bfmtv", "bfm tv", "bfm"],
+      "france_info": ["franceinfo", "france info"],
+      "ushuaia_tv": ["ushuaiatv", "ushuaia tv", "ushuaia"],
+      "planete_plus": ["planeteplus", "planete plus", "planete+"],
+      "serie_club": ["serieclub", "serie club"],
+      "paris_premiere": ["parispremiere", "paris premiere"]
+    };
+    Object.entries(specials).forEach(([key, variants]) => {
+      if (slug === key || cleanName.toLowerCase().replace(/\s+/g, "_") === key) {
+        variants.forEach(v => aliases.add(v));
+      }
+    });
 
-      // Variantes spécifiques courantes
-      const specialReplacements = {
-        "canal_plus": ["canalplus", "canal p", "canal p+", "canalplus_"],
-        "cine_plus": ["cineplus", "cine p", "cineplus_"],
-        "cherie_25": ["cherie25", "cherie 25", "cherie_25_hd"],
-        "nrj_12": ["nrj12", "nrj 12"],
-        "rmc_story": ["rmcstory", "rmc story"],
-        "rmc_decouverte": ["rmcdecouverte", "rmc decouverte"],
-        "bfm_tv": ["bfmtv", "bfm tv", "bfm"],
-        "france_info": ["franceinfo", "france info"],
-        "ushuaia_tv": ["ushuaiatv", "ushuaia tv", "ushuaia"],
-        "planete_plus": ["planeteplus", "planete plus", "planete+"]
+    // Articles retirés
+    if (["le", "la", "les", "l"].includes(words[0])) {
+      aliases.add(words.slice(1).join(" "));
+      aliases.add(words.slice(1).join("_"));
+    }
+
+    return [...aliases].filter(a => a && a.length > 1);
+  }
+
+  function buildDictionary(base) {
+    return base.map(entry => ({
+      ...entry,
+      aliases: [...new Set(generateAliases(entry.name, entry.slug))]
+    }));
+  }
+
+  const knownDictionary = buildDictionary(baseDictionary);
+  let channels = [...knownDictionary];
+  let current = null, hls = null;
+  let importResults = [];
+
+  const $ = id => document.getElementById(id);
+  const video = $("video");
+
+  // ============================================================
+  // 3. MOTEUR DE NORMALISATION & LEVENSHTEIN
+  // ============================================================
+  function normalize(str) {
+    return str.toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/_/g, " ").replace(/-/g, " ")
+      .replace(/[^a-z0-9 ]/g, "").trim().replace(/\s+/g, " ");
+  }
+
+  function levenshtein(a, b) {
+    const matrix = [];
+    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+    for (let i = 1; i <= b.length; i++) {
+      for (let j = 1; j <= a.length; j++) {
+        if (b.charAt(i - 1) === a.charAt(j - 1)) matrix[i][j] = matrix[i - 1][j - 1];
+        else matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1));
+      }
+    }
+    return matrix[b.length][a.length];
+  }
+
+  // ============================================================
+  // 4. MOTEUR DE MATCHING (cherche dans tous les alias)
+  // ============================================================
+  function findBestMatch(name) {
+    if (!name || !name.trim()) return null;
+    const nq = normalize(name);
+    let best = null, bestScore = 999, bestAlias = "";
+
+    for (const entry of knownDictionary) {
+      for (const alias of entry.aliases) {
+        const nAlias = normalize(alias);
+        let score, type;
+        if (nAlias === nq) { score = 0; type = "exact"; }
+        else if (nAlias.includes(nq) || nq.includes(nAlias)) { score = 1; type = "partiel"; }
+        else { score = 2 + levenshtein(nAlias, nq); type = "approximatif"; }
+        if (score < bestScore) {
+          bestScore = score;
+          best = { ...entry, score, type };
+          bestAlias = alias;
+        }
+      }
+    }
+    if (bestScore <= 5) return { ...best, matchedAlias: bestAlias };
+    return null;
+  }
+
+  function generateSlug(name) {
+    return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  }
+
+  // ============================================================
+  // 5. PARSING DE FICHIERS
+  // ============================================================
+  function parseM3U(text) {
+    const lines = text.split(/\r?\n/); const results = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith("#EXTINF")) {
+        const match = lines[i].match(/,(.+)$/);
+        const name = match ? match[1].trim() : "";
+        let url = "";
+        for (let j = i + 1; j < lines.length; j++) {
+          if (lines[j].trim() && !lines[j].startsWith("#")) { url = lines[j].trim(); break; }
+        }
+        if (name) results.push({ name, url });
+      }
+    }
+    return results;
+  }
+  function parseTXT(text) {
+    return text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => ({ name: l, url: "" }));
+  }
+  function parseJSON(text) {
+    try {
+      const data = JSON.parse(text);
+      return (Array.isArray(data) ? data : [data]).map(item => ({
+        name: item.name || item.displayName || "", url: item.url || "", slug: item.slug || ""
+      }));
+    } catch { return []; }
+  }
+  function parseCSV(text) {
+    return text.split(/\r?\n/).map(l => l.split(/[,;]/).map(c => c.trim().replace(/^"|"$/g, "")))
+      .filter(r => r.length >= 1 && r[0]).map(r => ({ name: r[0], url: r[1] || "", slug: r[2] || "" }));
+  }
+  function parseFile(text, filename) {
+    const ext = filename.split(".").pop().toLowerCase();
+    if (ext === "m3u" || ext === "m3u8") return parseM3U(text);
+    if (ext === "json") return parseJSON(text);
+    if (ext === "csv") return parseCSV(text);
+    return parseTXT(text);
+  }
+
+  // ============================================================
+  // 6. TEST HTTP + SCAN MULTI-HÔTES
+  // ============================================================
+  async function testUrl(url) {
+    if (!url) return { ok: false, reason: "no_url" };
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      await fetch(url, { method: "HEAD", mode: "no-cors", signal: controller.signal });
+      clearTimeout(timeout);
+      return { ok: true, reason: "reachable" };
+    } catch (err) {
+      return { ok: false, reason: err.name === "AbortError" ? "timeout" : "network" };
+    }
+  }
+
+  async function findWorkingHost(slug) {
+    for (const host of ALL_HOSTS) {
+      const url = `https://${host}.eu.cdn-redge.media/livehls/oeu/mt/live/${slug}/live.livx/playlist.m3u8`;
+      const result = await testUrl(url);
+      if (result.ok) return { host, url };
+    }
+    return { host: "r", url: `https://r.eu.cdn-redge.media/livehls/oeu/mt/live/${slug}/live.livx/playlist.m3u8` };
+  }
+
+  // ============================================================
+  // 7. TRAITEMENT DE L'IMPORT
+  // ============================================================
+  async function processImportedFile(file) {
+    const text = await file.text();
+    const items = parseFile(text, file.name);
+    if (!items.length) { setStatus("⚠️ Aucune chaîne trouvée.", true); return; }
+
+    importResults = [];
+    $("resultsTable").style.display = "table";
+    $("exportRow").style.display = "flex";
+    $("progressContainer").classList.add("active");
+    $("resultsBody").innerHTML = "";
+
+    let countOk = 0, countWarn = 0, countErr = 0;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const match = findBestMatch(item.name);
+      const slug = match ? match.slug : (item.slug || generateSlug(item.name));
+      let host = match ? match.host : "r";
+      let url = `https://${host}.eu.cdn-redge.media/livehls/oeu/mt/live/${slug}/live.livx/playlist.m3u8`;
+
+      let testResult = await testUrl(url);
+
+      // Si pas de match ET URL ne répond pas, scan tous les hôtes
+      if (!testResult.ok && !match) {
+        $("progressLabel").textContent = `🔍 Scan des hôtes: ${item.name}...`;
+        const found = await findWorkingHost(slug);
+        if (found.host !== host) {
+          host = found.host;
+          url = found.url;
+          testResult = await testUrl(url);
+        }
+      }
+
+      let status, badge, badgeClass;
+      if (match && match.type === "exact") {
+        status = "Valide"; badge = "✓ Exact"; badgeClass = "ok"; countOk++;
+      } else if (match) {
+        status = "Suggéré"; badge = `~ ${match.type}`; badgeClass = "warn"; countWarn++;
+      } else if (testResult.ok) {
+        status = "Slug custom OK"; badge = "✓ Custom"; badgeClass = "info"; countOk++;
+      } else {
+        status = "Non trouvée"; badge = "✗ Erreur"; badgeClass = "err"; countErr++;
+      }
+
+      const result = {
+        originalName: item.name,
+        name: match ? match.name : item.name,
+        slug, host, url, status,
+        matchedAlias: match ? match.matchedAlias : null,
+        confidence: match ? match.score : 999
       };
+      importResults.push(result);
 
-      Object.entries(specialReplacements).forEach(([key, variants]) => {
-        if (s === key || n === key.replace(/_/g, " ")) {
-          variants.forEach(v => aliases.add(v));
-        }
-      });
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${item.name}</strong>${match && match.matchedAlias ? `<br><small class="alias-cell">via: ${match.matchedAlias}</small>` : ""}</td>
+        <td class="slug-cell">${slug}</td>
+        <td class="slug-cell">${host}</td>
+        <td><span class="badge ${badgeClass}">${badge}</span></td>
+        <td>
+          <button class="btn small" onclick="playResult(${i})">▶</button>
+          <button class="btn small alt" onclick="copyResult(${i})">📋</button>
+        </td>
+      `;
+      $("resultsBody").appendChild(tr);
 
-      // Ajoute des versions avec article ("le", "la", "les") supprimé ou ajouté
-      if (words[0] === "le" || words[0] === "la" || words[0] === "les" || words[0] === "l") {
-        aliases.add(words.slice(1).join(" "));
-        aliases.add(words.slice(1).join("_"));
-      }
-
-      return [...aliases].filter(a => a && a.length > 1);
+      const percent = Math.round(((i + 1) / items.length) * 100);
+      $("progressFill").style.width = percent + "%";
+      $("progressPercent").textContent = percent + "%";
+      $("progressLabel").textContent = `Vérification: ${i + 1}/${items.length}`;
+      await new Promise(r => setTimeout(r, 50));
     }
 
-    // Construit le dictionnaire complet avec alias
-    function buildDictionary(base) {
-      return base.map(entry => {
-        const aliases = generateAliases(entry.name, entry.slug);
-        // Ajoute aussi les alias manuels
-        if (entry.customAliases) {
-          entry.customAliases.forEach(a => aliases.push(a.toLowerCase()));
-        }
-        return {...entry, aliases: [...new Set(aliases)]};
-      });
-    }
+    $("stats").style.display = "flex";
+    $("statTotal").textContent = items.length;
+    $("statOk").textContent = countOk;
+    $("statWarn").textContent = countWarn;
+    $("statErr").textContent = countErr;
+    $("progressLabel").textContent = `✓ Terminé : ${items.length} chaînes`;
+    setStatus(`✅ Import : ${countOk} valides, ${countWarn} suggérées, ${countErr} erreurs.`);
+  }
 
-    const knownDictionary = buildDictionary(baseDictionary);
-    let channels = [...knownDictionary];
-    let current = null, hls = null;
-    let importResults = [];
+  window.playResult = function(idx) {
+    const r = importResults[idx];
+    current = { name: r.name, slug: r.slug, host: r.host };
+    renderList(); play();
+  };
+  window.copyResult = function(idx) {
+    navigator.clipboard.writeText(importResults[idx].url).then(() => {
+      setStatus(`✅ URL de "${importResults[idx].name}" copiée.`);
+    });
+  };
 
-    const $ = id => document.getElementById(id);
-    const video = $("video");
+  // ============================================================
+  // 8. EXPORTS
+  // ============================================================
+  function exportM3U(filter = "all") {
+    const list = filter === "valid"
+      ? importResults.filter(r => r.status.includes("Valide") || r.status.includes("Custom"))
+      : importResults;
+    const lines = ["#EXTM3U"];
+    list.forEach(r => { lines.push(`#EXTINF:-1,${r.name}`); lines.push(r.url); });
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "audio/x-mpegurl" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filter === "valid" ? "chaines_validees.m3u" : "chaines_toutes.m3u";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
 
-    // ===== NORMALISATION & LEVENSHTEIN =====
-    function normalize(str) {
-      return str.toLowerCase()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/_/g, " ").replace(/-/g, " ")
-        .replace(/[^a-z0-9 ]/g, "").trim().replace(/\s+/g, " ");
-    }
+  // ============================================================
+  // 9. SUGGESTIONS INTELLIGENTES
+  // ============================================================
+  function getSmartSuggestions(query) {
+    if (!query.trim()) return [];
+    const nq = normalize(query);
+    const results = [];
 
-    function levenshtein(a, b) {
-      const matrix = [];
-      for (let i = 0; i <= b.length; i++) matrix[i] = [i];
-      for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
-      for (let i = 1; i <= b.length; i++) {
-        for (let j = 1; j <= a.length; j++) {
-          if (b.charAt(i - 1) === a.charAt(j - 1)) matrix[i][j] = matrix[i - 1][j - 1];
-          else matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1));
-        }
-      }
-      return matrix[b.length][a.length];
-    }
-
-    // ===== MOTEUR DE MATCHING AMÉLIORÉ (cherche dans tous les alias) =====
-    function findBestMatch(name) {
-      if (!name || !name.trim()) return null;
-      const nq = normalize(name);
-
-      let best = null;
-      let bestScore = 999;
-      let bestAlias = "";
-
-      for (const entry of knownDictionary) {
-        // Teste chaque alias de cette entrée
-        for (const alias of entry.aliases) {
-          const nAlias = normalize(alias);
-          let score = 999;
-          let type = "loin";
-
-          if (nAlias === nq) {score = 0; type = "exact";}
-          else if (nAlias.includes(nq) || nq.includes(nAlias)) {
-            score = 1; type = "partiel";
-          } else {
-            const dist = levenshtein(nAlias, nq);
-            score = 2 + dist;
-            type = "approximatif";
-          }
-
-          if (score < bestScore) {
-            bestScore = score;
-            best = {...entry, score, type};
-            bestAlias = alias;
-          }
-        }
-
-        // Teste aussi directement le slug
-        const nSlug = normalize(entry.slug);
-        let scoreSlug = levenshtein(nSlug, nq);
-        if (nSlug === nq) scoreSlug = 0;
-        else if (nSlug.includes(nq) || nq.includes(nSlug)) scoreSlug = 1;
-        else scoreSlug = 2 + scoreSlug;
-
-        if (scoreSlug < bestScore) {
-          bestScore = scoreSlug;
-          best = {...entry, score: scoreSlug, type: scoreSlug === 0 ? "exact" : scoreSlug === 1 ? "partiel" : "approximatif"};
-          bestAlias = entry.slug;
-        }
-      }
-
-      if (bestScore <= 5) return {...best, matchedAlias: bestAlias};
-      return null;
-    }
-
-    function generateSlug(name) {
-      return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-    }
-
-    // ===== PARSING FICHIERS =====
-    function parseM3U(text) {
-      const lines = text.split(/\r?\n/); const results = [];
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].startsWith("#EXTINF")) {
-          const match = lines[i].match(/,(.+)$/);
-          const name = match ? match[1].trim() : "";
-          let url = "";
-          for (let j = i + 1; j < lines.length; j++) {
-            if (lines[j].trim() && !lines[j].startsWith("#")) {url = lines[j].trim(); break;}
-          }
-          if (name) results.push({name, url});
-        }
-      }
-      return results;
-    }
-    function parseTXT(text) {
-      return text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => ({name: l, url: ""}));
-    }
-    function parseJSON(text) {
-      try {
-        const data = JSON.parse(text);
-        return (Array.isArray(data) ? data : [data]).map(item => ({name: item.name || item.displayName || "", url: item.url || "", slug: item.slug || ""}));
-      } catch {return [];}
-    }
-    function parseCSV(text) {
-      return text.split(/\r?\n/).map(l => l.split(/[,;]/).map(c => c.trim().replace(/^"|"$/g, ""))).filter(r => r.length >= 1 && r[0]).map(r => ({name: r[0], url: r[1] || "", slug: r[2] || ""}));
-    }
-    function parseFile(text, filename) {
-      const ext = filename.split(".").pop().toLowerCase();
-      if (ext === "m3u" || ext === "m3u8") return parseM3U(text);
-      if (ext === "json") return parseJSON(text);
-      if (ext === "csv") return parseCSV(text);
-      return parseTXT(text);
-    }
-
-    async function testUrl(url) {
-      if (!url) return {ok: false, reason: "no_url"};
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
-        await fetch(url, {method: "HEAD", mode: "no-cors", signal: controller.signal});
-        clearTimeout(timeout);
-        return {ok: true, reason: "reachable"};
-      } catch (err) {
-        return {ok: false, reason: err.name === "AbortError" ? "timeout" : "network"};
-      }
-    }
-
-    async function processImportedFile(file) {
-      const text = await file.text();
-      const items = parseFile(text, file.name);
-      if (!items.length) {setStatus("⚠️ Aucune chaîne trouvée.", true); return;}
-
-      importResults = [];
-      $("resultsTable").style.display = "table";
-      $("exportRow").style.display = "flex";
-      $("progressContainer").classList.add("active");
-      $("resultsBody").innerHTML = "";
-
-      let countOk = 0, countWarn = 0, countErr = 0;
-
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        const match = findBestMatch(item.name);
-        const slug = match ? match.slug : (item.slug || generateSlug(item.name));
-        const host = match ? match.host : "r";
-        const url = `https://${host}.eu.cdn-redge.media/livehls/oeu/mt/live/${slug}/live.livx/playlist.m3u8`;
-
-        const testResult = await testUrl(url);
-
-        let status, badge, badgeClass;
-        if (match && match.type === "exact") {
-          status = "Valide"; badge = "✓ Exact"; badgeClass = "ok"; countOk++;
-        } else if (match) {
-          status = "Suggéré"; badge = `~ ${match.type}`; badgeClass = "warn"; countWarn++;
-        } else if (testResult.ok) {
-          status = "Slug custom OK"; badge = "✓ Custom"; badgeClass = "info"; countOk++;
-        } else {
-          status = "Non trouvée"; badge = "✗ Erreur"; badgeClass = "err"; countErr++;
-        }
-
-        const result = {
-          originalName: item.name,
-          name: match ? match.name : item.name,
-          slug, host, url, status,
-          matchedAlias: match ? match.matchedAlias : null,
-          confidence: match ? match.score : 999
-        };
-        importResults.push(result);
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${item.name}</strong></td>
-          <td class="slug-cell">${slug}</td>
-          <td class="alias-cell">${match ? match.matchedAlias : "—"}</td>
-          <td><span class="badge ${badgeClass}">${badge}</span></td>
-          <td>
-            <button class="btn small" onclick="playResult(${i})">▶</button>
-            <button class="btn small alt" onclick="copyResult(${i})">📋</button>
-          </td>
-        `;
-        $("resultsBody").appendChild(tr);
-
-        const percent = Math.round(((i + 1) / items.length) * 100);
-        $("progressFill").style.width = percent + "%";
-        $("progressPercent").textContent = percent + "%";
-        $("progressLabel").textContent = `Vérification: ${i + 1}/${items.length}`;
-        await new Promise(r => setTimeout(r, 50));
-      }
-
-      $("stats").style.display = "flex";
-      $("statTotal").textContent = items.length;
-      $("statOk").textContent = countOk;
-      $("statWarn").textContent = countWarn;
-      $("statErr").textContent = countErr;
-      $("progressLabel").textContent = `✓ Terminé : ${items.length} chaînes`;
-      setStatus(`✅ Import : ${countOk} valides, ${countWarn} suggérées, ${countErr} erreurs.`);
-    }
-
-    window.playResult = function (idx) {
-      const r = importResults[idx];
-      current = {name: r.name, slug: r.slug, host: r.host};
-      renderList(); play();
-    };
-    window.copyResult = function (idx) {
-      navigator.clipboard.writeText(importResults[idx].url).then(() => {
-        setStatus(`✅ URL de "${importResults[idx].name}" copiée.`);
-      });
-    };
-
-    function exportM3U(filter = "all") {
-      const list = filter === "valid"
-        ? importResults.filter(r => r.status.includes("Valide") || r.status.includes("Custom"))
-        : importResults;
-      const lines = ["#EXTM3U"];
-      list.forEach(r => {lines.push(`#EXTINF:-1,${r.name}`); lines.push(r.url);});
-      const blob = new Blob([lines.join("\n") + "\n"], {type: "audio/x-mpegurl"});
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = filter === "valid" ? "chaines_validees.m3u" : "chaines_toutes.m3u";
-      a.click();
-      URL.revokeObjectURL(a.href);
-    }
-
-    // Suggestions
-    function getSmartSuggestions(query) {
-      if (!query.trim()) return [];
-      const nq = normalize(query);
-      const results = [];
-
-      for (const ch of knownDictionary) {
-        for (const alias of ch.aliases) {
-          const nAlias = normalize(alias);
-          let score = 999, type = "loin";
-          if (nAlias === nq) {score = 0; type = "exact";}
-          else if (nAlias.includes(nq) || nq.includes(nAlias)) {score = 1; type = "partiel";}
-          else {score = 2 + levenshtein(nAlias, nq); type = "approximatif";}
-
-          // On garde le meilleur score par chaîne
-          const existing = results.find(r => r.slug === ch.slug);
-          if (!existing || score < existing.score) {
-            if (existing) {
-              existing.score = score;
-              existing.type = type;
-              existing.matchedAlias = alias;
-            } else if (score <= 4) {
-              results.push({...ch, score, type, matchedAlias: alias});
-            }
+    for (const ch of knownDictionary) {
+      for (const alias of ch.aliases) {
+        const nAlias = normalize(alias);
+        let score, type;
+        if (nAlias === nq) { score = 0; type = "exact"; }
+        else if (nAlias.includes(nq) || nq.includes(nAlias)) { score = 1; type = "partiel"; }
+        else { score = 2 + levenshtein(nAlias, nq); type = "approximatif"; }
+        const existing = results.find(r => r.slug === ch.slug);
+        if (!existing || score < existing.score) {
+          if (existing) {
+            existing.score = score; existing.type = type; existing.matchedAlias = alias;
+          } else if (score <= 4) {
+            results.push({ ...ch, score, type, matchedAlias: alias });
           }
         }
       }
-
-      return results.sort((a, b) => a.score - b.score).slice(0, 6);
     }
+    return results.sort((a, b) => a.score - b.score).slice(0, 6);
+  }
 
-    function renderSuggestions(query) {
-      const box = $("suggestions"); box.innerHTML = "";
-      const suggs = getSmartSuggestions(query);
-      if (!suggs.length) return;
-      suggs.forEach(s => {
-        const chip = document.createElement("button");
-        chip.className = "chip";
-        chip.type = "button";
-        let scoreClass, label;
-        if (s.type === "exact") {scoreClass = "exact"; label = "Exact";}
-        else if (s.type === "partiel") {scoreClass = "close"; label = "Partiel";}
-        else {scoreClass = "alias"; label = `~${s.score}`;}
+  function renderSuggestions(query) {
+    const box = $("suggestions"); box.innerHTML = "";
+    const suggs = getSmartSuggestions(query);
+    if (!suggs.length) return;
+    suggs.forEach(s => {
+      const chip = document.createElement("button");
+      chip.className = "chip"; chip.type = "button";
+      let scoreClass, label;
+      if (s.type === "exact") { scoreClass = "exact"; label = "Exact"; }
+      else if (s.type === "partiel") { scoreClass = "close"; label = "Partiel"; }
+      else { scoreClass = "alias"; label = `~${s.score}`; }
+      chip.innerHTML = `<span>${s.name}</span> <span class="score ${scoreClass}">${label}</span>`;
+      chip.title = `Via: ${s.matchedAlias}`;
+      chip.onclick = () => {
+        $("newName").value = s.name;
+        $("newSlug").value = s.slug;
+        testDraft();
+      };
+      box.appendChild(chip);
+    });
+  }
 
-        chip.innerHTML = `<span>${s.name}</span> <span class="score ${scoreClass}">${label}</span>`;
-        chip.title = `Via: ${s.matchedAlias}`;
-        chip.onclick = () => {
-          $("newName").value = s.name;
-          $("newSlug").value = s.slug;
-          testDraft();
-        };
-        box.appendChild(chip);
+  // ============================================================
+  // 10. LOGIQUE EXISTANTE (LECTEUR, UI)
+  // ============================================================
+  const hostOf = ch => $("host").value === "auto" ? ch.host : $("host").value;
+  const urlOf = ch => `https://${hostOf(ch)}.eu.cdn-redge.media/livehls/oeu/mt/live/${ch.slug}/live.livx/playlist.m3u8`;
+
+  function setStatus(msg, err) {
+    const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " err" : "");
+  }
+
+  function renderList() {
+    const ul = $("list"); ul.innerHTML = "";
+    channels.forEach(ch => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.innerHTML = `<span>${ch.name}</span><small>${ch.slug}</small>`;
+      if (ch === current) b.setAttribute("aria-current", "true");
+      b.onclick = () => select(ch);
+      li.appendChild(b); ul.appendChild(li);
+    });
+    $("count").textContent = `(${channels.length})`;
+  }
+
+  function play() {
+    if (hls) { hls.destroy(); hls = null; }
+    if (!current) return;
+    const src = urlOf(current);
+    $("url").value = src; $("open").href = src;
+    $("title").textContent = current.name;
+    $("sub").textContent = "hôte : " + hostOf(current);
+    setStatus("Chargement...");
+    if (window.Hls && Hls.isSupported()) {
+      hls = new Hls();
+      hls.loadSource(src); hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => {});
+        setStatus("✅ En lecture : " + current.name);
       });
+      hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) setStatus("❌ Flux invalide", true); });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = src; video.play().catch(() => {});
     }
+  }
 
-    // ===== LOGIQUE EXISTANTE =====
-    const hostOf = ch => $("host").value === "auto" ? ch.host : $("host").value;
-    const urlOf = ch => `https://${hostOf(ch)}.eu.cdn-redge.media/livehls/oeu/mt/live/${ch.slug}/live.livx/playlist.m3u8`;
+  function select(ch) { current = ch; renderList(); play(); }
 
-    function setStatus(msg, err) {
-      const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " err" : "");
+  function testDraft() {
+    const name = $("newName").value.trim();
+    const slug = $("newSlug").value.trim() || generateSlug(name);
+    if (!name) return;
+    current = { name, slug, host: "r" };
+    renderList(); play();
+  }
+
+  // ============================================================
+  // 11. MODAL DES ALIAS
+  // ============================================================
+  function showAllAliases() {
+    const body = $("aliasModalBody"); body.innerHTML = "";
+    const countAliases = knownDictionary.reduce((sum, ch) => sum + ch.aliases.length, 0);
+    body.innerHTML += `<p style="color:var(--muted); font-size:13px;">${knownDictionary.length} chaînes, <strong>${countAliases}</strong> alias reconnus au total.</p>`;
+    knownDictionary.forEach(ch => {
+      const div = document.createElement("div");
+      div.style.cssText = "padding:10px 0; border-bottom:1px solid var(--line);";
+      div.innerHTML = `
+        <strong style="display:block; margin-bottom:6px;">${ch.name}</strong>
+        <span style="font-family:monospace; font-size:12px; color:var(--muted);">slug: ${ch.slug} | hôte: ${ch.host}</span>
+        <div class="alias-list">
+          ${ch.aliases.slice(0, 30).map(a => `<span class="alias-tag">${a}</span>`).join("")}
+          ${ch.aliases.length > 30 ? `<span class="alias-tag">+ ${ch.aliases.length - 30} autres...</span>` : ""}
+        </div>
+      `;
+      body.appendChild(div);
+    });
+    $("aliasModal").classList.add("active");
+  }
+
+  // ============================================================
+  // 12. EVENT LISTENERS
+  // ============================================================
+  $("host").onchange = () => { if (current) play(); };
+  $("newName").oninput = (e) => renderSuggestions(e.target.value);
+  $("test").onclick = testDraft;
+
+  $("add").onclick = () => {
+    const name = $("newName").value.trim();
+    const slug = $("newSlug").value.trim() || generateSlug(name);
+    if (!name) return;
+    if (!channels.find(c => c.slug === slug)) {
+      const newEntry = { name, slug, host: "r", aliases: [name.toLowerCase(), slug] };
+      channels.push(newEntry);
+      knownDictionary.push(newEntry);
     }
+    $("newName").value = ""; $("newSlug").value = ""; $("suggestions").innerHTML = "";
+    select(channels[channels.length - 1]);
+  };
 
-    function renderList() {
-      const ul = $("list"); ul.innerHTML = "";
-      channels.forEach(ch => {
-        const li = document.createElement("li");
-        const b = document.createElement("button");
-        b.innerHTML = `<span>${ch.name}</span><small>${ch.slug}</small>`;
-        if (ch === current) b.setAttribute("aria-current", "true");
-        b.onclick = () => select(ch);
-        li.appendChild(b); ul.appendChild(li);
-      });
-      $("count").textContent = `(${channels.length})`;
-    }
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("url").value); setStatus("✅ URL copiée."); }
+    catch { $("url").select(); document.execCommand("copy"); }
+  };
 
-    function play() {
-      if (hls) {hls.destroy(); hls = null;}
-      if (!current) return;
-      const src = urlOf(current);
-      $("url").value = src;
-      $("open").href = src;
-      $("title").textContent = current.name;
-      $("sub").textContent = "hôte : " + hostOf(current);
-      setStatus("Chargement...");
-      if (window.Hls && Hls.isSupported()) {
-        hls = new Hls();
-        hls.loadSource(src); hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {video.play().catch(() => { }); setStatus("✅ En lecture : " + current.name);});
-        hls.on(Hls.Events.ERROR, (_, d) => {if (d.fatal) setStatus("❌ Flux invalide", true);});
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = src; video.play().catch(() => { });
+  $("showAliases").onclick = showAllAliases;
+  $("closeModal").onclick = () => $("aliasModal").classList.remove("active");
+  $("aliasModal").onclick = (e) => { if (e.target === $("aliasModal")) $("aliasModal").classList.remove("active"); };
+
+  // Drop zone
+  const dropZone = $("dropZone"), fileInput = $("fileInput");
+  dropZone.onclick = () => fileInput.click();
+  dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add("dragover"); };
+  dropZone.ondragleave = () => dropZone.classList.remove("dragover");
+  dropZone.ondrop = (e) => {
+    e.preventDefault(); dropZone.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) processImportedFile(e.dataTransfer.files[0]);
+  };
+  fileInput.onchange = (e) => { if (e.target.files[0]) processImportedFile(e.target.files[0]); };
+
+  $("exportValid").onclick = () => exportM3U("valid");
+  $("exportAll").onclick = () => exportM3U("all");
+  $("mergeList").onclick = () => {
+    let added = 0;
+    importResults.forEach(r => {
+      if (r.status !== "Non trouvée" && !channels.find(c => c.slug === r.slug)) {
+        const newEntry = { name: r.name, slug: r.slug, host: r.host, aliases: [r.name.toLowerCase(), r.slug] };
+        channels.push(newEntry);
+        knownDictionary.push(newEntry);
+        added++;
       }
-    }
-
-    function select(ch) {current = ch; renderList(); play();}
-
-    function testDraft() {
-      const name = $("newName").value.trim();
-      const slug = $("newSlug").value.trim() || generateSlug(name);
-      if (!name) return;
-      current = {name, slug, host: "r"};
-      renderList(); play();
-    }
-
-    // Affichage modal des alias
-    function showAllAliases() {
-      const body = $("aliasModalBody");
-      body.innerHTML = "";
-
-      const countAliases = knownDictionary.reduce((sum, ch) => sum + ch.aliases.length, 0);
-      body.innerHTML += `<p style="color:var(--muted); font-size:13px;">${knownDictionary.length} chaînes, <strong>${countAliases}</strong> alias reconnus au total.</p>`;
-
-      knownDictionary.forEach(ch => {
-        const div = document.createElement("div");
-        div.style.cssText = "padding:10px 0; border-bottom:1px solid var(--line);";
-        div.innerHTML = `
-          <strong style="display:block; margin-bottom:6px;">${ch.name}</strong>
-          <span style="font-family:monospace; font-size:12px; color:var(--muted);">slug: ${ch.slug}</span>
-          <div class="alias-list">
-            ${ch.aliases.slice(0, 30).map(a => `<span class="alias-tag">${a}</span>`).join("")}
-            ${ch.aliases.length > 30 ? `<span class="alias-tag">+ ${ch.aliases.length - 30} autres...</span>` : ""}
-          </div>
-        `;
-        body.appendChild(div);
-      });
-
-      $("aliasModal").classList.add("active");
-    }
-
-    // EVENT LISTENERS
-    $("host").onchange = () => {if (current) play();};
-    $("newName").oninput = (e) => renderSuggestions(e.target.value);
-    $("test").onclick = testDraft;
-    $("add").onclick = () => {
-      const name = $("newName").value.trim();
-      const slug = $("newSlug").value.trim() || generateSlug(name);
-      if (!name) return;
-      if (!channels.find(c => c.slug === slug)) {
-        channels.push({name, slug, host: "r", aliases: [name.toLowerCase(), slug]});
-        knownDictionary.push({name, slug, host: "r", aliases: [name.toLowerCase(), slug]});
-      }
-      $("newName").value = ""; $("newSlug").value = ""; $("suggestions").innerHTML = "";
-      select(channels[channels.length - 1]);
-    };
-    $("copy").onclick = async () => {
-      try {await navigator.clipboard.writeText($("url").value); setStatus("✅ URL copiée.");}
-      catch {$("url").select(); document.execCommand("copy");}
-    };
-    $("showAliases").onclick = showAllAliases;
-    $("closeModal").onclick = () => $("aliasModal").classList.remove("active");
-    $("aliasModal").onclick = (e) => {if (e.target === $("aliasModal")) $("aliasModal").classList.remove("active");};
-
-    // Drop zone
-    const dropZone = $("dropZone");
-    const fileInput = $("fileInput");
-    dropZone.onclick = () => fileInput.click();
-    dropZone.ondragover = (e) => {e.preventDefault(); dropZone.classList.add("dragover");};
-    dropZone.ondragleave = () => dropZone.classList.remove("dragover");
-    dropZone.ondrop = (e) => {e.preventDefault(); dropZone.classList.remove("dragover"); if (e.dataTransfer.files[0]) processImportedFile(e.dataTransfer.files[0]);};
-    fileInput.onchange = (e) => {if (e.target.files[0]) processImportedFile(e.target.files[0]);};
-
-    $("exportValid").onclick = () => exportM3U("valid");
-    $("exportAll").onclick = () => exportM3U("all");
-    $("mergeList").onclick = () => {
-      let added = 0;
-      importResults.forEach(r => {
-        if (r.status !== "Non trouvée" && !channels.find(c => c.slug === r.slug)) {
-          channels.push({name: r.name, slug: r.slug, host: r.host, aliases: [r.name.toLowerCase(), r.slug]});
-          knownDictionary.push({name: r.name, slug: r.slug, host: r.host, aliases: [r.name.toLowerCase(), r.slug]});
-          added++;
-        }
-      });
-      renderList();
-      setStatus(`✅ ${added} chaînes fusionnées.`);
-    };
-
-    // Init
+    });
     renderList();
-    if (channels.length) select(channels[0]);
-  </script>
-</body>
+    setStatus(`✅ ${added} chaînes fusionnées.`);
+  };
 
+  // Init
+  renderList();
+  if (channels.length) select(channels[0]);
+</script>
+</body>
 </html>
