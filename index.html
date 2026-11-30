@@ -158,6 +158,28 @@ if (location.hostname.endsWith('github.io')) {
         }
         .channel-cat { font-size:0.75rem; color:var(--text-secondary); margin-top:2px; }
 
+        /* ── Badge santé zonalive : « ● HS » à côté des chaînes quand le service est KO ── */
+        .zl-badge {
+            display:inline-flex; align-items:center; gap:5px; flex-shrink:0;
+            font-size:0.62rem; font-weight:800; letter-spacing:0.06em;
+            color:var(--rec-red);
+            background:rgba(255,59,59,0.12);
+            border:1px solid rgba(255,59,59,0.35);
+            border-radius:6px; padding:3px 7px;
+            text-transform:uppercase; white-space:nowrap;
+        }
+        .zl-badge .zl-dot {
+            width:6px; height:6px; border-radius:50%;
+            background:var(--rec-red); flex-shrink:0;
+            animation:zlPulse 1.6s ease-in-out infinite;
+        }
+        @keyframes zlPulse {
+            0%,100% { opacity:1; box-shadow:0 0 0 0 rgba(255,59,59,0.5); }
+            50%     { opacity:0.5; box-shadow:0 0 0 4px rgba(255,59,59,0); }
+        }
+        .channel-card.zl-down .channel-logo { filter:grayscale(1); opacity:0.55; }
+        @media (prefers-reduced-motion:reduce) { .zl-badge .zl-dot { animation:none; } }
+
         /* ═══════════════════════════════════════
            MAIN CONTENT
         ═══════════════════════════════════════ */
@@ -461,6 +483,7 @@ if (location.hostname.endsWith('github.io')) {
             .mh-clock-time { font-size:0.9rem; }
             .ctrl-btn, .rec-btn { width:34px; height:34px; }
             .ctrl-btn svg, .rec-btn svg { width:16px; height:16px; }
+            .zl-badge { font-size:0.56rem; padding:2px 5px; }
         }
         @media (max-height:500px) and (orientation:landscape) {
             .mobile-header { flex-direction:row; align-items:center; padding:0 0.8rem; min-height:44px; }
@@ -778,12 +801,22 @@ const sidebar= $('sidebar');
 /* ── INIT ── */
 function init() {
     buildMvGrid();
+    // Santé zonalive : verdict mémorisé récent → badges immédiats, sans attendre la sonde
+    const cachedHealth = localStorage.getItem('zl_health');
+    if ((cachedHealth === 'ok' || cachedHealth === 'down') &&
+        Date.now() - (+localStorage.getItem('zl_health_ts') || 0) < ZL_HEALTH_TTL) zlHealth = cachedHealth;
     switchMode(state.mode, false);
     search.addEventListener('input', render);
     document.addEventListener('keydown', handleKeys);
     video.addEventListener('waiting', ()=>loader.classList.add('active'));
     video.addEventListener('playing', ()=>loader.classList.remove('active'));
     if(window.innerWidth>1000) toggleSidebar();
+    // Re-test régulier + au retour sur l'onglet (voiture : l'onglet a pu dormir)
+    setInterval(()=>checkZlHealth(true), ZL_HEALTH_TTL);
+    document.addEventListener('visibilitychange', ()=>{
+        if(!document.hidden &&
+           Date.now() - (+localStorage.getItem('zl_health_ts') || 0) >= ZL_HEALTH_TTL) checkZlHealth(true);
+    });
 }
 
 /* ── CLAVIER ── */
@@ -850,6 +883,7 @@ async function switchMode(mode, resetPicking=true) {
                 state.list = await r.json();
                 state._lastLoadedMode = 'tv';
                 render();
+                checkZlHealth();
             } catch { grid.innerHTML='<div style="color:#f44;text-align:center;padding:20px">Erreur chargement</div>'; }
         }
         const emptySlot = mvSlots.findIndex(s=>!s.item);
@@ -864,6 +898,7 @@ async function switchMode(mode, resetPicking=true) {
         state.list=await r.json();
         state._lastLoadedMode = mode;
         render();
+        checkZlHealth();
     } catch { grid.innerHTML='<div style="color:#f44;text-align:center;padding:20px">Erreur chargement</div>'; }
 }
 
@@ -878,13 +913,15 @@ function render() {
             ? mvSlots.some(s=>s.item?.id===item.id)
             : state.current?.id===item.id;
         const activeClass = isActive ? (isMulti ? 'mv-active' : 'active') : '';
+        const zlDown = zlHealth==='down' && !!zlKey(item.url);
         return `
-        <div class="channel-card ${activeClass}" onclick="${isMulti ? `mvAssign(${item.id})` : `play(${item.id})`}">
+        <div class="channel-card ${activeClass}${zlDown?' zl-down':''}" onclick="${isMulti ? `mvAssign(${item.id})` : `play(${item.id})`}">
             <img src="${item.logo||''}" class="channel-logo" loading="lazy" onerror="this.style.opacity=0">
             <div style="flex:1;min-width:0">
                 <div class="channel-name">${item.name}</div>
                 <div class="channel-cat">${item.category||''}</div>
             </div>
+            ${zlBadgeHtml(item)}
             ${state.favs.includes(item.id)?'<span style="color:var(--fav-gold);flex-shrink:0">★</span>':''}
         </div>`;
     }).join('');
@@ -958,6 +995,63 @@ function zlLoad(key, videoEl, loaderEl, setHls, getIframe, notify, unmute = true
         const hard = d.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR;
         fallback('🔒 Mode sécurisé : clique sur 🔊 pour le son', hard);
     });
+}
+
+/* ═══════════════════════════════════════
+   SANTÉ ZONALIVE — badge « ● HS » sur les chaînes
+   Une seule vérification pour toute la liste, à chaque chargement de chaînes :
+   • sonde 1 : zonalive.click lui-même (chemin iframe), depuis l'appareil
+   • sonde 2 : un vrai flux /live/… via le proxy Vercel (chemin natif)
+   KO = les deux chemins morts → badge sur chaque chaîne zonalive + toast.
+   Si l'un des deux répond, les chaînes restent jouables → aucun badge.
+   Verdict mémorisé 5 min (affichage instantané au boot), re-test auto.
+═══════════════════════════════════════ */
+const ZL_HEALTH_TTL = 5 * 60 * 1000;
+let zlHealth = 'unknown';   // 'ok' | 'down' | 'unknown'
+let zlProbing = false;
+
+function zlFirstKey() {
+    for (const it of state.list) { const k = zlKey(it.url); if (k) return k; }
+    return null;
+}
+function zlProbe(url, opts, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, Object.assign({ cache: 'no-store', signal: ctrl.signal }, opts))
+        .finally(() => clearTimeout(timer));
+}
+async function checkZlHealth(force) {
+    if (zlProbing) return;
+    // Verdict récent → on l'applique sans re-sonder (sauf re-test forcé)
+    if (!force && Date.now() - (+localStorage.getItem('zl_health_ts') || 0) < ZL_HEALTH_TTL) {
+        const cached = localStorage.getItem('zl_health');
+        if (cached === 'ok' || cached === 'down') { zlHealth = cached; render(); }
+        return;
+    }
+    const key = zlFirstKey();
+    if (!key) { zlHealth = 'ok'; return; }   // aucune chaîne zonalive dans cette liste → rien à signaler
+    zlProbing = true;
+    const prev = zlHealth;
+    try {
+        const results = await Promise.all([
+            // Le site répond-il ? (no-cors : toute réponse = vivant, seule une panne réseau échoue)
+            zlProbe('https://zonalive.click/favicon.ico?_=' + Date.now(), { mode: 'no-cors' }, 6000)
+                .then(() => true).catch(() => false),
+            // Le flux natif répond-il via notre proxy ?
+            zlProbe('/live/' + key + '.m3u8', {}, 9000)
+                .then(r => r.ok).catch(() => false)
+        ]);
+        zlHealth = (results[0] || results[1]) ? 'ok' : 'down';
+        localStorage.setItem('zl_health', zlHealth);
+        localStorage.setItem('zl_health_ts', String(Date.now()));
+        if (zlHealth === 'down' && prev !== 'down') toast('📡 zonalive est hors ligne — chaînes marquées HS', 4000);
+        if (zlHealth === 'ok'   && prev === 'down') toast('✅ zonalive est de retour !');
+        render();
+    } finally { zlProbing = false; }
+}
+function zlBadgeHtml(item) {
+    if (zlHealth !== 'down' || !zlKey(item.url)) return '';
+    return '<span class="zl-badge" title="zonalive est hors ligne — chaîne momentanément indisponible"><span class="zl-dot"></span>HS</span>';
 }
 
 /* ── LECTURE UNIQUE ── */
