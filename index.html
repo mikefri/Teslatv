@@ -582,7 +582,7 @@ if (location.hostname.endsWith('github.io')) {
         <div class="intro-greeting">🎄 Joyeux Noël 🎄</div>
     </div>
     <div class="intro-frame">
-        <video id="introVideo" src="/intro.mp4" muted playsinline preload="auto"></video>
+       <video id="introVideo" src="intro.mp4" muted playsinline preload="auto"></video>
     </div>
     <button id="introSkip" class="intro-btn">Passer ⏭</button>
 
@@ -1425,12 +1425,12 @@ if ('serviceWorker' in navigator) {
 
     function toggleSound() {
         v.muted = !v.muted;
-        sndBtn.textContent = v.muted ? '🔇 Activer le son' : '🔊 Couper le son';
+        if (sndBtn) sndBtn.textContent = v.muted ? '🔇 Activer le son' : '🔊 Couper le son';
         if (!v.muted) v.play().catch(() => {});
     }
 
     document.getElementById('introSkip').addEventListener('click', closeIntro);
-    sndBtn.addEventListener('click', toggleSound);
+    if (sndBtn) sndBtn.addEventListener('click', toggleSound);
     v.addEventListener('click', toggleSound);
     v.addEventListener('playing', () => started = true);
     v.addEventListener('ended', closeIntro);
