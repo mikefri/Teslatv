@@ -104,6 +104,7 @@
   .cbox span{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
   .cbox.c1 b{color:var(--cyan);} .cbox.c2 b{color:var(--magenta);} .cbox.c3 b{color:var(--amber);}
   .cbox.c4 b{color:var(--green);} .cbox.c5 b{color:var(--blue);} .cbox.c6 b{color:var(--ink);}
+  .cbox.c7 b{color:#b48bff;}
   .warnline{margin-top:8px;font-size:11.5px;color:var(--amber);}
   .hint{font-size:12px;color:var(--muted);margin-top:8px;}
   .hint code{color:var(--cyan);font-family:ui-monospace,monospace;}
@@ -197,6 +198,7 @@
   .alias-tag.r{color:var(--cyan);border-color:rgba(45,212,238,.3);}
   .alias-tag.s{color:var(--magenta);border-color:rgba(255,95,168,.3);}
   .alias-tag.a{color:var(--green);border-color:rgba(61,220,132,.3);}
+  .alias-tag.i{color:#b48bff;border-color:rgba(180,139,255,.3);}
   .ed-preview{display:flex;align-items:center;gap:12px;margin-top:8px;}
   .ed-preview .lthumb{width:72px;height:48px;font-size:20px;}
   .ed-urlbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg1);}
@@ -216,7 +218,7 @@
   .code-wrap{margin-top:10px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;max-height:44vh;overflow:auto;}
   .code-wrap pre{margin:0;padding:14px 16px;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre;color:var(--ink);}
   .tok-k{color:var(--cyan);} .tok-s{color:var(--green);} .tok-n{color:var(--amber);} .tok-b{color:var(--magenta);} .tok-c{color:var(--muted);} .tok-u{color:var(--blue);}
-  .var-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:12px;}
+  .var-summary{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:12px;}
   .var-row{border:1px solid var(--line);border-radius:11px;background:var(--bg1);margin-top:8px;overflow:hidden;}
   .var-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;}
   .var-head strong{flex:1;min-width:130px;font-size:13px;}
@@ -282,6 +284,7 @@
         <div class="cbox c6"><b id="cMembers">0</b><span>chaînes</span></div>
         <div class="cbox c1"><b id="cRedge">0</b><span>slugs Redge</span></div>
         <div class="cbox c2"><b id="cSfr">0</b><span>slugs SFR</span></div>
+        <div class="cbox c7"><b id="cInfo">0</b><span>slugs Info</span></div>
         <div class="cbox c3"><b id="cTests">0</b><span>tests URL</span></div>
         <div class="cbox c4"><b id="cAlias">0</b><span>alias écriture</span></div>
         <div class="cbox c5"><b id="cHosts">0</b><span>hôtes CDN</span></div>
@@ -300,6 +303,7 @@
       <option value="auto">Auto (origine)</option>
       <optgroup label="Redge"><option value="redge:r">r</option><option value="redge:n-2-1">n-2-1</option><option value="redge:n-2-2">n-2-2</option><option value="redge:n-5-1">n-5-1</option><option value="redge:n-5-2">n-5-2</option></optgroup>
       <optgroup label="SFR"><option value="sfr:ncdn-live-bfm.pfd.sfr.net">ncdn-live-bfm</option></optgroup>
+      <optgroup label="Infomaniak"><option value="infomaniak:edge13">edge13</option><option value="infomaniak:edge12">edge12</option><option value="infomaniak:edge11">edge11</option><option value="infomaniak:edge14">edge14</option><option value="infomaniak:edge15">edge15</option><option value="infomaniak:edge16">edge16</option><option value="infomaniak:edge17">edge17</option><option value="infomaniak:edge18">edge18</option><option value="infomaniak:edge19">edge19</option><option value="infomaniak:edge20">edge20</option><option value="infomaniak:edge">edge</option><option value="infomaniak:africa24">africa24</option><option value="infomaniak:canalalpha">canalalpha</option><option value="infomaniak:canalalphaju">canalalphaju</option><option value="infomaniak:onefmhd">onefmhd</option><option value="infomaniak:onefmmd">onefmmd</option><option value="infomaniak:lfmmd">lfmmd</option><option value="infomaniak:funradiovisionhd">funradiovisionhd</option><option value="infomaniak:event">event</option><option value="infomaniak:belafrikamediatv">belafrikamediatv</option></optgroup>
     </select>
     <label for="url">URL .m3u8</label>
     <textarea id="url" rows="2" readonly></textarea>
@@ -368,7 +372,7 @@
           <button class="btn alt small" id="mTest">⚡ Tester le flux</button>
           <button class="btn alt small" id="mReset">↺ Vider</button>
         </div>
-        <p class="hint" id="mUrlInfo">Colle un lien : Redge, SFR ou n'importe quel autre CDN. Les URL encodées (https%3A…) sont décodées automatiquement.</p>
+        <p class="hint" id="mUrlInfo">Colle un lien : Redge, SFR, Infomaniak ou n'importe quel autre CDN. Les URL encodées (https%3A…) sont décodées automatiquement.</p>
 
         <label for="mName">Nom de la chaîne</label>
         <input id="mName" placeholder="TF1, Canal+ Cinéma, BFM Alsace…" autocomplete="off">
@@ -492,9 +496,11 @@
 /* ============ CONFIG ============ */
 const REDGE_HOSTS=["r","n-2-1","n-2-2","n-5-1","n-5-2"];
 const SFR_HOSTS=["ncdn-live-bfm.pfd.sfr.net"];
+const INFO_HOSTS=["edge13","edge12","edge11","edge14","edge15","edge16","edge17","edge18","edge19","edge20","edge","africa24","canalalpha","canalalphaju","onefmhd","onefmmd","lfmmd","funradiovisionhd","event","belafrikamediatv"];
 const PROVIDERS=[
  {id:"redge",label:"Redge",hosts:REDGE_HOSTS,build:(h,s)=>`https://${h}.eu.cdn-redge.media/livehls/oeu/mt/live/${String(s).toLowerCase()}/live.livx/playlist.m3u8`,slugs:(n,h,c)=>generateSlugVariants(n,h,c)},
- {id:"sfr",label:"SFR",hosts:SFR_HOSTS,build:(h,s)=>`https://${h}/shls/LIVE$${String(s).toUpperCase()}/index.m3u8?end=END&start=LIVE`,slugs:(n,h,c)=>generateSfrVariants(n,h,c)}
+ {id:"sfr",label:"SFR",hosts:SFR_HOSTS,build:(h,s)=>`https://${h}/shls/LIVE$${String(s).toUpperCase()}/index.m3u8?end=END&start=LIVE`,slugs:(n,h,c)=>generateSfrVariants(n,h,c)},
+ {id:"infomaniak",label:"Infomaniak",hosts:INFO_HOSTS,build:(h,s)=>`https://${h}.vedge.infomaniak.com/livecast/ik:${String(s).toLowerCase()}/manifest.m3u8`,slugs:(n,h,c)=>generateInfoVariants(n,h,c)}
 ];
 const providerOf=ch=>PROVIDERS.find(p=>p.id===(ch.provider||"redge"))||PROVIDERS[0];
 const CH_URL="https://iptv-org.github.io/api/channels.json";
@@ -643,6 +649,14 @@ function generateSfrVariants(name,hint,cap=60){
   forms.forEach(f=>{push("bfm_"+f);push(f);});
   return out.slice(0,cap);
 }
+function generateInfoVariants(name,hint,cap=48){
+  const out=[],seen=new Set();const push=mkPush(out,seen,false);
+  (Array.isArray(hint)?hint:(hint?[hint]:[])).forEach(s=>{push(s);push(String(s).replace(/_/g,"-"));});
+  const fam=FAMILIES.find(f=>f.id==="infomaniak");
+  if(fam){const nq=normalize(name);fam.members.forEach(m=>{const nm=normalize(m.name);if(nm===nq||nq.includes(nm)||nm.includes(nq))(m.hints||[]).forEach(push);});}
+  generateSlugVariants(name,null,cap).forEach(s=>{push(s);push(s.replace(/_/g,"-"));});
+  return out.slice(0,cap);
+}
 
 /* ============ FAMILLES ============ */
 function cartesian(groups){if(!groups||!groups.length)return[[]];let out=[[]];for(const g of groups){const nx=[];for(const a of out)for(const v of g)nx.push([...a,v]);out=nx.slice(0,64);}return out;}
@@ -709,7 +723,36 @@ const FAMILIES=[
   members:[{name:"beIN Sports 1",tokens:[["1","un"]]},{name:"beIN Sports 2",tokens:[["2","deux"]]},{name:"beIN Sports 3",tokens:[["3","trois"]]},
    {name:"beIN Sports MAX 1",tokens:[["max"],["1"]]},{name:"beIN Sports MAX 2",tokens:[["max"],["2"]]}]},
  {id:"eurosport",label:"Eurosport",keys:["eurosport"],brands:["eurosport"],display:["Eurosport"],
-  members:[{name:"Eurosport 1",tokens:[["1","un"]]},{name:"Eurosport 2",tokens:[["2","deux"]]}]}
+  members:[{name:"Eurosport 1",tokens:[["1","un"]]},{name:"Eurosport 2",tokens:[["2","deux"]]}]},
+ {id:"infomaniak",label:"Infomaniak / locales",keys:["infomaniak","vedge","locales","chaines locales","tv locales","suisses locales"],brands:[],display:[],provider:"infomaniak",
+  members:[
+   {name:"Alpe d'Huez TV",host:"edge13",hints:["adhtv"],category:"Généraliste"},
+   {name:"Africa 24",host:"africa24",hints:["africa24"],category:"Information"},
+   {name:"Africa 24 English",host:"edge20",hints:["africa24english"],category:"Information"},
+   {name:"Africa 24 Sport",host:"africa24",hints:["africa24sport"],category:"Sport"},
+   {name:"BAM-TV",host:"belafrikamediatv",hints:["belafrikamediatv"],category:"Découverte et Documentaires"},
+   {name:"Canal Alpha Jura",host:"canalalphaju",hints:["canalalphaju"],category:"Généraliste"},
+   {name:"Canal Alpha Neuchâtel",host:"canalalpha",hints:["canalalpha"],category:"Généraliste"},
+   {name:"Carac 1",host:"edge13",hints:["event"],category:"Cinéma et Divertissement"},
+   {name:"Carac 2",host:"onefmhd",hints:["onefmhd","onefmmd"],category:"Cinéma et Divertissement"},
+   {name:"Carac 4",host:"edge17",hints:["compack_media_1"],category:"Cinéma et Divertissement"},
+   {name:"Carac 5",host:"lfmmd",hints:["carac5"],category:"Cinéma et Divertissement"},
+   {name:"Chada TV",host:"edge13",hints:["chadatv"],category:"Généraliste"},
+   {name:"Espace TV",host:"edge11",hints:["espacetv"],category:"Information"},
+   {name:"ETV",host:"edge12",hints:["etvgp"],category:"Généraliste"},
+   {name:"Fun Vision",host:"funradiovisionhd",hints:["funradiovisionhd"],category:"Musique"},
+   {name:"FUSION TV",host:"edge20",hints:["fusiontv"],category:"Musique"},
+   {name:"Generations TV",host:"event",hints:["generation-tv"],category:"Généraliste"},
+   {name:"Impact TV",host:"edge11",hints:["impacttv-2"],category:"Autre"},
+   {name:"Kalac TV",host:"edge13",hints:["kalactv"],category:"Généraliste"},
+   {name:"Madras FM TV",host:"edge12",hints:["madrasfmtv"],category:"Musique"},
+   {name:"Puissance TV",host:"event",hints:["puissancetelevision"],category:"Généraliste"},
+   {name:"Rhône TV",host:"edge14",hints:["rhonetv"],category:"Généraliste"},
+   {name:"RHT Guadeloupe",host:"edge12",hints:["livehautetension"],category:"Musique"},
+   {name:"RTB",host:"edge12",hints:["rtblive1_8"],category:"Généraliste"},
+   {name:"RTB 3",host:"edge13",hints:["rtb3-1"],category:"Découverte et Documentaires"},
+   {name:"Télé Péyi",host:"edge20",hints:["33dm06"],category:"Généraliste"}
+  ]}
 ];
 function familySlugs(fam,m,cap){
   const out=[],seen=new Set();const push=mkPush(out,seen,false);
@@ -751,32 +794,33 @@ function detectFamily(q){
 }
 function memberPlans(fam,m,cap){
   const base=familySlugs(fam,m,cap);
-  return {name:m.name,base,redge:generateSlugVariants(m.name,base,cap),sfr:generateSfrVariants(m.name,base,Math.min(cap,60)),aliases:familyAliases(fam,m)};
+  return {name:m.name,base,redge:generateSlugVariants(m.name,base,cap),sfr:generateSfrVariants(m.name,base,Math.min(cap,60)),info:generateInfoVariants(m.name,base,cap),aliases:familyAliases(fam,m)};
 }
 function familyStats(fam,cap){
   const per=fam.members.map(m=>memberPlans(fam,m,cap));
   const redge=per.reduce((s,p)=>s+p.redge.length,0);
   const sfr=per.reduce((s,p)=>s+p.sfr.length,0);
+  const info=per.reduce((s,p)=>s+p.info.length,0);
   const aliases=per.reduce((s,p)=>s+p.aliases.length,0);
-  return {fam,cap,per,members:per.length,redge,sfr,aliases,tests:redge*REDGE_HOSTS.length+sfr*SFR_HOSTS.length,hosts:REDGE_HOSTS.length+SFR_HOSTS.length};
+  return {fam,cap,per,members:per.length,redge,sfr,info,aliases,tests:redge*REDGE_HOSTS.length+sfr*SFR_HOSTS.length+info*INFO_HOSTS.length,hosts:REDGE_HOSTS.length+SFR_HOSTS.length+INFO_HOSTS.length};
 }
 function familyItems(fam,cap){
-  return fam.members.map(m=>({name:m.name,slugs:familySlugs(fam,m,cap),aliases:familyAliases(fam,m),category:guessCategory(m.name),provider:fam.provider||""}));
+  return fam.members.map(m=>({name:m.name,slugs:familySlugs(fam,m,cap),aliases:familyAliases(fam,m),category:m.category||guessCategory(m.name),provider:fam.provider||"",host:m.host||""}));
 }
 function runFamily(fam){
   if(working)return;
   const cap=+$("famDepth").value||32;
   const st=familyStats(fam,cap);
-  setStatus(`🧩 ${fam.label} : ${st.members} chaînes · ${nf(st.redge+st.sfr)} variantes · ${nf(st.tests)} tests URL…`,"info");
+  setStatus(`🧩 ${fam.label} : ${st.members} chaînes · ${nf(st.redge+st.sfr+st.info)} variantes · ${nf(st.tests)} tests URL…`,"info");
   runBatch(familyItems(fam,cap),{cap,label:fam.label});
 }
 function refreshCounter(){
   const fam=FAMILIES.find(x=>x.id===$("famSelect").value)||FAMILIES[0];
   const cap=+$("famDepth").value||32;
   const st=familyStats(fam,cap);
-  $("cMembers").textContent=nf(st.members);$("cRedge").textContent=nf(st.redge);$("cSfr").textContent=nf(st.sfr);
+  $("cMembers").textContent=nf(st.members);$("cRedge").textContent=nf(st.redge);$("cSfr").textContent=nf(st.sfr);$("cInfo").textContent=nf(st.info);
   $("cTests").textContent=nf(st.tests);$("cAlias").textContent=nf(st.aliases);$("cHosts").textContent=nf(st.hosts);
-  $("famInfo").innerHTML=`<b style="color:var(--cyan)">${esc(fam.label)}</b> : ${st.members} chaînes × ${cap} variantes max par chaîne et par fournisseur → <b>${nf(st.redge+st.sfr)}</b> slugs testés sur <b>${nf(st.tests)}</b> URLs, plus <b>${nf(st.aliases)}</b> alias d'écriture.`;
+  $("famInfo").innerHTML=`<b style="color:var(--cyan)">${esc(fam.label)}</b> : ${st.members} chaînes × ${cap} variantes max par chaîne et par fournisseur → <b>${nf(st.redge+st.sfr+st.info)}</b> slugs testés sur <b>${nf(st.tests)}</b> URLs, plus <b>${nf(st.aliases)}</b> alias d'écriture.`;
   const w=$("cWarn");
   if(st.tests>8000){w.hidden=false;w.textContent=`⚠️ ${nf(st.tests)} requêtes : scan long. Utilise « Rapide » ou Annuler pendant le scan.`;}else w.hidden=true;
   if($("varModal").classList.contains("active"))renderVariants();
@@ -787,7 +831,7 @@ function updateFamilyBanner(q){
   if(!det||!GENERIC_REST.has(det.rest)){banner.hidden=true;bannerFamily=null;return;}
   bannerFamily=det.fam;banner.hidden=false;
   const st=familyStats(det.fam,+$("famDepth").value||32);
-  $("famBannerTxt").innerHTML=`🧩 <strong>${esc(det.fam.label)}</strong> — ${st.members} chaînes · ${nf(st.redge+st.sfr)} variantes`;
+  $("famBannerTxt").innerHTML=`🧩 <strong>${esc(det.fam.label)}</strong> — ${st.members} chaînes · ${nf(st.redge+st.sfr+st.info)} variantes`;
   det.fam.members.slice(0,18).forEach(m=>{
     const c=document.createElement("span");c.className="pchip";c.textContent=m.name;c.title="Tester cette chaîne seule";
     c.onclick=()=>{$("newName").value=m.name;$("newSlug").value="";updateFamilyBanner(m.name);testDraft();};
@@ -805,38 +849,40 @@ function renderVariants(){
     <div class="cbox c6"><b>${nf(st.members)}</b><span>chaînes</span></div>
     <div class="cbox c1"><b>${nf(st.redge)}</b><span>slugs Redge</span></div>
     <div class="cbox c2"><b>${nf(st.sfr)}</b><span>slugs SFR</span></div>
+    <div class="cbox c7"><b>${nf(st.info)}</b><span>slugs Info</span></div>
     <div class="cbox c3"><b>${nf(st.tests)}</b><span>tests URL</span></div>
     <div class="cbox c4"><b>${nf(st.aliases)}</b><span>alias</span></div>`;
-  $("varExplain").innerHTML=`Total <b style="color:var(--cyan)">${nf(st.redge+st.sfr)}</b> slugs = ${st.members} chaînes × ${cap} (plafond par chaîne et par fournisseur). Redge testé sur ${REDGE_HOSTS.length} hôtes, SFR sur ${SFR_HOSTS.length} → <b>${nf(st.tests)}</b> URLs.`;
+  $("varExplain").innerHTML=`Total <b style="color:var(--cyan)">${nf(st.redge+st.sfr+st.info)}</b> slugs = ${st.members} chaînes × ${cap} (plafond par chaîne et par fournisseur). Redge testé sur ${REDGE_HOSTS.length} hôtes, SFR sur ${SFR_HOSTS.length}, Infomaniak sur ${INFO_HOSTS.length} → <b>${nf(st.tests)}</b> URLs.`;
   const f=normalize($("varFilter").value||"");
   const box=$("varList");box.innerHTML="";
   st.per.filter(p=>!f||normalize(p.name).includes(f)).forEach(p=>{
     const row=document.createElement("div");row.className="var-row";
     row.innerHTML=`<div class="var-head"><strong>${esc(p.name)}</strong>
-        <span class="badge info">${p.redge.length} Redge</span><span class="badge var">${p.sfr.length} SFR</span><span class="badge ok">${p.aliases.length} alias</span>
+        <span class="badge info">${p.redge.length} Redge</span><span class="badge var">${p.sfr.length} SFR</span><span class="badge warn">${p.info.length} Info</span><span class="badge ok">${p.aliases.length} alias</span>
         <button class="btn small alt" data-toggle>👁 Voir</button><button class="btn small alt" data-copy>📋</button></div>
       <div class="var-body" hidden>
         <div class="var-label">Slugs Redge (${p.redge.length})</div><div class="alias-list">${p.redge.map(s=>`<span class="alias-tag r">${esc(s)}</span>`).join("")}</div>
         <div class="var-label">Slugs SFR (${p.sfr.length})</div><div class="alias-list">${p.sfr.map(s=>`<span class="alias-tag s">${esc(s)}</span>`).join("")}</div>
+        <div class="var-label">Slugs Infomaniak (${p.info.length})</div><div class="alias-list">${p.info.map(s=>`<span class="alias-tag i">${esc(s)}</span>`).join("")}</div>
         <div class="var-label">Alias d'écriture (${p.aliases.length})</div><div class="alias-list">${p.aliases.map(s=>`<span class="alias-tag a">${esc(s)}</span>`).join("")}</div>
       </div>`;
     const body=row.querySelector(".var-body");
     row.querySelector("[data-toggle]").onclick=e=>{body.hidden=!body.hidden;e.target.textContent=body.hidden?"👁 Voir":"🙈 Masquer";};
-    row.querySelector("[data-copy]").onclick=()=>copyText(JSON.stringify({name:p.name,redge:p.redge,sfr:p.sfr,aliases:p.aliases},null,2)).then(ok=>toast(ok?`Variantes de « ${p.name} » copiées ✔`:"Copie impossible."));
+    row.querySelector("[data-copy]").onclick=()=>copyText(JSON.stringify({name:p.name,redge:p.redge,sfr:p.sfr,infomaniak:p.info,aliases:p.aliases},null,2)).then(ok=>toast(ok?`Variantes de « ${p.name} » copiées ✔`:"Copie impossible."));
     box.appendChild(row);
   });
   if(!box.children.length)box.innerHTML=`<p class="hint">Aucune chaîne ne correspond au filtre.</p>`;
 }
 function variantsPayload(){
   const st=varCache||familyStats(FAMILIES[0],32);
-  return {family:st.fam.label,depth:st.cap,members:st.members,totals:{redge:st.redge,sfr:st.sfr,urls:st.tests,aliases:st.aliases},channels:st.per.map(p=>({name:p.name,redge:p.redge,sfr:p.sfr,aliases:p.aliases}))};
+  return {family:st.fam.label,depth:st.cap,members:st.members,totals:{redge:st.redge,sfr:st.sfr,infomaniak:st.info,urls:st.tests,aliases:st.aliases},channels:st.per.map(p=>({name:p.name,redge:p.redge,sfr:p.sfr,infomaniak:p.info,aliases:p.aliases}))};
 }
 $("openVariants").onclick=()=>{$("varFam").value=$("famSelect").value;$("varDepth").value=$("famDepth").value;$("varFilter").value="";renderVariants();$("varModal").classList.add("active");};
 $("varFam").onchange=renderVariants;
 $("varDepth").onchange=()=>{$("famDepth").value=$("varDepth").value;refreshCounter();renderVariants();};
 $("varFilter").oninput=renderVariants;
 $("varScan").onclick=()=>{const fam=FAMILIES.find(x=>x.id===$("varFam").value);$("famSelect").value=fam.id;$("famDepth").value=$("varDepth").value;refreshCounter();$("varModal").classList.remove("active");runFamily(fam);};
-$("varCopy").onclick=async()=>{const ok=await copyText(JSON.stringify(variantsPayload(),null,2));toast(ok?`${nf(varCache.redge+varCache.sfr)} variantes copiées ✔`:"Copie impossible.");};
+$("varCopy").onclick=async()=>{const ok=await copyText(JSON.stringify(variantsPayload(),null,2));toast(ok?`${nf(varCache.redge+varCache.sfr+varCache.info)} variantes copiées ✔`:"Copie impossible.");};
 $("varDownload").onclick=()=>{download("variantes_"+varCache.fam.id+".json",JSON.stringify(variantsPayload(),null,2),"application/json");toast("Variantes téléchargées.");};
 $("varClose").onclick=()=>$("varModal").classList.remove("active");
 $("varModal").onclick=e=>{if(e.target===$("varModal"))$("varModal").classList.remove("active");};
@@ -867,11 +913,11 @@ function cleanUrl(v){
   if(/^https?%3A/i.test(s)){try{s=decodeURIComponent(s);}catch{}}
   return s.trim();
 }
-function detectFromUrl(u){const s=String(u||"");let m=s.match(/^https?:\/\/([^.]+)\.eu\.cdn-redge\.media\/livehls\/oeu\/mt\/live\/([^/]+)\/live\.livx/);if(m)return{provider:"redge",host:m[1],slug:m[2]};m=s.match(/^https?:\/\/([^/]+)\/shls\/LIVE\$([^/?]+)\/index\.m3u8/);if(m)return{provider:"sfr",host:m[1],slug:m[2]};return null;}
+function detectFromUrl(u){const s=String(u||"");let m=s.match(/^https?:\/\/([^.]+)\.eu\.cdn-redge\.media\/livehls\/oeu\/mt\/live\/([^/]+)\/live\.livx/);if(m)return{provider:"redge",host:m[1],slug:m[2]};m=s.match(/^https?:\/\/([^/]+)\/shls\/LIVE\$([^/?]+)\/index\.m3u8/);if(m)return{provider:"sfr",host:m[1],slug:m[2]};m=s.match(/^https?:\/\/([^.]+)\.vedge\.infomaniak\.com\/livecast\/ik:([^/]+)\//);if(m)return{provider:"infomaniak",host:m[1],slug:m[2]};return null;}
 const slugFromUrl=u=>{const d=detectFromUrl(u);return d?d.slug:"";};
 const hostFromUrl=u=>{const d=detectFromUrl(u);return d?d.host:"";};
 const providerFromUrl=u=>{const d=detectFromUrl(u);return d?d.provider:"";};
-function nameFromUrl(u){const d=detectFromUrl(u);if(d)return d.slug.replace(/_/g," ");try{const p=new URL(u).pathname.split("/").filter(Boolean);return(p[p.length-1]||u).replace(/\.m3u8?$/i,"").replace(/[_-]/g," ");}catch{return u;}}
+function nameFromUrl(u){const d=detectFromUrl(u);if(d)return d.slug.replace(/[_-]/g," ");try{const p=new URL(u).pathname.split("/").filter(Boolean);let last=(p[p.length-1]||u).replace(/\.m3u8?$/i,"");if(/^(manifest|index|playlist|master|chunklist)/i.test(last)&&p.length>1)last=p[p.length-2];return last.replace(/^ik:/i,"").replace(/[_-]/g," ");}catch{return u;}}
 function parseLine(l){l=l.trim();if(!l||l.startsWith("#"))return null;const i=l.search(/https?:\/\//i);if(i===0)return{name:nameFromUrl(l),url:l};if(i>0){const n=l.slice(0,i).replace(/[,;|\t\s]+$/,"").trim();return{name:n||nameFromUrl(l.slice(i)),url:l.slice(i).trim()};}const p=l.split(/[,;\t]/).map(s=>s.trim()).filter(Boolean);if(p.length>=2)return{name:p[0],url:"",slug:p[1]};return{name:l,url:""};}
 function parseM3U(t){const out=[];let pend=null;for(const raw of t.split(/\r?\n/)){const l=raw.trim();if(l.startsWith("#EXTINF")){const nm=l.slice(l.lastIndexOf(",")+1).trim();const lm=l.match(/tvg-logo="([^"]*)"/);const gm=l.match(/group-title="([^"]*)"/);pend={name:nm,logo:lm?lm[1]:"",category:gm?gm[1]:""};continue;}if(!l||l.startsWith("#"))continue;if(/^https?:\/\//i.test(l)){out.push({name:(pend&&pend.name)||nameFromUrl(l),url:l,logo:pend&&pend.logo,category:pend&&pend.category});pend=null;}}return out;}
 function parseTXT(t){return t.split(/\r?\n/).map(parseLine).filter(Boolean);}
@@ -912,9 +958,9 @@ async function testUrl(url,timeout=6000){
 function hostOverride(){const v=$("host").value;if(v==="auto")return null;const i=v.indexOf(":");const p=PROVIDERS.find(x=>x.id===v.slice(0,i));return p?{p,host:v.slice(i+1)}:null;}
 async function findWorkingStream(name,hintSlug,hintHost,onTry,hintProvider,cap=48){
   const n=normalize(name);const ov=hostOverride();
-  let order=[PROVIDERS[0],PROVIDERS[1]];
+  let order=[...PROVIDERS];
   const prio=hintProvider||(ov?ov.p.id:null)||(/\b(bfm|dici|business)\b/.test(n)?"sfr":null);
-  if(prio==="sfr")order=[PROVIDERS[1],PROVIDERS[0]];
+  if(prio){const i=order.findIndex(p=>p.id===prio);if(i>0)order.unshift(order.splice(i,1)[0]);}
   const plans=order.map(p=>({p,slugs:p.slugs(name,hintSlug,p.id==="sfr"?Math.min(cap,60):cap)})).filter(x=>x.slugs.length);
   const total=plans.reduce((s,x)=>s+x.slugs.length,0);let tried=0;
   for(const{p,slugs}of plans){
@@ -1239,7 +1285,7 @@ function resetManual(){
   $("mUrl").value="";$("mName").value="";$("mCategory").value="";$("mLogo").value="";
   mLastTest=null;updateManualPreview();refreshManualDetect();refreshManualId();
   const el=$("mStatus");el.className="hint";el.textContent="Ctrl + Entrée dans le champ URL pour ajouter directement.";
-  const i=$("mUrlInfo");i.className="hint";i.textContent="Colle un lien : Redge, SFR ou n'importe quel autre CDN. Les URL encodées (https%3A…) sont décodées automatiquement.";
+  const i=$("mUrlInfo");i.className="hint";i.textContent="Colle un lien : Redge, SFR, Infomaniak ou n'importe quel autre CDN. Les URL encodées (https%3A…) sont décodées automatiquement.";
 }
 async function manualTest(){
   const u=manualUrl();
