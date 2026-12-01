@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie HLS + Logos — Édition complète</title>
+<title>Régie HLS + Logos — Familles & Variantes</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
   :root{--bg0:#06090f;--bg1:#0a101b;--surface:#0f1725;--surface2:#141e30;--line:#1f2c44;--line2:#2a3b58;--ink:#e9eef6;--muted:#8b9bb2;--cyan:#2dd4ee;--blue:#4f8dff;--magenta:#ff5fa8;--green:#3ddc84;--amber:#ffb224;--red:#ff5c5c;--yellow:#ffd84d;--primary-ink:#03121c;--grad:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--magenta));--bars:linear-gradient(90deg,#c9d2dd 0 14.28%,var(--yellow) 0 28.57%,var(--cyan) 0 42.85%,var(--green) 0 57.14%,var(--magenta) 0 71.42%,var(--red) 0 85.71%,var(--blue) 0 100%);}
@@ -36,7 +36,7 @@
   .hb .dot{width:8px;height:8px;border-radius:50%;background:var(--line2);}
   .hb.live{border-color:rgba(255,92,92,.5);color:var(--red);}
   .hb.live .dot{background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite;}
-  .app{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
+  .app{display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
   section.panel{background:linear-gradient(180deg,var(--surface),rgba(15,23,37,.86));border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:rise .6s ease both;}
   section.panel:nth-child(2){animation-delay:.08s}
   h2{font-size:12px;margin:18px 0 8px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:8px;}
@@ -46,7 +46,7 @@
   .count-badge{font-size:12px;font-weight:700;color:var(--primary-ink);background:var(--grad);padding:3px 10px;border-radius:999px;}
   .toolbar{display:flex;gap:8px;margin-top:12px;}
   .toolbar input{flex:1}.toolbar select{width:120px;flex:none}
-  ul#list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:320px;background:var(--bg1);}
+  ul#list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:300px;background:var(--bg1);}
   #list li{display:flex;align-items:center;border-bottom:1px solid var(--line);animation:itemIn .3s ease both;}
   #list li:last-child{border-bottom:0}
   #list li.dragover{box-shadow:inset 0 2px 0 var(--cyan);}
@@ -84,6 +84,12 @@
   .score.exact{background:rgba(61,220,132,.18);color:var(--green);}
   .score.close{background:rgba(255,178,36,.18);color:var(--amber);}
   .score.alias{background:rgba(79,141,255,.18);color:var(--blue);}
+  .fam-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border:1px solid rgba(45,212,238,.4);background:rgba(45,212,238,.09);border-radius:11px;font-size:12.5px;}
+  .fam-banner .grow{flex:1;min-width:140px;}
+  .fam-banner strong{color:var(--cyan);}
+  #famMembers{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:96px;overflow-y:auto;}
+  #famMembers .pchip{cursor:pointer;}
+  #famMembers .pchip:hover{border-color:var(--cyan);color:var(--ink);}
   .hint{font-size:12px;color:var(--muted);margin-top:8px;}
   .hint code{color:var(--cyan);font-family:ui-monospace,monospace;}
   .hint.ok{color:var(--green);} .hint.err{color:var(--red);}
@@ -113,7 +119,7 @@
   .tab.active{background:var(--grad);color:var(--primary-ink);font-weight:800;}
   .tabpane{margin-top:12px;}
   .tabpane[hidden]{display:none;}
-  #pasteArea{min-height:150px;}
+  #pasteArea{min-height:140px;}
   .parse-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;}
   .parse-count{font-size:12px;font-weight:800;color:var(--cyan);background:rgba(45,212,238,.12);border:1px solid rgba(45,212,238,.35);padding:4px 11px;border-radius:999px;}
   #parseChips{display:flex;flex-wrap:wrap;gap:5px;max-height:70px;overflow-y:auto;flex:1;}
@@ -178,8 +184,8 @@
   .exp-tabs{display:flex;gap:5px;background:var(--bg1);padding:5px;border-radius:11px;border:1px solid var(--line);flex:1;min-width:200px;}
   .exp-meta{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;}
   .exp-meta strong{color:var(--cyan);}
-  .code-wrap{margin-top:10px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;max-height:46vh;overflow:auto;position:relative;}
-  .code-wrap pre{margin:0;padding:14px 16px;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre;color:var(--ink);tab-size:2;}
+  .code-wrap{margin-top:10px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;max-height:46vh;overflow:auto;}
+  .code-wrap pre{margin:0;padding:14px 16px;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre;color:var(--ink);}
   .tok-k{color:var(--cyan);} .tok-s{color:var(--green);} .tok-n{color:var(--amber);} .tok-b{color:var(--magenta);} .tok-c{color:var(--muted);} .tok-u{color:var(--blue);}
   #toasts{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:9px;max-width:min(420px,calc(100vw - 36px));}
   .toast{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:11px;padding:11px 14px;font-size:13px;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:toastIn .3s ease both;}
@@ -193,7 +199,7 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="2.4" fill="#2dd4ee"/><path d="M12 10.5V21M8.5 21h7" stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 3.4a6.8 6.8 0 0 0 0 9.2M16.8 3.4a6.8 6.8 0 0 1 0 9.2" stroke="#2dd4ee" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.6a10 10 0 0 0 0 12.8M19.6 1.6a10 10 0 0 1 0 12.8" stroke="#ff5fa8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></svg>
-    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Variantes · vérification · logos multi-sources · édition complète</small></div>
+    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Familles de chaînes · variantes massives · vérification · export</small></div>
   </div>
   <div class="bars"></div>
   <div class="hb-chips">
@@ -210,19 +216,29 @@
       <select id="sort"><option value="ajout">Ordre / id</option><option value="nom">Nom A→Z</option><option value="cat">Catégorie</option></select>
     </div>
     <ul id="list"></ul>
-    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite nom / logo / catégorie / URL · ✕ retire.</p>
+    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite tout · ✕ retire.</p>
     <div class="row">
       <button class="btn alt small" id="recheck">🔄 Revérifier</button>
       <button class="btn alt small" id="logosAuto">🖼️ Logos auto</button>
       <button class="btn alt small" id="openSources">🗂️ Sources</button>
     </div>
     <div class="row">
-      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 110px;min-width:110px;">
+      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 100px;min-width:100px;">
         <option value="france" selected>FR</option><option value="belgium">BE</option><option value="switzerland">CH</option><option value="canada">CA</option><option value="united-kingdom">UK</option><option value="united-states">US</option><option value="germany">DE</option><option value="spain">ES</option><option value="italy">IT</option><option value="international">INT</option>
       </select>
       <button class="btn small" id="openExport">📤 Exporter / Copier</button>
       <button class="btn small danger" id="clearList">🗑️</button>
     </div>
+
+    <h2>Familles / groupes</h2>
+    <div class="row">
+      <select id="famSelect" aria-label="Famille"></select>
+      <select id="famDepth" aria-label="Profondeur" style="flex:0 0 120px;min-width:120px;">
+        <option value="16">Rapide</option><option value="32" selected>Normal</option><option value="64">Exhaustif</option>
+      </select>
+    </div>
+    <div class="row"><button class="btn" id="famRun">🧩 Chercher toute la famille</button></div>
+    <p class="hint" id="famInfo"></p>
 
     <h2>Lien de la chaîne</h2>
     <label for="host">Hôte / fournisseur</label>
@@ -236,11 +252,16 @@
     <div class="row"><button class="btn" id="copy">📋 Copier</button><a class="btn alt" id="open" target="_blank" rel="noopener">🚀 Ouvrir</a></div>
 
     <h2>Recherche unitaire</h2>
-    <input id="newName" placeholder="Ex : tf1 hd, bfm nice cote d'azur, motorvision…" autocomplete="off">
+    <input id="newName" placeholder="Ex : canal plus, canal+, bfm, tf1 hd, motorvision…" autocomplete="off">
+    <div class="fam-banner" id="familyBanner" hidden>
+      <span class="grow" id="famBannerTxt"></span>
+      <button class="btn small" id="famBannerRun">⚡ Tout chercher</button>
+    </div>
+    <div id="famMembers"></div>
     <div class="chips" id="suggestions"></div>
     <input id="newSlug" placeholder="slug (optionnel)" autocomplete="off" style="margin-top:8px;">
     <div class="row"><button class="btn alt" id="test">⚡ Tester</button><button class="btn" id="add">➕ Ajouter</button></div>
-    <p class="hint">Test réel des variantes Redge + SFR ; seule une variante qui répond est ajoutée.</p>
+    <p class="hint">Tape un nom de groupe (« canal plus », « canal+ », « bfm », « rmc »…) pour lancer la recherche de <b>toutes</b> ses chaînes, avec des dizaines de variantes d'écriture chacune.</p>
     <div class="row"><button class="btn alt small" id="showAliases">📖 Alias</button></div>
   </section>
 
@@ -252,30 +273,28 @@
         <div class="mire-center"><div class="mire-card"><div class="ico">📡</div><div id="mireLabel">AUCUN SIGNAL</div><div id="mireSub">Colle une liste ou choisis une chaîne</div></div></div>
         <div class="scanlines"></div></div>
     </div>
-    <div class="status" id="status">Colle ta liste ou importe un channels.json, puis vérifie.</div>
+    <div class="status" id="status">Tape « canal plus » pour explorer la famille, ou colle une liste.</div>
 
     <div class="tabs" role="tablist">
       <button class="tab active" id="tabPasteBtn" role="tab" aria-selected="true">📋 Coller une liste</button>
       <button class="tab" id="tabFileBtn" role="tab" aria-selected="false">📂 Importer un fichier</button>
     </div>
     <div class="tabpane" id="tabPaste">
-      <label for="pasteArea">Liste (numérotée, puces, noms seuls, ou nom + URL)</label>
-      <textarea id="pasteArea" rows="7" spellcheck="false">1 : TF1
+      <label for="pasteArea">Liste (numérotée, puces, noms seuls, nom + URL, ou nom de famille)</label>
+      <textarea id="pasteArea" rows="6" spellcheck="false">1 : TF1
 2 : France 2
 3 : France 3
 4 : France 4
 5 : France 5
 6 : M6
 7 : Arte
-8 : BFM TV
-9 : BFM Alsace
-10 : BFM DICI Alpes du Sud
-11 : BFM Nice Côte d'Azur
-12 : MOTORVISION FR</textarea>
+8 : canal plus
+9 : BFM TV
+10 : MOTORVISION FR</textarea>
       <div class="parse-preview"><span class="parse-count" id="parseCount">0</span><div id="parseChips"></div></div>
       <div class="opts"><label class="switch"><input type="checkbox" id="autoAdd" checked><span class="track"></span>Ajouter auto les valides</label></div>
       <div class="row"><button class="btn" id="runPaste">⚡ Analyser &amp; vérifier</button></div>
-      <p class="hint">Formats : <code>1 : TF1</code>, <code>• 2 : France 2</code>, <code>3. M6</code>, noms seuls, <code>nom, URL</code>. BFM/DICI cherchés chez SFR.</p>
+      <p class="hint">Une ligne qui correspond à une <b>famille</b> (ex : « canal plus ») est automatiquement développée en toutes ses chaînes.</p>
     </div>
     <div class="tabpane" id="tabFile" hidden>
       <div class="drop-zone" id="dropZone"><strong>📂 Dépose ou clique</strong>
@@ -304,16 +323,14 @@
   </section>
 </main>
 
-<!-- Modal édition : nom, catégorie, logo ET URL du flux éditables -->
 <div class="modal" id="editModal"><div class="modal-content">
   <div class="modal-header"><h2>✎ Éditer la chaîne</h2><button class="modal-close" id="edClose">×</button></div>
   <label for="edName">Nom</label><input id="edName">
   <label for="edCategory">Catégorie</label><input id="edCategory" list="catOptions" placeholder="Généraliste">
   <datalist id="catOptions"></datalist>
-  <label for="edLogo">URL du logo</label><input id="edLogo" placeholder="https://… (Imgur, wikimedia, tv-logos…)">
+  <label for="edLogo">URL du logo</label><input id="edLogo" placeholder="https://…">
   <div class="ed-preview"><div class="lthumb"><img id="edPreview" alt="" style="display:none"><span id="edNoImg">📺</span></div>
     <button class="btn alt small" id="edAuto">🔍 Logo auto (toutes sources)</button></div>
-
   <div class="ed-urlbox">
     <label for="edUrl">URL du flux (modifiable)</label>
     <textarea id="edUrl" rows="3" spellcheck="false" placeholder="https://…/playlist.m3u8"></textarea>
@@ -324,50 +341,31 @@
     </div>
     <p class="hint" id="edUrlInfo"></p>
   </div>
-
   <p class="hint" id="edInfo"></p>
   <div class="row"><button class="btn" id="edSave">💾 Enregistrer</button><button class="btn danger" id="edDelete">🗑️ Retirer</button></div>
 </div></div>
 
-<!-- Modal sources -->
 <div class="modal" id="srcModal"><div class="modal-content">
   <div class="modal-header"><h2>🗂️ Sources de logos (cascade)</h2><button class="modal-close" id="srcClose">×</button></div>
-  <p class="hint">Ordre = priorité. Si une source ne trouve pas, on passe à la suivante. « live » = interrogée par chaîne.</p>
+  <p class="hint">Ordre = priorité. Si une source ne trouve pas, on passe à la suivante.</p>
   <div id="srcList"></div>
   <h2>Ajouter une source</h2>
   <label for="srcLabel">Nom</label><input id="srcLabel" placeholder="Ma source logos">
   <label for="srcType">Type</label>
-  <select id="srcType">
-    <option value="m3u">Playlist M3U (tvg-logo)</option>
-    <option value="jsonmap">Map JSON (nom → url/chemin)</option>
-    <option value="template">URL à gabarit {name}/{slug}/{norm}</option>
-  </select>
-  <label for="srcUrl">URL</label><input id="srcUrl" placeholder="https://…/liste.m3u  ou  https://…/logos.json  ou  https://…/{slug}.png">
+  <select id="srcType"><option value="m3u">Playlist M3U (tvg-logo)</option><option value="jsonmap">Map JSON (nom → url/chemin)</option><option value="template">URL à gabarit {name}/{slug}/{norm}</option></select>
+  <label for="srcUrl">URL</label><input id="srcUrl" placeholder="https://…">
   <div class="row"><button class="btn" id="srcAdd">➕ Ajouter la source</button></div>
 </div></div>
 
-<!-- Modal export / copie -->
 <div class="modal" id="expModal"><div class="modal-content wide">
   <div class="modal-header"><h2>📤 Exporter / Copier le code</h2><button class="modal-close" id="expClose">×</button></div>
   <div class="exp-controls">
-    <select id="expScope" aria-label="Portée">
-      <option value="list">Ma liste (channels)</option>
-      <option value="valid">Résultats valides</option>
-      <option value="all">Résultats (tous)</option>
-    </select>
-    <div class="exp-tabs" role="tablist">
-      <button class="tab active" id="expTabJson" role="tab" aria-selected="true">{ } JSON</button>
-      <button class="tab" id="expTabM3u" role="tab" aria-selected="false">≡ M3U</button>
-    </div>
+    <select id="expScope"><option value="list">Ma liste (channels)</option><option value="valid">Résultats valides</option><option value="all">Résultats (tous)</option></select>
+    <div class="exp-tabs"><button class="tab active" id="expTabJson">{ } JSON</button><button class="tab" id="expTabM3u">≡ M3U</button></div>
   </div>
   <div class="exp-meta" id="expMeta"></div>
   <div class="code-wrap"><pre id="expCode"></pre></div>
-  <div class="row">
-    <button class="btn" id="expCopy">📋 Copier le code</button>
-    <button class="btn alt" id="expSelect">🔍 Tout sélectionner</button>
-    <button class="btn alt" id="expDownload">💾 Télécharger</button>
-  </div>
-  <p class="hint">Code généré en direct depuis ta liste (ou les résultats). « Copier » place tout le fichier dans le presse-papiers.</p>
+  <div class="row"><button class="btn" id="expCopy">📋 Copier le code</button><button class="btn alt" id="expSelect">🔍 Tout sélectionner</button><button class="btn alt" id="expDownload">💾 Télécharger</button></div>
 </div></div>
 
 <div class="modal" id="aliasModal"><div class="modal-content">
@@ -382,20 +380,19 @@
 const REDGE_HOSTS=["r","n-2-1","n-2-2","n-5-1","n-5-2"];
 const SFR_HOSTS=["ncdn-live-bfm.pfd.sfr.net"];
 const PROVIDERS=[
- {id:"redge",label:"Redge",hosts:REDGE_HOSTS,build:(h,s)=>`https://${h}.eu.cdn-redge.media/livehls/oeu/mt/live/${String(s).toLowerCase()}/live.livx/playlist.m3u8`,slugs:(n,h)=>generateSlugVariants(n,h)},
- {id:"sfr",label:"SFR",hosts:SFR_HOSTS,build:(h,s)=>`https://${h}/shls/LIVE$${String(s).toUpperCase()}/index.m3u8?end=END&start=LIVE`,slugs:(n,h)=>generateSfrVariants(n,h)}
+ {id:"redge",label:"Redge",hosts:REDGE_HOSTS,build:(h,s)=>`https://${h}.eu.cdn-redge.media/livehls/oeu/mt/live/${String(s).toLowerCase()}/live.livx/playlist.m3u8`,slugs:(n,h,c)=>generateSlugVariants(n,h,c)},
+ {id:"sfr",label:"SFR",hosts:SFR_HOSTS,build:(h,s)=>`https://${h}/shls/LIVE$${String(s).toUpperCase()}/index.m3u8?end=END&start=LIVE`,slugs:(n,h,c)=>generateSfrVariants(n,h,c)}
 ];
 const providerOf=ch=>PROVIDERS.find(p=>p.id===(ch.provider||"redge"))||PROVIDERS[0];
 const CH_URL="https://iptv-org.github.io/api/channels.json";
 const LOGO_URL="https://iptv-org.github.io/api/logos.json";
 const FEED_URL="https://iptv-org.github.io/api/feeds.json";
-const STORE_KEY="regieHlsLogos_v4";
-const SRC_KEY="regieLogoSources_v3";
+const STORE_KEY="regieHlsLogos_v5";
+const SRC_KEY="regieLogoSources_v4";
 const CATEGORIES=["Généraliste","Information","Sport","Cinéma et Divertissement","Découverte et Documentaires","Jeunesse","Musique","Movies","Autre"];
 const IPTV_CAT={news:"Information",sports:"Sport",kids:"Jeunesse",movies:"Cinéma et Divertissement",series:"Cinéma et Divertissement",entertainment:"Cinéma et Divertissement",comedy:"Cinéma et Divertissement",documentary:"Découverte et Documentaires",science:"Découverte et Documentaires",nature:"Découverte et Documentaires",history:"Découverte et Documentaires",culture:"Découverte et Documentaires",travel:"Découverte et Documentaires",music:"Musique",general:"Généraliste",auto:"Sport",lifestyle:"Cinéma et Divertissement"};
 let channels=[],current=null,hls=null,importResults=[],working=false,cancelFlag=false,lastResolved=null,dragKey=null,editing=null;
-let iptvWebsiteMap={};
-let expScope="list",expFormat="json",expText="";
+let iptvWebsiteMap={},expScope="list",expFormat="json",expText="",bannerFamily=null;
 const $=id=>document.getElementById(id);
 const video=$("video");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -403,7 +400,7 @@ const escCode=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 
 /* ============ NORMALISATION ============ */
 function deaccent(s){return String(s).toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
-const NUM_WORDS={un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6",sept:"7",huit:"8",neuf:"9",dix:"10",onze:"11",douze:"12"};
+const NUM_WORDS={un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6",sept:"7",huit:"8",neuf:"9",dix:"10",onze:"11",douze:"12",quatorze:"14"};
 const NOISE=new Set(["hd","fhd","sd","uhd","fullhd","hevc","chaine","channel","fr","french","tv"]);
 function normalize(str){
   let s=deaccent(str);
@@ -420,7 +417,7 @@ function normalize(str){
 function levenshtein(a,b){const m=[];for(let i=0;i<=b.length;i++)m[i]=[i];for(let j=0;j<=a.length;j++)m[0][j]=j;for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)m[i][j]=b[i-1]===a[j-1]?m[i-1][j-1]:Math.min(m[i-1][j-1]+1,m[i][j-1]+1,m[i-1][j]+1);return m[b.length][a.length];}
 const maxDist=n=>n<=3?1:n<=6?2:n<=10?3:4;
 
-/* ============ VARIANTES ============ */
+/* ============ VARIANTES DE SLUG ============ */
 function generateAliases(name,slug){
   const A=new Set();const add=v=>{v=String(v||"").trim().toLowerCase();if(v.length>1)A.add(v);};
   add(name);add(slug);
@@ -437,9 +434,9 @@ function generateAliases(name,slug){
   ["hd","fhd","sd","uhd","4k","fr","tv"].forEach(q=>{[words.join(" "),words.join("_"),words.join("-"),words.join("")].forEach(b=>{add(b+q);add(b+" "+q);add(b+"_"+q);add(b+"-"+q);});});
   bases.forEach(add);return [...A];
 }
-function generateSlugVariants(name,hint){
+function generateSlugVariants(name,hint,cap=48){
   const out=[];const push=s=>{s=String(s||"").toLowerCase().replace(/[^a-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
-  if(hint)push(hint);
+  (Array.isArray(hint)?hint:(hint?[hint]:[])).forEach(push);
   const clean=deaccent(name).replace(/['’`]/g,"");
   const words=clean.replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
   const cores=[];const addF=ws=>["_",""].forEach(s=>cores.push(ws.join(s)));
@@ -453,18 +450,18 @@ function generateSlugVariants(name,hint){
   const seen=new Set();const uniq=cores.filter(c=>c&&!seen.has(c)&&seen.add(c));
   uniq.forEach(push);
   ["_hd","hd","_fhd","_fr","fr","_sd","_uhd","_4k"].forEach(s=>uniq.slice(0,6).forEach(c=>push(c+s)));
-  return out.slice(0,48);
+  return out.slice(0,cap);
 }
-const SFR_COMPACT={"alpes du sud":"alpesdusud","alpes sud":"alpesdusud","haute provence":"hauteprovence","cote d azur":"cotedazur","cote dazur":"cotedazur","cote azur":"cotedazur","nice cote d azur":"nicecotedazur","nice cote dazur":"nicecotedazur","marseille provence":"marseilleprov","marseille":"marseilleprov","dici alpes du sud":"dici_alpesdusud","dici alpes":"dici_alpesdusud","dici haute provence":"dici_hauteprovence","grand littoral":"grandlittoral","grand est":"grandest","ile de france":"paris","paris ile de france":"paris"};
-function generateSfrVariants(name,hint){
+const SFR_COMPACT={"alpes du sud":"alpesdusud","haute provence":"hauteprovence","cote d azur":"cotedazur","cote dazur":"cotedazur","nice cote d azur":"nicecotedazur","nice cote dazur":"nicecotedazur","marseille provence":"marseilleprov","marseille":"marseilleprov","dici alpes du sud":"dici_alpesdusud","dici alpes":"dici_alpesdusud","dici haute provence":"dici_hauteprovence","grand littoral":"grandlittoral","grand est":"grandest","ile de france":"paris","paris ile de france":"paris"};
+function generateSfrVariants(name,hint,cap=60){
   const out=[];const push=s=>{s=String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
-  if(hint)push(hint);
+  (Array.isArray(hint)?hint:(hint?[hint]:[])).forEach(push);
   const spaced=deaccent(name).replace(/['’`]/g," ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
   const glued=deaccent(name).replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
   let words=spaced.length?spaced:glued;if(!words.length)return out;
   if(/^bfm[a-z0-9]/.test(words[0]))words=["bfm",words[0].slice(3),...words.slice(1)];
   const hasBfm=words[0]==="bfm";const rest=hasBfm?words.slice(1):words;
-  if(!rest.length){push("BFM_TV");push("BFM2");return out;}
+  if(!rest.length){push("BFM_TV");push("BFM2");return out.slice(0,cap);}
   const PART=new Set(["du","de","des","d","le","la","les","l","et","a","au","aux"]);
   const stripped=rest.filter(w=>!PART.has(w));const gluedRest=glued.filter(w=>w!=="bfm");
   const forms=new Set();
@@ -473,8 +470,151 @@ function generateSfrVariants(name,hint){
   const addR=r=>{if(!r.length)return;forms.add(r.join("_"));forms.add(r.join(""));if(r.length>=2){forms.add([...r.slice(0,-2),r.slice(-2).join("")].join("_"));forms.add([r.slice(0,2).join(""),...r.slice(2)].join("_"));}};
   addR(rest);addR(stripped);addR(gluedRest);
   forms.forEach(f=>{push("bfm_"+f);push(f);});
-  if(rest[rest.length-1]==="tv"){push("bfm_"+rest.slice(0,-1).join("_"));push("bfm_"+rest.slice(0,-1).join(""));}
-  return out.slice(0,60);
+  return out.slice(0,cap);
+}
+
+/* ============ CATALOGUE DE FAMILLES ============ */
+function cartesian(groups){if(!groups||!groups.length)return[[]];let out=[[]];for(const g of groups){const nx=[];for(const a of out)for(const v of g)nx.push([...a,v]);out=nx.slice(0,64);}return out;}
+const CANAL_LIVES=[];for(let i=1;i<=10;i++)CANAL_LIVES.push({name:"Canal+ Live "+i,tokens:[["live"],[String(i),String(i).padStart(2,"0")]],hints:["canal_plus_live_"+i,"canal_plus_live"+i]});
+const FAMILIES=[
+ {id:"canalplus",label:"Canal+",keys:["canal plus","canalplus","canal p","canal","c plus","cplus","cp","canal plus famille","groupe canal"],
+  brands:["canal_plus","canalplus","canal_p","cplus","canal"],display:["Canal+","Canal Plus","CanalPlus","Canal P"],
+  members:[
+   {name:"Canal+",tokens:[],hints:["canal_plus","canalplus","canal_plus_hd","canal_plus_fr","canal_plus_clair"]},
+   {name:"Canal+ Cinéma",tokens:[["cinema","cinemas","cine","cines"]],hints:["canal_plus_cinema","canal_plus_cinemas"]},
+   {name:"Canal+ Sport",tokens:[["sport","sports"]],hints:["canal_plus_sport"]},
+   {name:"Canal+ Sport 360",tokens:[["sport"],["360"]],hints:["canal_plus_sport_360","canal_plus_sport360"]},
+   {name:"Canal+ Séries",tokens:[["series","serie"]],hints:["canal_plus_series"]},
+   {name:"Canal+ Family",tokens:[["family","famille"]],hints:["canal_plus_family"]},
+   {name:"Canal+ Décalé",tokens:[["decale","decalee"]],hints:["canal_plus_decale"]},
+   {name:"Canal+ Docs",tokens:[["docs","doc","documentaires"]],hints:["canal_plus_docs"]},
+   {name:"Canal+ Grand Écran",tokens:[["grand"],["ecran"]],hints:["canal_plus_grand_ecran","canal_plus_grandecran"]},
+   {name:"Canal+ Premier League",tokens:[["premier","1ere"],["league","ligue","pl"]],hints:["canal_plus_premier_league"]},
+   {name:"Canal+ Top 14",tokens:[["top"],["14","quatorze"]],hints:["canal_plus_top_14","canal_plus_top14"]},
+   {name:"Canal+ Formula 1",tokens:[["formula","formule","f"],["1","un"]],hints:["canal_plus_formula_1","canal_plus_f1"]},
+   {name:"Canal+ MotoGP",tokens:[["motogp","moto_gp","moto"]],hints:["canal_plus_motogp"]},
+   {name:"Canal+ Foot",tokens:[["foot","football"]],hints:["canal_plus_foot"]},
+   {name:"Canal+ Kids",tokens:[["kids","kid"]],hints:["canal_plus_kids"]},
+   {name:"Canal+ Box Office",tokens:[["box"],["office"]],hints:["canal_plus_box_office"]},
+   ...CANAL_LIVES,
+   {name:"Canal+ International",tokens:[["international","intl"]]},
+   {name:"Canal+ Outremer",tokens:[["outremer","outre_mer"]]},
+   {name:"Canal+ Afrique",tokens:[["afrique","africa"]]},
+   {name:"Canal+ Caraïbes",tokens:[["caraibes","caraibe"]]},
+   {name:"Canal+ Réunion",tokens:[["reunion"]]},
+   {name:"Canal+ Calédonie",tokens:[["caledonie"]]},
+   {name:"Canal+ Horizons",tokens:[["horizons","horizon"]]},
+   {name:"Canal+ Jaune",tokens:[["jaune"]]},
+   {name:"Canal+ Bleu",tokens:[["bleu","bleue"]]},
+   {name:"Canal+ Vert",tokens:[["vert","verte"]]}
+  ]},
+ {id:"bfm",label:"BFM",keys:["bfm","bfm tv","bfm famille","groupe bfm"],brands:["bfm"],display:["BFM"],provider:"sfr",
+  members:[
+   {name:"BFM TV",tokens:[["tv"]],hints:["BFM_TV","BFM2"]},
+   {name:"BFM Business",tokens:[["business"]]},
+   {name:"BFM Paris",tokens:[["paris","ile_de_france"]]},
+   {name:"BFM Lyon",tokens:[["lyon","lyonnaise"]]},
+   {name:"BFM Marseille",tokens:[["marseille","marseilleprov"]]},
+   {name:"BFM Nice",tokens:[["nice","nicecotedazur"]]},
+   {name:"BFM Lille",tokens:[["lille"]]},
+   {name:"BFM Toulon",tokens:[["toulon"]]},
+   {name:"BFM Alsace",tokens:[["alsace"]]},
+   {name:"BFM Normandie",tokens:[["normandie"]]},
+   {name:"BFM Grand Est",tokens:[["grand","est"]]},
+   {name:"BFM Grand Littoral",tokens:[["grand","littoral"]]},
+   {name:"BFM DICI Alpes du Sud",tokens:[["dici"],["alpes","alpesdusud"]]},
+   {name:"BFM DICI Haute-Provence",tokens:[["dici"],["hauteprovence"]]}
+  ]},
+ {id:"rmc",label:"RMC",keys:["rmc","rmc famille"],brands:["rmc"],display:["RMC"],
+  members:[
+   {name:"RMC Story",tokens:[["story"]]},
+   {name:"RMC Découverte",tokens:[["decouverte"]]},
+   {name:"RMC Life",tokens:[["life"]]},
+   {name:"RMC Sport 1",tokens:[["sport"],["1","un"]]},
+   {name:"RMC Sport 2",tokens:[["sport"],["2","deux"]]},
+   {name:"RMC Sport 3",tokens:[["sport"],["3","trois"]]},
+   {name:"RMC Sport 4",tokens:[["sport"],["4","quatre"]]}
+  ]},
+ {id:"france",label:"France TV",keys:["france","france tv","francetv","france televisions"],brands:["france"],display:["France"],
+  members:[
+   {name:"France 2",tokens:[["2","deux"]]},
+   {name:"France 3",tokens:[["3","trois"]]},
+   {name:"France 4",tokens:[["4","quatre"]]},
+   {name:"France 5",tokens:[["5","cinq"]]},
+   {name:"France Info",tokens:[["info","information"]]},
+   {name:"France 24",tokens:[["24","vingt_quatre"]]}
+  ]},
+ {id:"m6",label:"Groupe M6",keys:["m6","groupe m6","m6 famille"],brands:[],display:[],
+  members:[{name:"M6"},{name:"W9"},{name:"6ter"},{name:"Gulli"},{name:"M6 Music"},{name:"Paris Première"},{name:"Téva"},{name:"Série Club"},{name:"MCM"},{name:"MCM Top"},{name:"RFM TV"},{name:"Virgin Radio TV"}]},
+ {id:"bein",label:"beIN Sports",keys:["bein","bein sports","beinsport","bein sport"],brands:["bein_sports","bein","beinsports"],display:["beIN Sports","beIN"],
+  members:[
+   {name:"beIN Sports 1",tokens:[["1","un"]]},
+   {name:"beIN Sports 2",tokens:[["2","deux"]]},
+   {name:"beIN Sports 3",tokens:[["3","trois"]]},
+   {name:"beIN Sports MAX 1",tokens:[["max"],["1"]]},
+   {name:"beIN Sports MAX 2",tokens:[["max"],["2"]]}
+  ]},
+ {id:"eurosport",label:"Eurosport",keys:["eurosport"],brands:["eurosport"],display:["Eurosport"],
+  members:[{name:"Eurosport 1",tokens:[["1","un"]]},{name:"Eurosport 2",tokens:[["2","deux"]]}]}
+];
+function familySlugs(fam,m,cap){
+  const out=[];const push=s=>{s=String(s||"").toLowerCase().replace(/[^a-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
+  (m.hints||[]).forEach(push);
+  const combos=cartesian(m.tokens||[]).slice(0,16);
+  const brands=(fam.brands&&fam.brands.length)?fam.brands:[null];
+  for(const b of brands){
+    const bg=b?b.replace(/_/g,""):null;
+    for(const c of combos){
+      const j=c.join("_"),g=c.join("");
+      if(b){push(j?b+"_"+j:b);push(g?b+g:b);if(bg&&bg!==b){push(j?bg+"_"+j:bg);push(g?bg+g:bg);}}
+      else{push(j);push(g);}
+    }
+  }
+  generateSlugVariants(m.name,null,cap).forEach(push);
+  const top=out.slice(0,8);
+  ["_hd","hd","_fhd","_fr","fr","_sd"].forEach(s=>top.forEach(t=>push(t+s)));
+  return out.slice(0,cap);
+}
+function familyAliases(fam,m){
+  const A=new Set([m.name]);
+  const disp=(fam.display&&fam.display.length)?fam.display:[m.name.split(" ")[0]];
+  cartesian(m.tokens||[]).slice(0,8).forEach(c=>disp.forEach(d=>A.add(c.length?d+" "+c.join(" "):d)));
+  if(fam.id==="canalplus")[...A].forEach(a=>{A.add(a.replace(/\+/g," Plus"));A.add(a.replace(/\+/g,"Plus"));A.add(a.replace(/\+/g," P"));});
+  return [...A].slice(0,40);
+}
+const GENERIC_REST=new Set(["","all","toutes","tous","tout","chaines","chaine","channels","famille","groupe","family","group","hd","fr","*"]);
+function detectFamily(q){
+  const nq=normalize(q);if(!nq)return null;
+  for(const f of FAMILIES)for(const k of f.keys){
+    const nk=normalize(k);
+    if(nq===nk)return{fam:f,rest:""};
+    if(nq.startsWith(nk+" "))return{fam:f,rest:nq.slice(nk.length).trim()};
+  }
+  return null;
+}
+function familyItems(fam,cap){
+  return fam.members.map(m=>({name:m.name,slugs:familySlugs(fam,m,cap),aliases:familyAliases(fam,m),category:guessCategory(m.name),provider:fam.provider||""}));
+}
+function runFamily(fam){
+  if(working)return;
+  const cap=+$("famDepth").value||32;
+  const items=familyItems(fam,cap);
+  setStatus(`🧩 Famille ${fam.label} : ${items.length} chaînes × jusqu'à ${cap} variantes…`,"info");
+  runBatch(items,{cap,label:fam.label});
+}
+function updateFamilyBanner(q){
+  const det=detectFamily(q);
+  const banner=$("familyBanner"),members=$("famMembers");
+  members.innerHTML="";
+  if(!det||!GENERIC_REST.has(det.rest)){banner.hidden=true;bannerFamily=null;return;}
+  bannerFamily=det.fam;banner.hidden=false;
+  $("famBannerTxt").innerHTML=`🧩 Famille <strong>${esc(det.fam.label)}</strong> — ${det.fam.members.length} chaînes connues`;
+  det.fam.members.slice(0,18).forEach(m=>{
+    const c=document.createElement("span");c.className="pchip";c.textContent=m.name;c.title="Tester cette chaîne seule";
+    c.onclick=()=>{$("newName").value=m.name;$("newSlug").value="";updateFamilyBanner(m.name);testDraft();};
+    members.appendChild(c);
+  });
+  if(det.fam.members.length>18){const c=document.createElement("span");c.className="pchip";c.textContent="+"+(det.fam.members.length-18);members.appendChild(c);}
 }
 
 /* ============ MATCHING LISTE ============ */
@@ -523,6 +663,15 @@ function parsePastedList(text){
   }
   return out;
 }
+function expandFamilies(items,cap){
+  const out=[];
+  for(const it of items){
+    const det=(!it.url&&!it.slug)?detectFamily(it.name):null;
+    if(det&&GENERIC_REST.has(det.rest)){familyItems(det.fam,cap).forEach(x=>out.push(x));}
+    else out.push(it);
+  }
+  return out;
+}
 
 /* ============ TEST & SCAN ============ */
 async function testUrl(url,timeout=5000){
@@ -532,12 +681,12 @@ async function testUrl(url,timeout=5000){
   catch(e){return{ok:false,reason:e.name==="AbortError"?"timeout":"réseau/CORS"};}finally{clearTimeout(t);}
 }
 function hostOverride(){const v=$("host").value;if(v==="auto")return null;const i=v.indexOf(":");const p=PROVIDERS.find(x=>x.id===v.slice(0,i));return p?{p,host:v.slice(i+1)}:null;}
-async function findWorkingStream(name,hintSlug,hintHost,onTry,hintProvider){
+async function findWorkingStream(name,hintSlug,hintHost,onTry,hintProvider,cap=48){
   const n=normalize(name);const ov=hostOverride();
   let order=[PROVIDERS[0],PROVIDERS[1]];
   const prio=hintProvider||(ov?ov.p.id:null)||(/\b(bfm|dici|business)\b/.test(n)?"sfr":null);
   if(prio==="sfr")order=[PROVIDERS[1],PROVIDERS[0]];
-  const plans=order.map(p=>({p,slugs:p.slugs(name,hintSlug)})).filter(x=>x.slugs.length);
+  const plans=order.map(p=>({p,slugs:p.slugs(name,hintSlug,p.id==="sfr"?Math.min(cap,60):cap)})).filter(x=>x.slugs.length);
   const total=plans.reduce((s,x)=>s+x.slugs.length,0);let tried=0;
   for(const{p,slugs}of plans){
     let hosts=p.hosts;
@@ -554,7 +703,7 @@ async function findWorkingStream(name,hintSlug,hintHost,onTry,hintProvider){
   return null;
 }
 
-/* ============ LOGOS MULTI-SOURCES ============ */
+/* ============ LOGOS ============ */
 async function fetchJSON(url,timeout=25000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json();}finally{clearTimeout(t);}}
 async function fetchText(url,timeout=20000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return await r.text();}finally{clearTimeout(t);}}
 function logoScore(l){return (l.in_use?2:0)+(l.feed?0:1)+(["PNG","SVG","WEBP","JPEG"].includes(l.format)?1:0)+Math.min((l.width||0)/1000,1);}
@@ -573,11 +722,7 @@ function buildSources(){
   if(saved.on)logoSources.forEach(s=>{if(saved.on[s.id]===false)s.on=false;});
   (saved.custom||[]).forEach(c=>{const s=newSource(c.id,c.label,c.type,{url:c.url,custom:true});if(saved.on&&saved.on[s.id]===false)s.on=false;logoSources.push(s);});
 }
-function saveSources(){
-  const on={};logoSources.forEach(s=>on[s.id]=s.on);
-  const custom=logoSources.filter(s=>s.custom).map(s=>({id:s.id,label:s.label,type:s.type,url:s.url}));
-  try{localStorage.setItem(SRC_KEY,JSON.stringify({on,custom}));}catch{}
-}
+function saveSources(){const on={};logoSources.forEach(s=>on[s.id]=s.on);const custom=logoSources.filter(s=>s.custom).map(s=>({id:s.id,label:s.label,type:s.type,url:s.url}));try{localStorage.setItem(SRC_KEY,JSON.stringify({on,custom}));}catch{}}
 function addEntry(src,key,label,url,cats){if(!key||!url)return;const e={key,label,url,cats:cats||[]};src.index.push(e);if(!src.exact.has(key))src.exact.set(key,e);}
 async function loadIptvSrc(src){
   const [ch,lg,fd]=await Promise.all([fetchJSON(CH_URL),fetchJSON(LOGO_URL),fetchJSON(FEED_URL)]);
@@ -590,8 +735,7 @@ async function loadIptvSrc(src){
     (c.alt_names||[]).forEach(a=>addEntry(src,normalize(a),c.name,url,c.categories));
     addEntry(src,normalize(c.id.split(".")[0]),c.name,url,c.categories);}
   for(const f of fd){const url=feedLogo[f.channel+"|"+f.id]||chLogo[f.channel];if(!url)continue;const cn=(byId[f.channel]||{}).name||f.channel;const cats=(byId[f.channel]||{}).categories;
-    addEntry(src,normalize(f.name),cn+" "+f.name,url,cats);
-    addEntry(src,normalize(cn+" "+f.name),cn+" "+f.name,url,cats);
+    addEntry(src,normalize(f.name),cn+" "+f.name,url,cats);addEntry(src,normalize(cn+" "+f.name),cn+" "+f.name,url,cats);
     (f.alt_names||[]).forEach(a=>addEntry(src,normalize(a),cn+" "+f.name,url,cats));}
 }
 async function loadTvlogosSrc(src){
@@ -621,8 +765,7 @@ async function loadJsonMapSrc(src){
   else if(j&&typeof j==="object"){for(const k in j){const v=j[k];if(typeof v==="string")add(k,v);else if(v&&typeof v==="object")add(k,v.url||v.logo||v.path);}}
 }
 async function ensureSourceLoaded(src){
-  if(src.loaded)return;
-  src.status="chargement…";
+  if(src.loaded)return;src.status="chargement…";
   if(src.type==="iptv")await loadIptvSrc(src);
   else if(src.type==="tvlogos")await loadTvlogosSrc(src);
   else if(src.type==="m3u")await loadM3uSrc(src);
@@ -639,29 +782,17 @@ function matchIn(src,nq){
     const d=levenshtein(k,nq);if(2+d<bs){bs=2+d;best={...e,type:"approx"};}}
   if(best&&bs<=2+maxDist(nq.length))return best;return null;
 }
-function matchLoadedSync(nq){
-  for(const src of logoSources){if(!src.on||!src.loaded||!src.index.length)continue;const m=matchIn(src,nq);if(m)return{...m,source:src.label};}
-  return null;
-}
+function matchLoadedSync(nq){for(const src of logoSources){if(!src.on||!src.loaded||!src.index.length)continue;const m=matchIn(src,nq);if(m)return{...m,source:src.label};}return null;}
 async function wikiLogo(name){
   for(const lang of ["fr","en"]){
-    try{
-      const u=`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(name)}&gsrlimit=1&prop=pageimages&piprop=original|thumbnail&pithumbsize=400&format=json&origin=*`;
+    try{const u=`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(name)}&gsrlimit=1&prop=pageimages&piprop=original|thumbnail&pithumbsize=400&format=json&origin=*`;
       const j=await fetchJSON(u,8000);const pages=j&&j.query&&j.query.pages;if(!pages)continue;
-      const p=Object.values(pages)[0];const url=(p.original&&p.original.source)||(p.thumbnail&&p.thumbnail.source);
-      if(url)return url;
-    }catch{}
+      const p=Object.values(pages)[0];const url=(p.original&&p.original.source)||(p.thumbnail&&p.thumbnail.source);if(url)return url;}catch{}
   }
   return null;
 }
-function faviconLogo(name){
-  const w=iptvWebsiteMap[normalize(name)];if(!w)return null;
-  try{const d=new URL(w).hostname.replace(/^www\./,"");return `https://logo.clearbit.com/${d}`;}catch{return null;}
-}
-function templateUrl(src,name){
-  const slug=generateSlugVariants(name)[0]||normalize(name).replace(/ /g,"_");
-  return src.url.replace(/\{name\}/g,encodeURIComponent(name)).replace(/\{slug\}/g,slug).replace(/\{norm\}/g,normalize(name).replace(/ /g,"_"));
-}
+function faviconLogo(name){const w=iptvWebsiteMap[normalize(name)];if(!w)return null;try{const d=new URL(w).hostname.replace(/^www\./,"");return `https://logo.clearbit.com/${d}`;}catch{return null;}}
+function templateUrl(src,name){const slug=generateSlugVariants(name)[0]||normalize(name).replace(/ /g,"_");return src.url.replace(/\{name\}/g,encodeURIComponent(name)).replace(/\{slug\}/g,slug).replace(/\{norm\}/g,normalize(name).replace(/ /g,"_"));}
 async function resolveLogo(name){
   const nq=normalize(name);
   for(const src of logoSources){
@@ -677,12 +808,12 @@ async function resolveLogo(name){
 function mapCats(cats){for(const c of cats||[])if(IPTV_CAT[c])return IPTV_CAT[c];return null;}
 function guessCategory(name){
   const s=deaccent(name);
+  if(/canal.*(sport|foot|premier|top 14|formula|motogp|live)|bein|eurosport|rmc sport|sport|equipe|motorvision|drive|automoto|golf|rugby/.test(s))return "Sport";
+  if(/canal.*(kids|family)|gulli|canal j|canalj|nickelodeon|cartoon|boomerang|disney|kid|jeunesse|one piece/.test(s))return "Jeunesse";
+  if(/canal.*(docs|grand ecran)|animaux|chasse|peche|planete|science|vie|histoire|decouverte|ushuaia|discovery|trek/.test(s))return "Découverte et Documentaires";
   if(/bfm|cnews|lci|franceinfo|france info|euronews|news|info|24/.test(s))return "Information";
-  if(/sport|equipe|motorvision|drive|automoto|auto moto|golf|foot|rugby|bein|eurosport/.test(s))return "Sport";
-  if(/gulli|canal j|canalj|nickelodeon|cartoon|boomerang|disney|kid|jeunesse|one piece|nolife/.test(s))return "Jeunesse";
   if(/music|mtv|m6 music|rfm|virgin|nrj|trace|melody/.test(s))return "Musique";
-  if(/animaux|chasse|peche|planete|science|vie|histoire|decouverte|ushuaia|national geo|discovery|trek|encyclo/.test(s))return "Découverte et Documentaires";
-  if(/cine|cinema|film|action|ocs|serie|tfx|tmc|comedy|sci fi|scifi|allo cine|allocine|rakuten|gong/.test(s))return "Cinéma et Divertissement";
+  if(/canal|cine|cinema|film|action|ocs|serie|tfx|tmc|comedy|sci fi|scifi|allocine|rakuten|gong/.test(s))return "Cinéma et Divertissement";
   return "Généraliste";
 }
 function renderSources(){
@@ -699,24 +830,22 @@ function renderSources(){
   });
 }
 $("srcAdd").onclick=()=>{
-  const label=$("srcLabel").value.trim()||"Source perso";
-  const type=$("srcType").value;const url=$("srcUrl").value.trim();
+  const label=$("srcLabel").value.trim()||"Source perso";const type=$("srcType").value;const url=$("srcUrl").value.trim();
   if(!url){toast("URL requise.");return;}
   logoSources.push(newSource("custom_"+Date.now(),label,type,{url,custom:true}));
-  saveSources();renderSources();
-  $("srcLabel").value="";$("srcUrl").value="";toast("Source ajoutée : "+label);
+  saveSources();renderSources();$("srcLabel").value="";$("srcUrl").value="";toast("Source ajoutée : "+label);
 };
 $("openSources").onclick=()=>{renderSources();$("srcModal").classList.add("active");};
 $("srcClose").onclick=()=>$("srcModal").classList.remove("active");
 $("srcModal").onclick=e=>{if(e.target===$("srcModal"))$("srcModal").classList.remove("active");};
 $("logoCountry").onchange=()=>{const s=logoSources.find(x=>x.id==="tvlogos");if(s){s.loaded=false;s.index=[];s.exact=new Map();s.status="—";}};
 
-/* ============ LISTE / PERSISTANCE ============ */
+/* ============ LISTE ============ */
 function nextId(){return channels.reduce((m,c)=>Math.max(m,c.id||0),0)+1;}
-function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt})=>({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,extraAliases})=>({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,extraAliases}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
 function load(){
   try{const d=JSON.parse(localStorage.getItem(STORE_KEY)||"[]");
-    channels=(Array.isArray(d)?d:[]).filter(c=>c&&(c.slug||c.url)).map(c=>({...c,logo:c.logo||"",category:c.category||guessCategory(c.name||""),aliases:generateAliases(c.name||c.slug||"",c.slug||"")}));
+    channels=(Array.isArray(d)?d:[]).filter(c=>c&&(c.slug||c.url)).map(c=>({...c,logo:c.logo||"",category:c.category||guessCategory(c.name||""),aliases:[...new Set([...generateAliases(c.name||c.slug||"",c.slug||""),...(c.extraAliases||[])])]}));
     const used=new Set();let nx=1;channels.forEach(c=>{if(!c.id||used.has(c.id)){while(used.has(nx))nx++;c.id=nx;}used.add(c.id);nx=Math.max(nx,c.id)+1;});
     const s=localStorage.getItem(STORE_KEY+"_sort");if(s)$("sort").value=s;
   }catch{channels=[];}
@@ -724,27 +853,30 @@ function load(){
 const channelUrl=ch=>ch.url||providerOf(ch).build(ch.host||providerOf(ch).hosts[0],ch.slug);
 function urlOf(ch){if(ch.url)return ch.url;const ov=hostOverride();if(ov)return ov.p.build(ov.host,ch.slug);const p=providerOf(ch);return p.build(ch.host||p.hosts[0],ch.slug);}
 const keyOf=ch=>ch.url?ch.url:(ch.provider||"redge")+":"+(ch.slug||"")+"@"+(ch.host||"");
-function addChannel({name,slug,host,url,provider,logo,category,id}){
+function addChannel({name,slug,host,url,provider,logo,category,id,aliases}){
   const det=url?detectFromUrl(url):null;
   const entry=det?{name,slug:det.slug,host:det.host,provider:det.provider}:{name,slug,host,provider:provider||"redge"};
   if(!det&&url)entry.url=url;
   entry.id=(Number.isFinite(+id)&&+id>0)?+id:nextId();
   entry.logo=logo||"";entry.category=category||guessCategory(name);entry.verifiedAt=Date.now();
+  entry.extraAliases=aliases||[];
   if(!entry.logo){const m=matchLoadedSync(normalize(name));if(m){entry.logo=m.url;entry.logoSource=m.source;const c=mapCats(m.cats);if(c&&entry.category==="Généraliste")entry.category=c;}}
   const ex=channels.find(c=>keyOf(c)===keyOf(entry));
-  if(ex){let chg=false;if(!ex.logo&&entry.logo){ex.logo=entry.logo;ex.logoSource=entry.logoSource;chg=true;}if(entry.category&&entry.category!=="Généraliste"&&(!ex.category||ex.category==="Généraliste")){ex.category=entry.category;chg=true;}if(chg)save();return false;}
-  entry.aliases=generateAliases(name,entry.slug||"");
+  if(ex){let chg=false;if(!ex.logo&&entry.logo){ex.logo=entry.logo;ex.logoSource=entry.logoSource;chg=true;}
+    if(entry.extraAliases.length){const before=ex.aliases.length;ex.extraAliases=[...new Set([...(ex.extraAliases||[]),...entry.extraAliases])];ex.aliases=[...new Set([...ex.aliases,...ex.extraAliases])];if(ex.aliases.length!==before)chg=true;}
+    if(chg)save();return false;}
+  entry.aliases=[...new Set([...generateAliases(name,entry.slug||""),...entry.extraAliases])];
   channels.push(entry);save();return true;
 }
 function renderList(){
   const ul=$("list");ul.innerHTML="";
   const f=normalize($("filter").value||"");
-  let view=channels.filter(ch=>!f||normalize(ch.name).includes(f)||normalize(ch.slug||"").includes(f)||normalize(ch.category||"").includes(f));
+  let view=channels.filter(ch=>!f||normalize(ch.name).includes(f)||normalize(ch.slug||"").includes(f)||normalize(ch.category||"").includes(f)||ch.aliases.some(a=>normalize(a).includes(f)));
   const s=$("sort").value;
   if(s==="nom")view=[...view].sort((a,b)=>a.name.localeCompare(b.name,"fr"));
   else if(s==="cat")view=[...view].sort((a,b)=>(a.category||"").localeCompare(b.category||"fr")||a.name.localeCompare(b.name,"fr"));
   $("dragHint").style.display=s==="ajout"&&channels.length>1?"":"none";
-  if(!channels.length)ul.innerHTML=`<li class="empty">Aucune chaîne.<br>Colle une liste ou importe un <b>channels.json</b>.</li>`;
+  if(!channels.length)ul.innerHTML=`<li class="empty">Aucune chaîne.<br>Tape <b>canal plus</b> ou colle une liste.</li>`;
   else if(!view.length)ul.innerHTML=`<li class="empty">Aucun résultat.</li>`;
   view.forEach(ch=>{
     const li=document.createElement("li");const dr=s==="ajout";li.draggable=dr;
@@ -769,7 +901,7 @@ function renderList(){
   $("count").textContent=channels.length;$("hbCount").textContent=channels.length;
 }
 function setStatus(m,c){const s=$("status");s.textContent=m;s.className="status"+(c?" "+c:"");}
-function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport"].forEach(id=>$(id).disabled=b);$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
+function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport","famRun","famBannerRun"].forEach(id=>{const e=$(id);if(e)e.disabled=b;});$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
 function showProgress(l){$("progressContainer").classList.add("active");$("progressLabel").textContent=l;$("progressFill").style.width="0%";$("progressPercent").textContent="0%";}
 function setProgress(i,n,l){const p=n?Math.round(i/n*100):0;$("progressFill").style.width=p+"%";$("progressPercent").textContent=p+"%";if(l)$("progressLabel").textContent=l;}
 async function recheckList(){
@@ -787,18 +919,17 @@ async function autoLogos(){
   let n=0;
   for(let i=0;i<channels.length;i++){
     if(cancelFlag)break;const ch=channels[i];setProgress(i,channels.length,`🖼️ ${ch.name}`);
-    if(!ch.logo){const r=await resolveLogo(ch.name);if(r){ch.logo=r.url;ch.logoSource=r.source;const c=mapCats(r.cats);if(c&&(!ch.category||ch.category==="Généraliste"))ch.category=c;n++;setProgress(i,channels.length,`🖼️ ${ch.name} ← ${r.source}`);}}
+    if(!ch.logo){const r=await resolveLogo(ch.name);if(r){ch.logo=r.url;ch.logoSource=r.source;const c=mapCats(r.cats);if(c&&(!ch.category||ch.category==="Généraliste"))ch.category=c;n++;}}
   }
   save();renderList();setProgress(channels.length,channels.length,"✓ Terminé");setWorking(false);
-  setStatus(`🖼️ ${n} logo(s) ajouté(s) via la cascade.`,n?"ok":"err");
-  if(n)toast(`${n} logo(s) résolu(s).`);
+  setStatus(`🖼️ ${n} logo(s) ajouté(s).`,n?"ok":"err");if(n)toast(`${n} logo(s) résolu(s).`);
 }
 
 /* ============ LECTEUR ============ */
 function setLive(b){$("hbLive").classList.toggle("live",b);$("hbLiveTxt").textContent=b?"ON AIR":"STANDBY";$("onair").classList.toggle("live",b);$("onairTxt").textContent=b?"ON AIR":"STANDBY";}
 function showMire(l,s,e){$("mireLabel").textContent=l;$("mireSub").textContent=s;$("mire").classList.toggle("err",!!e);$("mire").classList.remove("hidden");}
 function hideMire(){$("mire").classList.add("hidden");}
-function stopPlayback(l,s){if(hls){hls.destroy();hls=null;}video.pause();video.removeAttribute("src");video.load();current=null;$("title").textContent="Aperçu";$("url").value="";$("open").removeAttribute("href");showMire(l||"AUCUN SIGNAL",s||"Colle une liste ou choisis une chaîne");setLive(false);renderList();}
+function stopPlayback(l,s){if(hls){hls.destroy();hls=null;}video.pause();video.removeAttribute("src");video.load();current=null;$("title").textContent="Aperçu";$("url").value="";$("open").removeAttribute("href");showMire(l||"AUCUN SIGNAL",s||"Tape « canal plus » ou colle une liste");setLive(false);renderList();}
 function play(){
   if(hls){hls.destroy();hls=null;}if(!current)return;
   const src=urlOf(current);const ov=hostOverride();const pl=current.url?"URL directe":(ov?ov.p.label:providerOf(current).label);
@@ -828,13 +959,23 @@ async function resolveDraft(){
   if(!found){setStatus(`❌ Aucune variante fonctionnelle pour « ${name} ».`,"err");return null;}
   lastResolved={name,hint:hintSlug,found};return found;
 }
-async function testDraft(){const name=$("newName").value.trim();if(!name||working)return;const f=await resolveDraft();if(!f)return;current={name,slug:f.slug,host:f.host,provider:f.provider};renderList();play();setStatus(`✅ ${f.slug} @ ${f.provider==="sfr"?"SFR":f.host} (essai ${f.tried}/${f.total}).`,"ok");}
+async function testDraft(){
+  const name=$("newName").value.trim();if(!name||working)return;
+  const det=detectFamily(name);
+  if(det&&GENERIC_REST.has(det.rest)){runFamily(det.fam);return;}
+  const f=await resolveDraft();if(!f)return;
+  current={name,slug:f.slug,host:f.host,provider:f.provider};renderList();play();
+  setStatus(`✅ ${f.slug} @ ${f.provider==="sfr"?"SFR":f.host} (essai ${f.tried}/${f.total}).`,"ok");
+}
 async function addDraft(){
-  const name=$("newName").value.trim();if(!name||working)return;const f=await resolveDraft();if(!f)return;
+  const name=$("newName").value.trim();if(!name||working)return;
+  const det=detectFamily(name);
+  if(det&&GENERIC_REST.has(det.rest)){runFamily(det.fam);return;}
+  const f=await resolveDraft();if(!f)return;
   const added=addChannel({name,slug:f.slug,host:f.host,url:f.url,provider:f.provider});
-  $("newName").value="";$("newSlug").value="";$("suggestions").innerHTML="";renderList();
+  $("newName").value="";$("newSlug").value="";$("suggestions").innerHTML="";updateFamilyBanner("");renderList();
   const ch=channels.find(c=>c.slug===f.slug&&c.host===f.host&&(c.provider||"redge")===f.provider);if(ch)select(ch);
-  setStatus(added?`✅ « ${name} » ajoutée.`:`ℹ️ déjà présente.`,"ok");if(added)toast(`« ${name} » ajoutée.`);
+  setStatus(added?`✅ « ${name} » ajoutée.`:"ℹ️ déjà présente.","ok");if(added)toast(`« ${name} » ajoutée.`);
 }
 
 /* ============ BATCH ============ */
@@ -849,10 +990,12 @@ function renderRow(r,idx){
   $("resultsBody").appendChild(tr);
 }
 function refreshRow(idx){const r=importResults[idx];const tr=$("row-"+idx);if(!tr)return;tr.querySelector(".badgecell").innerHTML=badgeFor(r);const b=tr.querySelectorAll(".rowacts button")[2];if(b)b.disabled=!r.verified||r.added;}
-async function runBatch(items){
+async function runBatch(items,opts={}){
   if(working)return;if(!items.length){setStatus("⚠️ Aucune chaîne détectée.","err");return;}
+  const cap=opts.cap||48;
   importResults=[];cancelFlag=false;setWorking(true);
-  $("tableWrap").hidden=false;$("exportRow").hidden=false;$("stats").hidden=false;$("resultsBody").innerHTML="";showProgress("Vérification…");
+  $("tableWrap").hidden=false;$("exportRow").hidden=false;$("stats").hidden=false;$("resultsBody").innerHTML="";
+  showProgress(opts.label?`Famille ${opts.label}…`:"Vérification…");
   let okD=0,okS=0,err=0,added=0;const auto=$("autoAdd").checked;
   for(let i=0;i<items.length;i++){
     if(cancelFlag)break;const item=items[i];
@@ -862,18 +1005,19 @@ async function runBatch(items){
       if(t.ok){verified=true;via="URL fournie";reason=t.reason;const d=detectFromUrl(url);if(d){slug=d.slug;host=d.host;provider=d.provider;}}else reason=t.reason;}
     if(!verified&&!cancelFlag){
       const m=findBestMatch(item.name);
-      const hs=slug||(m&&m.score<=1?m.slug:"");const hh=host||(m&&m.type==="exact"?m.host:"");const hp=provider||(m&&m.type==="exact"?m.provider:"");
-      const f=await findWorkingStream(item.name,hs,hh,(s,vi,vn,lab)=>setProgress(i,items.length,`${item.name} · ${lab} ${vi}/${vn} (${s})`),hp);
+      const hs=item.slugs||(slug?[slug]:(m&&m.score<=1?[m.slug]:[]));
+      const hh=host||(m&&m.type==="exact"?m.host:"");const hp=provider||(m&&m.type==="exact"?m.provider:"");
+      const f=await findWorkingStream(item.name,hs,hh,(s,vi,vn,lab)=>setProgress(i,items.length,`${item.name} · ${lab} ${vi}/${vn} (${s})`),hp,cap);
       if(f){verified=true;via="variante trouvée";slug=f.slug;host=f.host;provider=f.provider;url=f.url;reason=`${f.provider} · variante ${f.tried}/${f.total}`;}
       else if(!reason)reason="aucune variante ne répond";
     }
-    const r={originalName:item.name,name:item.name,slug,host,provider,url,verified,via,reason,added:false,logo:item.logo||"",category:item.category||"",id:item.id};
+    const r={originalName:item.name,name:item.name,slug,host,provider,url,verified,via,reason,added:false,logo:item.logo||"",category:item.category||"",id:item.id,aliases:item.aliases||[]};
     if(verified){via==="URL fournie"?okD++:okS++;
-      if(auto&&addChannel({name:r.name,slug,host,url,provider,logo:r.logo,category:r.category,id:r.id})){r.added=true;added++;renderList();}}
+      if(auto&&addChannel({name:r.name,slug,host,url,provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;added++;renderList();}}
     else err++;
     importResults.push(r);renderRow(r,importResults.length-1);
     $("statTotal").textContent=importResults.length;$("statOk").textContent=okD;$("statWarn").textContent=okS;$("statErr").textContent=err;
-    setProgress(i+1,items.length,`Vérification : ${i+1}/${items.length}`);
+    setProgress(i+1,items.length,`${opts.label?opts.label+" · ":""}${i+1}/${items.length}`);
   }
   $("progressLabel").textContent=cancelFlag?"⚠️ Annulé":`✓ Terminé : ${importResults.length}`;
   setWorking(false);
@@ -882,9 +1026,9 @@ async function runBatch(items){
 }
 window.playResult=i=>{const r=importResults[i];if(!r||!r.verified)return;current={name:r.name,slug:r.slug,host:r.host,provider:r.provider,url:(r.url&&!detectFromUrl(r.url))?r.url:undefined};renderList();play();};
 window.copyResult=i=>{const r=importResults[i];if(!r)return;copyText(r.url||channelUrl(r)).then(ok=>setStatus(ok?"✅ URL copiée.":"Copie impossible.","ok"));};
-window.addResult=i=>{const r=importResults[i];if(!r||!r.verified)return;if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id})){r.added=true;renderList();refreshRow(i);toast(`« ${r.name} » ajoutée.`);}else{r.added=true;refreshRow(i);toast("déjà présente.");}};
+window.addResult=i=>{const r=importResults[i];if(!r||!r.verified)return;if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;renderList();refreshRow(i);toast(`« ${r.name} » ajoutée.`);}else{r.added=true;refreshRow(i);toast("déjà présente.");}};
 
-/* ============ EXPORT / COPIE ============ */
+/* ============ EXPORT ============ */
 function exportItems(scope){
   if(scope==="list")return channels.map(ch=>({id:ch.id,name:ch.name,url:channelUrl(ch),logo:ch.logo||"",category:ch.category||"Généraliste"}));
   const list=scope==="valid"?importResults.filter(r=>r.verified):importResults;
@@ -897,39 +1041,21 @@ function buildExport(scope,format){
   items.forEach(it=>{lines.push(`#EXTINF:-1 tvg-logo="${(it.logo||"").replace(/"/g,"'")}" group-title="${(it.category||"Généraliste").replace(/"/g,"'")}",${it.name}`);lines.push(it.url);});
   return{items,text:lines.join("\n")+"\n"};
 }
-function hlJSON(t){
-  return escCode(t).replace(/("(?:[^"\\]|\\.)*")(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?\b/g,(m,str,colon,bool)=>{
-    if(str)return colon?`<span class="tok-k">${str}</span>${colon}`:`<span class="tok-s">${str}</span>`;
-    if(bool)return `<span class="tok-b">${bool}</span>`;
-    return `<span class="tok-n">${m}</span>`;
-  });
-}
+function hlJSON(t){return escCode(t).replace(/("(?:[^"\\]|\\.)*")(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?\b/g,(m,str,colon,bool)=>{if(str)return colon?`<span class="tok-k">${str}</span>${colon}`:`<span class="tok-s">${str}</span>`;if(bool)return `<span class="tok-b">${bool}</span>`;return `<span class="tok-n">${m}</span>`;});}
 function hlM3U(t){return t.split("\n").map(l=>l.startsWith("#")?`<span class="tok-c">${escCode(l)}</span>`:`<span class="tok-u">${escCode(l)}</span>`).join("\n");}
 function renderExport(){
-  const{items,text}=buildExport(expScope,expFormat);
-  expText=text;
+  const{items,text}=buildExport(expScope,expFormat);expText=text;
   $("expCode").innerHTML=expFormat==="json"?hlJSON(text):hlM3U(text);
   const bytes=new Blob([text]).size;
-  const scopeLabel=expScope==="list"?"Ma liste":expScope==="valid"?"Résultats valides":"Résultats (tous)";
-  $("expMeta").innerHTML=`<span><strong>${items.length}</strong> chaîne(s)</span><span>${(bytes/1024).toFixed(1)} Ko</span><span>${scopeLabel}</span><span>${expFormat==="json"?"channels.json":"playlist.m3u"}</span>`;
-  $("expTabJson").classList.toggle("active",expFormat==="json");
-  $("expTabM3u").classList.toggle("active",expFormat==="m3u");
-  $("expTabJson").setAttribute("aria-selected",expFormat==="json");
-  $("expTabM3u").setAttribute("aria-selected",expFormat==="m3u");
+  const lbl=expScope==="list"?"Ma liste":expScope==="valid"?"Résultats valides":"Résultats (tous)";
+  $("expMeta").innerHTML=`<span><strong>${items.length}</strong> chaîne(s)</span><span>${(bytes/1024).toFixed(1)} Ko</span><span>${lbl}</span><span>${expFormat==="json"?"channels.json":"playlist.m3u"}</span>`;
+  $("expTabJson").classList.toggle("active",expFormat==="json");$("expTabM3u").classList.toggle("active",expFormat==="m3u");
   $("expScope").value=expScope;
-  const empty=items.length===0;
-  $("expCopy").disabled=empty;$("expDownload").disabled=empty;$("expSelect").disabled=empty;
+  const empty=items.length===0;$("expCopy").disabled=empty;$("expDownload").disabled=empty;$("expSelect").disabled=empty;
 }
 function openExport(scope,format){expScope=scope||"list";expFormat=format||"json";renderExport();$("expModal").classList.add("active");}
-function exportFilename(){
-  if(expScope==="list")return expFormat==="json"?"channels.json":"ma_liste.m3u";
-  if(expScope==="valid")return expFormat==="json"?"chaines_validees.json":"chaines_validees.m3u";
-  return expFormat==="json"?"chaines_toutes.json":"chaines_toutes.m3u";
-}
-async function copyText(t){
-  try{await navigator.clipboard.writeText(t);return true;}
-  catch{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch{}ta.remove();return ok;}
-}
+function exportFilename(){if(expScope==="list")return expFormat==="json"?"channels.json":"ma_liste.m3u";if(expScope==="valid")return expFormat==="json"?"chaines_validees.json":"chaines_validees.m3u";return expFormat==="json"?"chaines_toutes.json":"chaines_toutes.m3u";}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch{}ta.remove();return ok;}}
 function download(name,content,type){const b=new Blob([content],{type});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href);}
 $("openExport").onclick=()=>openExport("list","json");
 $("expPreviewValid").onclick=()=>openExport("valid","m3u");
@@ -937,60 +1063,37 @@ $("expPreviewAll").onclick=()=>openExport("all","m3u");
 $("expTabJson").onclick=()=>{expFormat="json";renderExport();};
 $("expTabM3u").onclick=()=>{expFormat="m3u";renderExport();};
 $("expScope").onchange=e=>{expScope=e.target.value;renderExport();};
-$("expCopy").onclick=async()=>{const ok=await copyText(expText);toast(ok?"Code copié ✔ — prêt à coller.":"Copie impossible — utilise « Tout sélectionner ».");};
+$("expCopy").onclick=async()=>{const ok=await copyText(expText);toast(ok?"Code copié ✔":"Copie impossible — « Tout sélectionner ».");};
 $("expSelect").onclick=()=>{const r=document.createRange();r.selectNodeContents($("expCode"));const s=getSelection();s.removeAllRanges();s.addRange(r);};
-$("expDownload").onclick=()=>{download(exportFilename(),expText,expFormat==="json"?"application/json":"audio/x-mpegurl");toast("Fichier téléchargé : "+exportFilename());};
+$("expDownload").onclick=()=>{download(exportFilename(),expText,expFormat==="json"?"application/json":"audio/x-mpegurl");toast("Téléchargé : "+exportFilename());};
 $("expClose").onclick=()=>$("expModal").classList.remove("active");
 $("expModal").onclick=e=>{if(e.target===$("expModal"))$("expModal").classList.remove("active");};
-function mergeResults(){let added=0;importResults.forEach((r,idx)=>{if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id})){r.added=true;added++;refreshRow(idx);}});renderList();setStatus(added?`✅ ${added} ajoutée(s).`:"ℹ️ déjà présentes.","ok");if(added)toast(`${added} ajoutée(s).`);}
+function mergeResults(){let added=0;importResults.forEach((r,idx)=>{if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;added++;refreshRow(idx);}});renderList();setStatus(added?`✅ ${added} ajoutée(s).`:"ℹ️ déjà présentes.","ok");if(added)toast(`${added} ajoutée(s).`);}
 
-/* ============ EDIT MODAL (nom, catégorie, logo, URL du flux) ============ */
+/* ============ EDIT ============ */
 function openEdit(ch){
   editing=ch;
-  $("edName").value=ch.name;
-  $("edCategory").value=ch.category||"Généraliste";
-  $("edLogo").value=ch.logo||"";
-  $("edUrl").value=channelUrl(ch);
-  updateEdUrlInfo();
-  updateEdPreview();
-  refreshEdInfo();
+  $("edName").value=ch.name;$("edCategory").value=ch.category||"Généraliste";$("edLogo").value=ch.logo||"";
+  $("edUrl").value=channelUrl(ch);updateEdUrlInfo();updateEdPreview();refreshEdInfo();
   $("editModal").classList.add("active");
 }
-function refreshEdInfo(){
-  if(!editing)return;
-  const src=editing.url?"URL directe":(editing.provider==="sfr"?"SFR":(editing.host||"Redge"));
-  $("edInfo").textContent=`id ${editing.id} · ${src} · slug ${editing.slug||"—"}${editing.logoSource?" · logo: "+editing.logoSource:""}`;
-}
-function updateEdPreview(){
-  const u=$("edLogo").value.trim();const img=$("edPreview");const no=$("edNoImg");
-  if(u){img.style.display="";no.style.display="none";img.src=u;img.onerror=()=>{img.style.display="none";no.style.display="";};}
-  else{img.style.display="none";no.style.display="";}
-}
+function refreshEdInfo(){if(!editing)return;const src=editing.url?"URL directe":(editing.provider==="sfr"?"SFR":(editing.host||"Redge"));$("edInfo").textContent=`id ${editing.id} · ${src} · slug ${editing.slug||"—"} · ${(editing.aliases||[]).length} alias${editing.logoSource?" · logo: "+editing.logoSource:""}`;}
+function updateEdPreview(){const u=$("edLogo").value.trim();const img=$("edPreview");const no=$("edNoImg");if(u){img.style.display="";no.style.display="none";img.src=u;img.onerror=()=>{img.style.display="none";no.style.display="";};}else{img.style.display="none";no.style.display="";}}
 function updateEdUrlInfo(){
-  const el=$("edUrlInfo");const v=$("edUrl").value.trim();
-  el.className="hint";
-  if(!v){el.textContent=editing&&editing.slug?"Vide → reviendra au slug / hôte ("+providerOf(editing).label+").":"Aucune URL — renseigne un flux ou un slug.";return;}
+  const el=$("edUrlInfo");const v=$("edUrl").value.trim();el.className="hint";
+  if(!v){el.textContent=editing&&editing.slug?"Vide → reviendra au slug / hôte.":"Aucune URL.";return;}
   const d=detectFromUrl(v);
-  el.textContent=d?`CDN détecté : ${d.provider} · hôte ${d.host} · slug ${d.slug}`:"URL directe (autre CDN / lecteur) — sera conservée telle quelle.";
+  el.textContent=d?`CDN détecté : ${d.provider} · hôte ${d.host} · slug ${d.slug}`:"URL directe (autre CDN) — conservée telle quelle.";
 }
 $("edLogo").oninput=updateEdPreview;
 $("edUrl").oninput=updateEdUrlInfo;
 $("edUrlCopy").onclick=async()=>{const ok=await copyText($("edUrl").value.trim());toast(ok?"URL copiée ✔":"Copie impossible.");};
-$("edUrlAuto").onclick=()=>{
-  if(!editing||!editing.slug){toast("Pas de slug pour reconstruire une URL.");return;}
-  const p=providerOf(editing);
-  $("edUrl").value=p.build(editing.host||p.hosts[0],editing.slug);
-  updateEdUrlInfo();toast("URL reconstruite depuis slug / hôte.");
-};
+$("edUrlAuto").onclick=()=>{if(!editing||!editing.slug){toast("Pas de slug.");return;}const p=providerOf(editing);$("edUrl").value=p.build(editing.host||p.hosts[0],editing.slug);updateEdUrlInfo();toast("URL reconstruite.");};
 $("edTestUrl").onclick=async()=>{
-  const v=$("edUrl").value.trim();
-  if(!v){toast("URL vide.");return;}
-  const b=$("edTestUrl");b.disabled=true;
-  const r=await testUrl(v);
-  b.disabled=false;
-  const el=$("edUrlInfo");el.className="hint "+(r.ok?"ok":"err");
-  el.textContent=(r.ok?"✔ URL valide : ":"✘ URL invalide : ")+r.reason;
-  toast(r.ok?"URL du flux valide ✔":"URL invalide : "+r.reason);
+  const v=$("edUrl").value.trim();if(!v){toast("URL vide.");return;}
+  const b=$("edTestUrl");b.disabled=true;const r=await testUrl(v);b.disabled=false;
+  const el=$("edUrlInfo");el.className="hint "+(r.ok?"ok":"err");el.textContent=(r.ok?"✔ URL valide : ":"✘ URL invalide : ")+r.reason;
+  toast(r.ok?"URL valide ✔":"URL invalide : "+r.reason);
 };
 $("edAuto").onclick=async()=>{
   if(!editing)return;
@@ -999,37 +1102,29 @@ $("edAuto").onclick=async()=>{
   else toast("Aucun logo sur toutes les sources.");
 };
 $("edSave").onclick=()=>{
-  if(!editing)return;
-  const ch=editing;
-  const oldUrl=channelUrl(ch);
-  const newUrlRaw=$("edUrl").value.trim();
+  if(!editing)return;const ch=editing;
+  const oldUrl=channelUrl(ch);const newUrlRaw=$("edUrl").value.trim();
   let urlChanged=false,urlNote="";
   if(newUrlRaw!==oldUrl){
-    if(!newUrlRaw){
-      if(ch.slug){delete ch.url;urlChanged=true;urlNote="URL revenue au slug / hôte.";refreshEdInfo();}
-      else{toast("URL requise (aucun slug pour reconstruire).");return;}
-    }else{
+    if(!newUrlRaw){if(ch.slug){delete ch.url;urlChanged=true;urlNote="URL revenue au slug / hôte.";}else{toast("URL requise.");return;}}
+    else{
       const det=detectFromUrl(newUrlRaw);
       const prospective=det?{provider:det.provider,slug:det.slug,host:det.host}:{url:newUrlRaw};
       const dup=channels.find(c=>c!==ch&&keyOf(c)===keyOf(prospective));
-      if(dup){toast("URL déjà utilisée par « "+dup.name+" » — non appliquée.");}
-      else{
-        if(det){ch.provider=det.provider;ch.host=det.host;ch.slug=det.slug;delete ch.url;urlNote="CDN détecté : "+det.provider+" · "+det.host;}
-        else{ch.url=newUrlRaw;urlNote="URL directe enregistrée.";refreshEdInfo();}
-        urlChanged=true;
-      }
+      if(dup)toast("URL déjà utilisée par « "+dup.name+" » — non appliquée.");
+      else{if(det){ch.provider=det.provider;ch.host=det.host;ch.slug=det.slug;delete ch.url;urlNote="CDN : "+det.provider+" · "+det.host;}else{ch.url=newUrlRaw;urlNote="URL directe enregistrée.";}urlChanged=true;}
     }
   }
   ch.name=$("edName").value.trim()||ch.name;
   ch.category=$("edCategory").value.trim()||"Généraliste";
   ch.logo=$("edLogo").value.trim();
-  ch.aliases=generateAliases(ch.name,ch.slug||"");
+  ch.aliases=[...new Set([...generateAliases(ch.name,ch.slug||""),...(ch.extraAliases||[])])];
   if(urlChanged)ch.verifiedAt=Date.now();
   save();renderList();refreshEdInfo();
   if(current===ch)select(ch);
   $("editModal").classList.remove("active");
   toast("Chaîne mise à jour."+(urlNote?" "+urlNote:""));
-  if(urlChanged)testUrl(channelUrl(ch)).then(r=>toast(r.ok?"URL du flux vérifiée ✔":"URL non vérifiée : "+r.reason));
+  if(urlChanged)testUrl(channelUrl(ch)).then(r=>toast(r.ok?"URL vérifiée ✔":"URL non vérifiée : "+r.reason));
 };
 $("edDelete").onclick=()=>{
   if(!editing)return;const ch=editing;const prev=channels.slice();
@@ -1047,7 +1142,7 @@ function showAllAliases(){
   else{const total=channels.reduce((s,c)=>s+c.aliases.length,0);
     body.innerHTML=`<p style="color:var(--muted);font-size:13px;">${channels.length} chaînes, <strong style="color:var(--cyan)">${total}</strong> alias.</p>`;
     channels.forEach(ch=>{const d=document.createElement("div");d.style.cssText="padding:12px 0;border-bottom:1px solid var(--line);";
-      d.innerHTML=`<strong style="display:block;margin-bottom:6px;">${esc(ch.name)}</strong><span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · ${esc(ch.category||"")}</span><div class="alias-list">${ch.aliases.slice(0,40).map(a=>`<span class="alias-tag">${esc(a)}</span>`).join("")}${ch.aliases.length>40?`<span class="alias-tag">+ ${ch.aliases.length-40}…</span>`:""}</div>`;
+      d.innerHTML=`<strong style="display:block;margin-bottom:6px;">${esc(ch.name)}</strong><span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · ${esc(ch.category||"")}</span><div class="alias-list">${ch.aliases.slice(0,60).map(a=>`<span class="alias-tag">${esc(a)}</span>`).join("")}${ch.aliases.length>60?`<span class="alias-tag">+ ${ch.aliases.length-60}…</span>`:""}</div>`;
       body.appendChild(d);});}
   $("aliasModal").classList.add("active");
 }
@@ -1059,21 +1154,26 @@ function toast(msg,undo){
   $("toasts").appendChild(t);setTimeout(dismiss,undo?8000:4200);
 }
 
-/* ============ PREVIEW & EVENTS ============ */
+/* ============ EVENTS ============ */
 let previewTimer=null;
 function updatePastePreview(){
   const items=parsePastedList($("pasteArea").value);
-  $("parseCount").textContent=items.length+" détectée"+(items.length>1?"s":"");
+  const expanded=expandFamilies(items,+$("famDepth").value||32);
+  $("parseCount").textContent=items.length+" ligne(s) → "+expanded.length+" chaîne(s)";
   const box=$("parseChips");box.innerHTML="";
-  items.slice(0,14).forEach(it=>{const c=document.createElement("span");c.className="pchip";c.textContent=it.name;box.appendChild(c);});
-  if(items.length>14){const c=document.createElement("span");c.className="pchip";c.textContent="+"+(items.length-14);box.appendChild(c);}
-  $("runPaste").disabled=working||!items.length;
-  $("runPaste").textContent=items.length?`⚡ Analyser & vérifier (${items.length})`:"⚡ Analyser & vérifier";
+  expanded.slice(0,14).forEach(it=>{const c=document.createElement("span");c.className="pchip";c.textContent=it.name;box.appendChild(c);});
+  if(expanded.length>14){const c=document.createElement("span");c.className="pchip";c.textContent="+"+(expanded.length-14);box.appendChild(c);}
+  $("runPaste").disabled=working||!expanded.length;
+  $("runPaste").textContent=expanded.length?`⚡ Analyser & vérifier (${expanded.length})`:"⚡ Analyser & vérifier";
 }
 $("host").onchange=()=>{if(current)play();};
-$("newName").oninput=e=>renderSuggestions(e.target.value);
+$("newName").oninput=e=>{renderSuggestions(e.target.value);updateFamilyBanner(e.target.value);};
 $("test").onclick=testDraft;$("add").onclick=addDraft;
 $("recheck").onclick=recheckList;$("logosAuto").onclick=autoLogos;
+$("famRun").onclick=()=>{const f=FAMILIES.find(x=>x.id===$("famSelect").value);if(f)runFamily(f);};
+$("famBannerRun").onclick=()=>{if(bannerFamily)runFamily(bannerFamily);};
+$("famSelect").onchange=()=>{const f=FAMILIES.find(x=>x.id===$("famSelect").value);$("famInfo").textContent=f?`${f.members.length} chaînes · variantes combinatoires (marque × synonymes × séparateurs × suffixes) × ${PROVIDERS.length} fournisseurs.`:"";};
+$("famDepth").onchange=updatePastePreview;
 $("clearList").onclick=()=>{if(!channels.length||working)return;const prev=channels.slice();channels=[];stopPlayback();save();renderList();toast("Liste vidée.",()=>{channels=prev;save();renderList();});};
 $("copy").onclick=async()=>{if(!$("url").value)return;const ok=await copyText($("url").value);setStatus(ok?"✅ URL copiée.":"Copie impossible.","ok");};
 $("showAliases").onclick=showAllAliases;
@@ -1081,24 +1181,25 @@ $("closeModal").onclick=()=>$("aliasModal").classList.remove("active");
 $("aliasModal").onclick=e=>{if(e.target===$("aliasModal"))$("aliasModal").classList.remove("active");};
 $("cancelScan").onclick=()=>{cancelFlag=true;};
 $("filter").oninput=renderList;$("sort").onchange=()=>{save();renderList();};
-function switchTab(w){const p=w==="paste";$("tabPasteBtn").classList.toggle("active",p);$("tabFileBtn").classList.toggle("active",!p);$("tabPasteBtn").setAttribute("aria-selected",p);$("tabFileBtn").setAttribute("aria-selected",!p);$("tabPaste").hidden=!p;$("tabFile").hidden=p;}
+function switchTab(w){const p=w==="paste";$("tabPasteBtn").classList.toggle("active",p);$("tabFileBtn").classList.toggle("active",!p);$("tabPaste").hidden=!p;$("tabFile").hidden=p;}
 $("tabPasteBtn").onclick=()=>switchTab("paste");$("tabFileBtn").onclick=()=>switchTab("file");
 $("pasteArea").oninput=()=>{clearTimeout(previewTimer);previewTimer=setTimeout(updatePastePreview,120);};
-$("runPaste").onclick=()=>runBatch(parsePastedList($("pasteArea").value));
+$("runPaste").onclick=()=>{const cap=+$("famDepth").value||32;runBatch(expandFamilies(parsePastedList($("pasteArea").value),cap),{cap});};
 const dropZone=$("dropZone"),fileInput=$("fileInput");
 dropZone.onclick=()=>{if(!working)fileInput.click();};
 dropZone.ondragover=e=>{e.preventDefault();dropZone.classList.add("dragover");};
 dropZone.ondragleave=()=>dropZone.classList.remove("dragover");
 dropZone.ondrop=e=>{e.preventDefault();dropZone.classList.remove("dragover");if(e.dataTransfer.files[0])importFile(e.dataTransfer.files[0]);};
 fileInput.onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value="";};
-async function importFile(file){if(working)return;const text=await file.text();const items=parseFile(text,file.name);if(!items.length){setStatus("⚠️ Aucune chaîne dans le fichier.","err");return;}switchTab("file");runBatch(items);}
+async function importFile(file){if(working)return;const text=await file.text();const items=parseFile(text,file.name);if(!items.length){setStatus("⚠️ Aucune chaîne dans le fichier.","err");return;}switchTab("file");const cap=+$("famDepth").value||32;runBatch(expandFamilies(items,cap),{cap});}
 $("mergeList").onclick=mergeResults;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("aliasModal").classList.remove("active");$("editModal").classList.remove("active");$("srcModal").classList.remove("active");$("expModal").classList.remove("active");}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["aliasModal","editModal","srcModal","expModal"].forEach(id=>$(id).classList.remove("active"));});
 
 /* init */
 $("catOptions").innerHTML=CATEGORIES.map(c=>`<option value="${esc(c)}">`).join("");
-buildSources();
-load();renderList();updatePastePreview();
+$("famSelect").innerHTML=FAMILIES.map(f=>`<option value="${f.id}">${esc(f.label)} (${f.members.length})</option>`).join("");
+$("famSelect").value="canalplus";$("famSelect").onchange();
+buildSources();load();renderList();updatePastePreview();
 if(channels.length)select(channels[0]);else stopPlayback();
 </script>
 </body>
