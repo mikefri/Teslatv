@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie HLS — Chaînes, Variantes & Vérification réelle</title>
+<title>Régie HLS — Redge + SFR, Variantes & Vérification réelle</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
   :root{
@@ -225,7 +225,7 @@
     </svg>
     <div>
       <h1>RÉGIE <em>HLS</em></h1>
-      <small>Chaînes françaises · variantes · vérification réelle</small>
+      <small>Redge + SFR · variantes · vérification réelle</small>
     </div>
   </div>
   <div class="bars" aria-hidden="true"></div>
@@ -259,7 +259,7 @@
     </div>
 
     <h2>Lien de la chaîne</h2>
-    <label for="host">Hôte CDN</label>
+    <label for="host">Hôte CDN (Redge uniquement)</label>
     <select id="host">
       <option value="auto">Auto (hôte d'origine)</option>
       <option value="r">r (round-robin)</option>
@@ -276,14 +276,14 @@
     </div>
 
     <h2>Recherche unitaire</h2>
-    <input id="newName" placeholder="Ex : tf1 hd, france2hd, ab un, chase peche…" autocomplete="off">
+    <input id="newName" placeholder="Ex : tf1 hd, bfm alsace, ab un, chase peche…" autocomplete="off">
     <div class="chips" id="suggestions"></div>
     <input id="newSlug" placeholder="slug (optionnel, sinon deviné)" autocomplete="off" style="margin-top:8px;">
     <div class="row">
       <button class="btn alt" id="test">⚡ Tester</button>
       <button class="btn" id="add">➕ Ajouter</button>
     </div>
-    <p class="hint">Le test essaie réellement des dizaines de variantes de slug sur tous les hôtes. Seule une variante qui répond est ajoutée.</p>
+    <p class="hint">Le test essaie réellement des dizaines de variantes sur <code>Redge</code> (r, n-2-x, n-5-x) et <code>SFR</code> (LIVE$BFM_…). Seule une variante qui répond est ajoutée.</p>
     <div class="row">
       <button class="btn alt small" id="showAliases">📖 Alias de ma liste</button>
     </div>
@@ -325,7 +325,9 @@
 4 : France 4
 5 : France 5
 6 : M6
-7 : Arte</textarea>
+7 : Arte
+8 : BFM TV
+9 : BFM Alsace</textarea>
       <div class="parse-preview">
         <span class="parse-count" id="parseCount">0 détectée</span>
         <div id="parseChips"></div>
@@ -336,13 +338,13 @@
       <div class="row">
         <button class="btn" id="runPaste">⚡ Analyser &amp; vérifier</button>
       </div>
-      <p class="hint">Formats acceptés : <code>1 : TF1</code>, <code>• 2 : France 2</code>, <code>3. M6</code>, <code>4) Arte</code>, noms seuls, ou <code>nom, URL</code>. Les numéros et puces sont ignorés.</p>
+      <p class="hint">Formats acceptés : <code>1 : TF1</code>, <code>• 2 : France 2</code>, <code>3. M6</code>, <code>4) Arte</code>, noms seuls, ou <code>nom, URL</code>. Les numéros et puces sont ignorés. Les BFM sont aussi cherchées chez SFR.</p>
     </div>
 
     <div class="tabpane" id="tabFile" role="tabpanel" hidden>
       <div class="drop-zone" id="dropZone">
         <strong>📂 Dépose un fichier ici ou clique pour sélectionner</strong>
-        <p>.m3u · .m3u8 · .txt · .json · .csv — URLs complètes acceptées, ou juste des noms.</p>
+        <p>.m3u · .m3u8 · .txt · .json · .csv — URLs complètes acceptées (Redge, SFR, autres), ou juste des noms.</p>
         <input type="file" id="fileInput" accept=".m3u,.m3u8,.txt,.json,.csv" style="display:none">
       </div>
     </div>
@@ -392,9 +394,18 @@
 <script>
 "use strict";
 /* ================= 1. CONFIG & ÉTAT ================= */
-const ALL_HOSTS = ["r","n-2-1","n-2-2","n-5-1","n-5-2"];
-const cdnUrl = (host,slug)=>`https://${host}.eu.cdn-redge.media/livehls/oeu/mt/live/${slug}/live.livx/playlist.m3u8`;
-const STORE_KEY = "regieHls_v3";
+const REDGE_HOSTS = ["r","n-2-1","n-2-2","n-5-1","n-5-2"];
+const PROVIDERS = [
+  { id:"redge", label:"Redge", hosts:REDGE_HOSTS,
+    build:(h,s)=>`https://${h}.eu.cdn-redge.media/livehls/oeu/mt/live/${s}/live.livx/playlist.m3u8`,
+    slugs:(n,hint)=>generateSlugVariants(n,hint) },
+  { id:"sfr", label:"SFR", hosts:["ncdn-live-bfm.pfd.sfr.net"],
+    build:(h,s)=>`https://${h}/shls/LIVE$${s}/index.m3u8?end=END&start=LIVE`,
+    slugs:(n,hint)=>generateSfrVariants(n,hint) }
+];
+const providerOf = ch => PROVIDERS.find(p=>p.id===(ch.provider||"redge")) || PROVIDERS[0];
+const cdnUrl = (h,s)=>PROVIDERS[0].build(h,s);
+const STORE_KEY = "regieHls_v4";
 let channels = [], current = null, hls = null, importResults = [];
 let working = false, cancelFlag = false, lastResolved = null, dragKey = null;
 const $ = id => document.getElementById(id);
@@ -469,6 +480,33 @@ function generateSlugVariants(name,hint){
   ["_hd","hd","_fhd","_fr","fr","_sd","_uhd","_4k"].forEach(suf=>uniq.slice(0,6).forEach(c=>push(c+suf)));
   return out.slice(0,48);
 }
+/* --- NOUVEAU : variantes SFR (LIVE$BFM_… en majuscules) --- */
+const SFR_COMPACT={
+  "marseille provence":"marseilleprov","marseille":"marseilleprov",
+  "dici alpes du sud":"dici_alpesdusud","dici alpes":"dici_alpesdusud",
+  "dici haute provence":"dici_hauteprovence","haute provence":"dici_hauteprovence",
+  "cote d azur":"cotedazur","nice cote d azur":"nice_cotedazur",
+  "ile de france":"paris","paris ile de france":"paris",
+  "grand littoral":"grandlittoral","grand est":"grandest"
+};
+function generateSfrVariants(name,hint){
+  const out=[];const push=s=>{s=String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
+  if(hint)push(hint);
+  let words=deaccent(name).replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+  if(!words.length)return out;
+  if(/^bfm[a-z0-9]/.test(words[0]))words=["bfm",words[0].slice(3),...words.slice(1)];
+  const hasBfm=words[0]==="bfm";
+  const rest=hasBfm?words.slice(1):words;
+  if(!rest.length){push("BFM_TV");push("BFM2");return out;}
+  const restJoined=rest.join(" ");
+  const mapped=SFR_COMPACT[restJoined];
+  push("bfm_"+(mapped||rest.join("_")));
+  push("bfm_"+rest.join(""));
+  if(mapped)push("bfm_"+rest.join("_"));
+  if(hasBfm)push(rest.join("_"));
+  if(rest[rest.length-1]==="tv")push("bfm_"+rest.slice(0,-1).join("_"));
+  return out.slice(0,12);
+}
 
 /* ================= 4. MATCHING ================= */
 function scoreMatch(nq,nAlias){
@@ -492,7 +530,7 @@ function getSmartSuggestions(query){
   const nq=normalize(query);const results=[];
   for(const ch of channels)for(const alias of ch.aliases){
     const{score,type}=scoreMatch(nq,normalize(alias));
-    const ex=results.find(r=>r.slug===ch.slug&&r.host===ch.host);
+    const ex=results.find(r=>keyOf(r)===keyOf(ch));
     if(ex){if(score<ex.score){ex.score=score;ex.type=type;ex.matchedAlias=alias;}}
     else if(score<=2+maxDist(nq.length))results.push({...ch,score,type,matchedAlias:alias});
   }
@@ -511,14 +549,22 @@ function renderSuggestions(query){
   });
 }
 
-/* ================= 5. PARSING ================= */
+/* ================= 5. PARSING & DÉTECTION CDN ================= */
+function detectFromUrl(u){
+  const s=String(u||"");
+  let m=s.match(/^https?:\/\/([^.]+)\.eu\.cdn-redge\.media\/livehls\/oeu\/mt\/live\/([^/]+)\/live\.livx/);
+  if(m)return{provider:"redge",host:m[1],slug:m[2]};
+  m=s.match(/^https?:\/\/([^/]+)\/shls\/LIVE\$([^/?]+)\/index\.m3u8/);
+  if(m)return{provider:"sfr",host:m[1],slug:m[2]};
+  return null;
+}
+const slugFromUrl=u=>{const d=detectFromUrl(u);return d?d.slug:"";};
+const hostFromUrl=u=>{const d=detectFromUrl(u);return d?d.host:"";};
+const providerFromUrl=u=>{const d=detectFromUrl(u);return d?d.provider:"";};
 function nameFromUrl(u){
-  const m=u.match(/\/live\/([^/]+)\/live\.livx/);if(m)return m[1].replace(/_/g," ");
+  const d=detectFromUrl(u);if(d)return d.slug.replace(/_/g," ");
   try{const p=new URL(u).pathname.split("/").filter(Boolean);return(p[p.length-1]||u).replace(/\.m3u8?$/i,"").replace(/[_-]/g," ");}catch{return u;}
 }
-const slugFromUrl=u=>{const m=String(u||"").match(/\/live\/([^/]+)\/live\.livx/);return m?m[1]:"";};
-const hostFromUrl=u=>{const m=String(u||"").match(/^https?:\/\/([^.]+)\.eu\.cdn-redge\.media/);return m?m[1]:"";};
-const isRedge=u=>/\.eu\.cdn-redge\.media\/livehls\/oeu\/mt\/live\//.test(String(u||""));
 function parseLine(l){
   l=l.trim();if(!l||l.startsWith("#"))return null;
   const idx=l.search(/https?:\/\//i);
@@ -541,7 +587,7 @@ function parseM3U(text){
 function parseTXT(text){return text.split(/\r?\n/).map(parseLine).filter(Boolean);}
 function parseJSON(text){
   try{let d=JSON.parse(text);if(!Array.isArray(d))d=d.channels||d.items||[d];
-    return d.map(i=>({name:i.name||i.displayName||i.title||"",url:i.url||"",slug:i.slug||"",host:i.host||""})).filter(i=>i.name||i.url);
+    return d.map(i=>({name:i.name||i.displayName||i.title||"",url:i.url||"",slug:i.slug||"",host:i.host||"",provider:i.provider||""})).filter(i=>i.name||i.url);
   }catch{return[];}
 }
 function parseCSV(text){
@@ -558,7 +604,6 @@ function parseFile(text,filename){
   if(/^\s*#EXTM3U/.test(text))return parseM3U(text);
   return parseTXT(text);
 }
-/* --- NOUVEAU : listes collées « 1 : TF1 », « • 2 : France 2 »… --- */
 function parsePastedList(text){
   const src=String(text||"");
   if(/#EXTM3U/.test(src))return parseM3U(src);
@@ -585,7 +630,7 @@ function parsePastedList(text){
   return out;
 }
 
-/* ================= 6. TEST RÉEL & SCAN ================= */
+/* ================= 6. TEST RÉEL & SCAN MULTI-FOURNISSEURS ================= */
 async function testUrl(url,timeout=5000){
   if(!url)return{ok:false,reason:"pas d'URL"};
   const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);
@@ -599,22 +644,29 @@ async function testUrl(url,timeout=5000){
   }catch(e){return{ok:false,reason:e.name==="AbortError"?"timeout":"réseau/CORS"};}
   finally{clearTimeout(t);}
 }
-async function findWorkingStream(name,hintSlug,hintHost,onTry){
-  const slugs=generateSlugVariants(name,hintSlug);
-  const hosts=hintHost?[hintHost,...ALL_HOSTS.filter(h=>h!==hintHost)]:ALL_HOSTS;
-  for(let i=0;i<slugs.length;i++){
-    if(cancelFlag)return null;
-    const slug=slugs[i];
-    if(onTry)onTry(slug,i+1,slugs.length);
-    const tests=await Promise.all(hosts.map(h=>testUrl(cdnUrl(h,slug)).then(r=>({h,r}))));
-    const win=tests.find(x=>x.r.ok);
-    if(win)return{slug,host:win.h,url:cdnUrl(win.h,slug),tried:i+1,total:slugs.length};
+async function findWorkingStream(name,hintSlug,hintHost,onTry,hintProvider){
+  const n=normalize(name);
+  let order=[PROVIDERS[0],PROVIDERS[1]];
+  if(hintProvider==="sfr"||(!hintProvider&&/\b(bfm|dici|business)\b/.test(n)))order=[PROVIDERS[1],PROVIDERS[0]];
+  const plans=order.map(p=>({p,slugs:p.slugs(name,hintSlug)})).filter(x=>x.slugs.length);
+  const total=plans.reduce((s,x)=>s+x.slugs.length,0);
+  let tried=0;
+  for(const{p,slugs}of plans){
+    const hosts=(hintHost&&p.hosts.includes(hintHost))?[hintHost,...p.hosts.filter(h=>h!==hintHost)]:p.hosts;
+    for(let i=0;i<slugs.length;i++){
+      if(cancelFlag)return null;
+      const slug=slugs[i];tried++;
+      if(onTry)onTry(slug,tried,total,p.label);
+      const tests=await Promise.all(hosts.map(h=>testUrl(p.build(h,slug)).then(r=>({h,r}))));
+      const win=tests.find(x=>x.r.ok);
+      if(win)return{provider:p.id,slug,host:win.h,url:p.build(win.h,slug),tried,total};
+    }
   }
   return null;
 }
 
 /* ================= 7. LISTE & PERSISTANCE ================= */
-function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({name,slug,host,url,verifiedAt})=>({name,slug,host,url,verifiedAt}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({name,slug,host,url,provider,verifiedAt})=>({name,slug,host,url,provider,verifiedAt}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(STORE_KEY)||"[]");
@@ -622,14 +674,22 @@ function load(){
     const s=localStorage.getItem(STORE_KEY+"_sort");if(s)$("sort").value=s;
   }catch{channels=[];}
 }
-const channelUrl=ch=>ch.url||cdnUrl(ch.host||"r",ch.slug);
+const channelUrl=ch=>ch.url||providerOf(ch).build(ch.host||providerOf(ch).hosts[0],ch.slug);
 const hostOf=ch=>$("host").value==="auto"?(ch.host||"r"):$("host").value;
-const urlOf=ch=>ch.url?ch.url:cdnUrl(hostOf(ch),ch.slug);
-const keyOf=ch=>ch.url?ch.url:ch.slug+"@"+(ch.host||"r");
-function addChannel({name,slug,host,url}){
-  const entry={name,slug,host,url:url&&!isRedge(url)?url:undefined,verifiedAt:Date.now()};
+function urlOf(ch){
+  if(ch.url)return ch.url;
+  const p=providerOf(ch);
+  const h=p.id==="redge"?hostOf(ch):(ch.host||p.hosts[0]);
+  return p.build(h,ch.slug);
+}
+const keyOf=ch=>ch.url?ch.url:(ch.provider||"redge")+":"+(ch.slug||"")+"@"+(ch.host||"");
+function addChannel({name,slug,host,url,provider}){
+  const det=url?detectFromUrl(url):null;
+  const entry=det?{name,slug:det.slug,host:det.host,provider:det.provider,verifiedAt:Date.now()}
+    :url?{name,url,verifiedAt:Date.now()}
+    :{name,slug,host,provider:provider||"redge",verifiedAt:Date.now()};
   if(channels.find(c=>keyOf(c)===keyOf(entry)))return false;
-  entry.aliases=generateAliases(name,slug);
+  entry.aliases=generateAliases(name,entry.slug||"");
   channels.push(entry);save();return true;
 }
 function renderList(){
@@ -663,7 +723,8 @@ function renderList(){
       });
     }
     const b=document.createElement("button");b.className="main";
-    b.innerHTML=`<span class="vdot" title="Vérifiée"></span><span class="nm">${esc(ch.name)}</span><small>${esc(ch.url?"URL directe":ch.slug+" · "+(ch.host||"r"))}</small>`;
+    const tag=ch.url?"URL directe":(ch.provider==="sfr"?ch.slug+" · SFR":ch.slug+" · "+(ch.host||"r"));
+    b.innerHTML=`<span class="vdot" title="Vérifiée"></span><span class="nm">${esc(ch.name)}</span><small>${esc(tag)}</small>`;
     if(current&&keyOf(current)===keyOf(ch))b.setAttribute("aria-current","true");
     b.onclick=()=>select(ch);
     const del=document.createElement("button");del.className="del";del.textContent="✕";del.title="Retirer";
@@ -742,19 +803,20 @@ function play(){
   if(hls){hls.destroy();hls=null;}
   if(!current)return;
   const src=urlOf(current);
+  const pl=current.url?"URL directe":providerOf(current).label;
   $("url").value=src;$("open").href=src;
   $("title").textContent=current.name;
-  showMire("ACQUISITION DU SIGNAL…",current.name);
-  setStatus("Chargement de « "+current.name+" »…","info");
+  showMire("ACQUISITION DU SIGNAL…",current.name+" · "+pl);
+  setStatus(`Chargement de « ${current.name} » (${pl})…`,"info");
   setLive(false);
   if(window.Hls&&Hls.isSupported()){
     hls=new Hls();
     hls.loadSource(src);hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED,()=>{video.play().catch(()=>{});hideMire();setLive(true);setStatus("✅ En lecture : "+current.name,"ok");});
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{video.play().catch(()=>{});hideMire();setLive(true);setStatus(`✅ En lecture : ${current.name} · ${pl}`,"ok");});
     hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){showMire("SIGNAL PERDU","Flux invalide ou coupé — utilise « Revérifier »",true);setLive(false);setStatus("❌ Flux invalide ou coupé.","err");}});
   }else if(video.canPlayType("application/vnd.apple.mpegurl")){
     video.src=src;
-    video.onloadeddata=()=>{hideMire();setLive(true);setStatus("✅ En lecture : "+current.name,"ok");};
+    video.onloadeddata=()=>{hideMire();setLive(true);setStatus(`✅ En lecture : ${current.name} · ${pl}`,"ok");};
     video.onerror=()=>{showMire("SIGNAL PERDU","Flux invalide",true);setLive(false);};
     video.play().catch(()=>{});
   }else{
@@ -772,13 +834,13 @@ async function resolveDraft(){
   if(lastResolved&&lastResolved.name===name&&lastResolved.hint===hintSlug)return lastResolved.found;
   const m=findBestMatch(name);
   const hintHost=m&&m.type==="exact"?m.host:null;
+  const hintProvider=m&&m.type==="exact"?m.provider:null;
   const slugHint=hintSlug||(m&&m.score<=1?m.slug:"");
   setWorking(true);cancelFlag=false;
-  const found=await findWorkingStream(name,slugHint,hintHost,(s,i,n)=>setStatus(`🔍 « ${name} » — variante ${i}/${n} : ${s}`,"info"));
+  const found=await findWorkingStream(name,slugHint,hintHost,(s,i,n,lab)=>setStatus(`🔍 « ${name} » — ${lab} ${i}/${n} : ${s}`,"info"),hintProvider);
   setWorking(false);
   if(!found){
-    const n=generateSlugVariants(name,slugHint).length;
-    setStatus(`❌ Aucune variante fonctionnelle pour « ${name} » (${n} slugs × ${ALL_HOSTS.length} hôtes testés).`,"err");
+    setStatus(`❌ Aucune variante fonctionnelle pour « ${name} » (Redge + SFR testés).`,"err");
     return null;
   }
   lastResolved={name,hint:hintSlug,found};
@@ -787,19 +849,19 @@ async function resolveDraft(){
 async function testDraft(){
   const name=$("newName").value.trim();if(!name||working)return;
   const found=await resolveDraft();if(!found)return;
-  current={name,slug:found.slug,host:found.host};
+  current={name,slug:found.slug,host:found.host,provider:found.provider};
   renderList();play();
-  setStatus(`✅ Variante trouvée : ${found.slug} @ ${found.host} (essai ${found.tried}/${found.total}).`,"ok");
+  setStatus(`✅ Variante trouvée : ${found.slug} @ ${found.provider==="sfr"?"SFR":found.host} (essai ${found.tried}/${found.total}).`,"ok");
 }
 async function addDraft(){
   const name=$("newName").value.trim();if(!name||working)return;
   const found=await resolveDraft();if(!found)return;
-  const added=addChannel({name,slug:found.slug,host:found.host,url:found.url});
+  const added=addChannel({name,slug:found.slug,host:found.host,url:found.url,provider:found.provider});
   $("newName").value="";$("newSlug").value="";$("suggestions").innerHTML="";
   renderList();
-  const ch=channels.find(c=>c.slug===found.slug&&c.host===found.host);
+  const ch=channels.find(c=>c.slug===found.slug&&c.host===found.host&&(c.provider||"redge")===found.provider);
   if(ch)select(ch);
-  setStatus(added?`✅ « ${name} » ajoutée (vérifiée : ${found.slug} @ ${found.host}).`:`ℹ️ « ${name} » était déjà dans la liste.`,"ok");
+  setStatus(added?`✅ « ${name} » ajoutée (vérifiée : ${found.slug} @ ${found.provider==="sfr"?"SFR":found.host}).`:`ℹ️ « ${name} » était déjà dans la liste.`,"ok");
   if(added)toast(`« ${name} » ajoutée à la liste.`);
 }
 
@@ -811,10 +873,11 @@ function badgeFor(r){
 }
 function renderRow(r,idx){
   const tr=document.createElement("tr");tr.id="row-"+idx;
+  const hostTag=r.provider==="sfr"?"SFR":(r.host||"—");
   tr.innerHTML=`
     <td><strong>${esc(r.originalName)}</strong><br><small class="alias-cell">${esc(r.reason)}</small></td>
-    <td class="slug-cell">${esc(r.slug||(r.url&&!isRedge(r.url)?"URL directe":"—"))}</td>
-    <td class="slug-cell">${esc(r.host||"—")}</td>
+    <td class="slug-cell">${esc(r.slug||(r.url&&!detectFromUrl(r.url)?"URL directe":"—"))}</td>
+    <td class="slug-cell">${esc(hostTag)}</td>
     <td class="badgecell">${badgeFor(r)}</td>
     <td><div class="rowacts">
       <button class="btn small" onclick="playResult(${idx})" ${r.verified?"":"disabled"} title="Lire">▶</button>
@@ -843,25 +906,30 @@ async function runBatch(items){
     let verified=false,via="",reason="";
     let slug=item.slug||slugFromUrl(item.url)||"";
     let host=item.host||hostFromUrl(item.url)||"";
+    let provider=item.provider||providerFromUrl(item.url)||"";
     let url=item.url||"";
     if(url){
       setProgress(i,items.length,`Test URL : ${item.name}`);
       const t=await testUrl(url);
-      if(t.ok){verified=true;via="URL fournie";reason=t.reason;if(!slug)slug=slugFromUrl(url);if(!host)host=hostFromUrl(url);}
-      else reason=t.reason;
+      if(t.ok){
+        verified=true;via="URL fournie";reason=t.reason;
+        const det=detectFromUrl(url);
+        if(det){slug=det.slug;host=det.host;provider=det.provider;}
+      }else reason=t.reason;
     }
     if(!verified&&!cancelFlag){
       const m=findBestMatch(item.name);
       const hintSlug=slug||(m&&m.score<=1?m.slug:"");
       const hintHost=host||(m&&m.type==="exact"?m.host:"");
-      const found=await findWorkingStream(item.name,hintSlug,hintHost,(s,vi,vn)=>setProgress(i,items.length,`${item.name} : variante ${vi}/${vn} (${s})`));
-      if(found){verified=true;via="variante trouvée";slug=found.slug;host=found.host;url=found.url;reason=`variante ${found.tried}/${found.total}`;}
-      else if(!reason)reason="aucune variante ne répond";
+      const hintProvider=provider||(m&&m.type==="exact"?m.provider:"");
+      const found=await findWorkingStream(item.name,hintSlug,hintHost,(s,vi,vn,lab)=>setProgress(i,items.length,`${item.name} · ${lab} ${vi}/${vn} (${s})`),hintProvider);
+      if(found){verified=true;via="variante trouvée";slug=found.slug;host=found.host;provider=found.provider;url=found.url;reason=`${found.provider} · variante ${found.tried}/${found.total}`;}
+      else if(!reason)reason="aucune variante ne répond (Redge + SFR)";
     }
-    const r={originalName:item.name,name:item.name,slug,host,url,verified,via,reason,added:false};
+    const r={originalName:item.name,name:item.name,slug,host,provider,url,verified,via,reason,added:false};
     if(verified){
       via==="URL fournie"?okDirect++:okScan++;
-      if(auto&&addChannel({name:r.name,slug,host,url})){r.added=true;added++;renderList();}
+      if(auto&&addChannel({name:r.name,slug,host,url,provider})){r.added=true;added++;renderList();}
     }else err++;
     importResults.push(r);
     renderRow(r,importResults.length-1);
@@ -876,16 +944,16 @@ async function runBatch(items){
 }
 window.playResult=function(idx){
   const r=importResults[idx];if(!r||!r.verified)return;
-  current={name:r.name,slug:r.slug,host:r.host,url:!isRedge(r.url)?r.url:undefined};
+  current={name:r.name,slug:r.slug,host:r.host,provider:r.provider,url:(r.url&&!detectFromUrl(r.url))?r.url:undefined};
   renderList();play();
 };
 window.copyResult=function(idx){
   const r=importResults[idx];if(!r)return;
-  navigator.clipboard.writeText(r.url).then(()=>setStatus(`✅ URL de « ${r.name} » copiée.`,"ok")).catch(()=>{});
+  navigator.clipboard.writeText(r.url||channelUrl(r)).then(()=>setStatus(`✅ URL de « ${r.name} » copiée.`,"ok")).catch(()=>{});
 };
 window.addResult=function(idx){
   const r=importResults[idx];if(!r||!r.verified)return;
-  if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url})){
+  if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider})){
     r.added=true;renderList();refreshRow(idx);toast(`« ${r.name} » ajoutée à la liste.`);
   }else{r.added=true;refreshRow(idx);toast(`« ${r.name} » est déjà dans la liste.`);}
 };
@@ -900,7 +968,7 @@ function exportM3U(filter){
   const list=filter==="valid"?importResults.filter(r=>r.verified):importResults;
   if(!list.length){setStatus("Rien à exporter.","err");return;}
   const lines=["#EXTM3U"];
-  list.forEach(r=>{lines.push(`#EXTINF:-1,${r.name}`);lines.push(r.url||cdnUrl(r.host||"r",r.slug));});
+  list.forEach(r=>{lines.push(`#EXTINF:-1,${r.name}`);lines.push(r.url||channelUrl(r));});
   download(filter==="valid"?"chaines_validees.m3u":"chaines_toutes.m3u",lines);
 }
 function exportMyList(){
@@ -912,7 +980,7 @@ function exportMyList(){
 function mergeResults(){
   let added=0;
   importResults.forEach((r,idx)=>{
-    if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url})){r.added=true;added++;refreshRow(idx);}
+    if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider})){r.added=true;added++;refreshRow(idx);}
   });
   renderList();
   setStatus(added?`✅ ${added} chaîne(s) vérifiée(s) ajoutée(s).`:"ℹ️ Toutes les chaînes valides sont déjà dans la liste.","ok");
@@ -931,7 +999,7 @@ function showAllAliases(){
       div.style.cssText="padding:12px 0;border-bottom:1px solid var(--line);";
       div.innerHTML=`
         <strong style="display:block;margin-bottom:6px;">${esc(ch.name)}</strong>
-        <span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · hôte : ${esc(ch.host||"—")}</span>
+        <span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · ${esc(ch.provider==="sfr"?"SFR":(ch.host||"Redge"))}</span>
         <div class="alias-list">
           ${ch.aliases.slice(0,40).map(a=>`<span class="alias-tag">${esc(a)}</span>`).join("")}
           ${ch.aliases.length>40?`<span class="alias-tag">+ ${ch.aliases.length-40} autres…</span>`:""}
