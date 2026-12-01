@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie HLS + Logos — channels.json</title>
+<title>Régie HLS + Logos multi-sources — channels.json</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
   :root{--bg0:#06090f;--bg1:#0a101b;--surface:#0f1725;--surface2:#141e30;--line:#1f2c44;--line2:#2a3b58;--ink:#e9eef6;--muted:#8b9bb2;--cyan:#2dd4ee;--blue:#4f8dff;--magenta:#ff5fa8;--green:#3ddc84;--amber:#ffb224;--red:#ff5c5c;--yellow:#ffd84d;--primary-ink:#03121c;--grad:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--magenta));--bars:linear-gradient(90deg,#c9d2dd 0 14.28%,var(--yellow) 0 28.57%,var(--cyan) 0 42.85%,var(--green) 0 57.14%,var(--magenta) 0 71.42%,var(--red) 0 85.71%,var(--blue) 0 100%);}
@@ -155,7 +155,7 @@
   .rowacts{display:flex;gap:5px;}
   .modal{display:none;position:fixed;inset:0;background:rgba(3,6,11,.72);backdrop-filter:blur(5px);z-index:100;justify-content:center;align-items:center;padding:20px;}
   .modal.active{display:flex;}
-  .modal-content{background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:22px;max-width:640px;width:100%;max-height:84vh;overflow-y:auto;box-shadow:0 30px 90px rgba(0,0,0,.7);animation:rise .3s ease both;}
+  .modal-content{background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:22px;max-width:680px;width:100%;max-height:84vh;overflow-y:auto;box-shadow:0 30px 90px rgba(0,0,0,.7);animation:rise .3s ease both;}
   .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
   .modal-header h2{margin:0}
   .modal-close{all:unset;font-size:24px;cursor:pointer;color:var(--muted);padding:0 6px;}
@@ -164,6 +164,11 @@
   .alias-tag{padding:4px 10px;background:var(--surface2);border:1px solid var(--line2);border-radius:6px;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);}
   .ed-preview{display:flex;align-items:center;gap:12px;margin-top:8px;}
   .ed-preview .lthumb{width:72px;height:48px;font-size:20px;}
+  .src-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--bg1);}
+  .src-row .grow{flex:1;min-width:0;}
+  .src-row .lbl{font-weight:600;font-size:13px;}
+  .src-row .meta{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;}
+  .src-row input[type=checkbox]{width:auto;}
   #toasts{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:9px;max-width:min(420px,calc(100vw - 36px));}
   .toast{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:11px;padding:11px 14px;font-size:13px;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:toastIn .3s ease both;}
   .toast.out{opacity:0;transform:translateY(8px);transition:all .3s;}
@@ -176,7 +181,7 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="2.4" fill="#2dd4ee"/><path d="M12 10.5V21M8.5 21h7" stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 3.4a6.8 6.8 0 0 0 0 9.2M16.8 3.4a6.8 6.8 0 0 1 0 9.2" stroke="#2dd4ee" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.6a10 10 0 0 0 0 12.8M19.6 1.6a10 10 0 0 1 0 12.8" stroke="#ff5fa8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></svg>
-    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Variantes · vérification · logos · export channels.json</small></div>
+    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Variantes · vérification · logos multi-sources · channels.json</small></div>
   </div>
   <div class="bars"></div>
   <div class="hb-chips">
@@ -197,14 +202,15 @@
     <div class="row">
       <button class="btn alt small" id="recheck">🔄 Revérifier</button>
       <button class="btn alt small" id="logosAuto">🖼️ Logos auto</button>
+      <button class="btn alt small" id="openSources">🗂️ Sources</button>
+    </div>
+    <div class="row">
       <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 110px;min-width:110px;">
         <option value="france" selected>FR</option><option value="belgium">BE</option><option value="switzerland">CH</option><option value="canada">CA</option><option value="united-kingdom">UK</option><option value="united-states">US</option><option value="germany">DE</option><option value="spain">ES</option><option value="italy">IT</option><option value="international">INT</option>
       </select>
-    </div>
-    <div class="row">
       <button class="btn small" id="exportJson">💾 channels.json</button>
       <button class="btn alt small" id="exportM3u">💾 .m3u</button>
-      <button class="btn small danger" id="clearList">🗑️ Vider</button>
+      <button class="btn small danger" id="clearList">🗑️</button>
     </div>
 
     <h2>Lien de la chaîne</h2>
@@ -223,7 +229,7 @@
     <div class="chips" id="suggestions"></div>
     <input id="newSlug" placeholder="slug (optionnel)" autocomplete="off" style="margin-top:8px;">
     <div class="row"><button class="btn alt" id="test">⚡ Tester</button><button class="btn" id="add">➕ Ajouter</button></div>
-    <p class="hint">Test réel des variantes Redge + SFR ; seule une variante qui répond est ajoutée. Logo + catégorie remplis auto si l'index logos est chargé.</p>
+    <p class="hint">Test réel des variantes Redge + SFR ; seule une variante qui répond est ajoutée.</p>
     <div class="row"><button class="btn alt small" id="showAliases">📖 Alias</button></div>
   </section>
 
@@ -262,7 +268,7 @@
     </div>
     <div class="tabpane" id="tabFile" hidden>
       <div class="drop-zone" id="dropZone"><strong>📂 Dépose ou clique</strong>
-        <p>.json (format channels.json) · .m3u · .txt · .csv — URLs, logos, catégories conservés.</p>
+        <p>.json (channels.json) · .m3u · .txt · .csv — URLs, logos, catégories conservés.</p>
         <input type="file" id="fileInput" accept=".json,.m3u,.m3u8,.txt,.csv" style="display:none"></div>
     </div>
 
@@ -287,28 +293,41 @@
   </section>
 </main>
 
-<!-- Modal édition chaîne -->
-<div class="modal" id="editModal">
-  <div class="modal-content">
-    <div class="modal-header"><h2>✎ Éditer la chaîne</h2><button class="modal-close" id="edClose">×</button></div>
-    <label for="edName">Nom</label><input id="edName">
-    <label for="edCategory">Catégorie</label><input id="edCategory" list="catOptions" placeholder="Généraliste">
-    <datalist id="catOptions"></datalist>
-    <label for="edLogo">URL du logo</label><input id="edLogo" placeholder="https://… (Imgur, wikimedia, tv-logos…)">
-    <div class="ed-preview"><div class="lthumb" id="edPreviewBox"><img id="edPreview" alt="" style="display:none"><span id="edNoImg">📺</span></div>
-      <button class="btn alt small" id="edAuto">🔍 Logo auto</button></div>
-    <label>URL du flux</label><textarea id="edUrl" rows="2" readonly></textarea>
-    <p class="hint" id="edInfo"></p>
-    <div class="row"><button class="btn" id="edSave">💾 Enregistrer</button><button class="btn danger" id="edDelete">🗑️ Retirer</button></div>
-  </div>
-</div>
+<!-- Modal édition -->
+<div class="modal" id="editModal"><div class="modal-content">
+  <div class="modal-header"><h2>✎ Éditer la chaîne</h2><button class="modal-close" id="edClose">×</button></div>
+  <label for="edName">Nom</label><input id="edName">
+  <label for="edCategory">Catégorie</label><input id="edCategory" list="catOptions" placeholder="Généraliste">
+  <datalist id="catOptions"></datalist>
+  <label for="edLogo">URL du logo</label><input id="edLogo" placeholder="https://… (Imgur, wikimedia, tv-logos…)">
+  <div class="ed-preview"><div class="lthumb"><img id="edPreview" alt="" style="display:none"><span id="edNoImg">📺</span></div>
+    <button class="btn alt small" id="edAuto">🔍 Logo auto (toutes sources)</button></div>
+  <label>URL du flux</label><textarea id="edUrl" rows="2" readonly></textarea>
+  <p class="hint" id="edInfo"></p>
+  <div class="row"><button class="btn" id="edSave">💾 Enregistrer</button><button class="btn danger" id="edDelete">🗑️ Retirer</button></div>
+</div></div>
 
-<div class="modal" id="aliasModal">
-  <div class="modal-content">
-    <div class="modal-header"><h2>📖 Alias</h2><button class="modal-close" id="closeModal">×</button></div>
-    <div id="aliasModalBody"></div>
-  </div>
-</div>
+<!-- Modal sources logos -->
+<div class="modal" id="srcModal"><div class="modal-content">
+  <div class="modal-header"><h2>🗂️ Sources de logos (cascade)</h2><button class="modal-close" id="srcClose">×</button></div>
+  <p class="hint">Ordre = priorité. Si une source ne trouve pas, on passe à la suivante. « live » = interrogée par chaîne (Wikipedia, favicon, gabarit).</p>
+  <div id="srcList"></div>
+  <h2>Ajouter une source</h2>
+  <label for="srcLabel">Nom</label><input id="srcLabel" placeholder="Ma source logos">
+  <label for="srcType">Type</label>
+  <select id="srcType">
+    <option value="m3u">Playlist M3U (tvg-logo)</option>
+    <option value="jsonmap">Map JSON (nom → url/chemin)</option>
+    <option value="template">URL à gabarit {name}/{slug}/{norm}</option>
+  </select>
+  <label for="srcUrl">URL</label><input id="srcUrl" placeholder="https://…/liste.m3u  ou  https://…/logos.json  ou  https://…/{slug}.png">
+  <div class="row"><button class="btn" id="srcAdd">➕ Ajouter la source</button></div>
+</div></div>
+
+<div class="modal" id="aliasModal"><div class="modal-content">
+  <div class="modal-header"><h2>📖 Alias</h2><button class="modal-close" id="closeModal">×</button></div>
+  <div id="aliasModalBody"></div>
+</div></div>
 <div id="toasts"></div>
 
 <script>
@@ -324,11 +343,12 @@ const providerOf=ch=>PROVIDERS.find(p=>p.id===(ch.provider||"redge"))||PROVIDERS
 const CH_URL="https://iptv-org.github.io/api/channels.json";
 const LOGO_URL="https://iptv-org.github.io/api/logos.json";
 const FEED_URL="https://iptv-org.github.io/api/feeds.json";
-const STORE_KEY="regieHlsLogos_v1";
+const STORE_KEY="regieHlsLogos_v2";
+const SRC_KEY="regieLogoSources_v1";
 const CATEGORIES=["Généraliste","Information","Sport","Cinéma et Divertissement","Découverte et Documentaires","Jeunesse","Musique","Movies","Autre"];
 const IPTV_CAT={news:"Information",sports:"Sport",kids:"Jeunesse",movies:"Cinéma et Divertissement",series:"Cinéma et Divertissement",entertainment:"Cinéma et Divertissement",comedy:"Cinéma et Divertissement",documentary:"Découverte et Documentaires",science:"Découverte et Documentaires",nature:"Découverte et Documentaires",history:"Découverte et Documentaires",culture:"Découverte et Documentaires",travel:"Découverte et Documentaires",music:"Musique",general:"Généraliste",auto:"Sport",lifestyle:"Cinéma et Divertissement"};
 let channels=[],current=null,hls=null,importResults=[],working=false,cancelFlag=false,lastResolved=null,dragKey=null,editing=null;
-let logoIndex=[],logoExact=new Map(),logoCache={iptv:null,tv:{}};
+let iptvWebsiteMap={};
 const $=id=>document.getElementById(id);
 const video=$("video");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -436,7 +456,7 @@ const hostFromUrl=u=>{const d=detectFromUrl(u);return d?d.host:"";};
 const providerFromUrl=u=>{const d=detectFromUrl(u);return d?d.provider:"";};
 function nameFromUrl(u){const d=detectFromUrl(u);if(d)return d.slug.replace(/_/g," ");try{const p=new URL(u).pathname.split("/").filter(Boolean);return(p[p.length-1]||u).replace(/\.m3u8?$/i,"").replace(/[_-]/g," ");}catch{return u;}}
 function parseLine(l){l=l.trim();if(!l||l.startsWith("#"))return null;const i=l.search(/https?:\/\//i);if(i===0)return{name:nameFromUrl(l),url:l};if(i>0){const n=l.slice(0,i).replace(/[,;|\t\s]+$/,"").trim();return{name:n||nameFromUrl(l.slice(i)),url:l.slice(i).trim()};}const p=l.split(/[,;\t]/).map(s=>s.trim()).filter(Boolean);if(p.length>=2)return{name:p[0],url:"",slug:p[1]};return{name:l,url:""};}
-function parseM3U(t){const out=[];let pend=null;let logo=null;for(const raw of t.split(/\r?\n/)){const l=raw.trim();if(l.startsWith("#EXTINF")){pend=l.slice(l.lastIndexOf(",")+1).trim();const lm=l.match(/tvg-logo="([^"]*)"/);logo=lm?lm[1]:null;const gm=l.match(/group-title="([^"]*)"/);pend={name:pend,logo:logo,category:gm?gm[1]:""};continue;}if(!l||l.startsWith("#"))continue;if(/^https?:\/\//i.test(l)){out.push({name:(pend&&pend.name)||nameFromUrl(l),url:l,logo:pend&&pend.logo,category:pend&&pend.category});pend=null;}}return out;}
+function parseM3U(t){const out=[];let pend=null;for(const raw of t.split(/\r?\n/)){const l=raw.trim();if(l.startsWith("#EXTINF")){const nm=l.slice(l.lastIndexOf(",")+1).trim();const lm=l.match(/tvg-logo="([^"]*)"/);const gm=l.match(/group-title="([^"]*)"/);pend={name:nm,logo:lm?lm[1]:"",category:gm?gm[1]:""};continue;}if(!l||l.startsWith("#"))continue;if(/^https?:\/\//i.test(l)){out.push({name:(pend&&pend.name)||nameFromUrl(l),url:l,logo:pend&&pend.logo,category:pend&&pend.category});pend=null;}}return out;}
 function parseTXT(t){return t.split(/\r?\n/).map(parseLine).filter(Boolean);}
 function parseJSON(t){try{let d=JSON.parse(t);if(!Array.isArray(d))d=d.channels||d.items||[d];return d.map(i=>({name:i.name||i.displayName||i.title||"",url:i.url||"",slug:i.slug||"",host:i.host||"",provider:i.provider||"",logo:i.logo||"",category:i.category||"",id:i.id})).filter(i=>i.name||i.url);}catch{return[];}}
 function parseCSV(t){return t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[;,\t]/).map(c=>c.trim().replace(/^"|"$/g,""))).filter(c=>c[0]&&!/^(name|nom)$/i.test(c[0])).map(c=>({name:c[0],url:/^https?:/i.test(c[1]||"")?c[1]:"",slug:/^https?:/i.test(c[1]||"")?(c[2]||""):(c[1]||"")}));}
@@ -486,53 +506,126 @@ async function findWorkingStream(name,hintSlug,hintHost,onTry,hintProvider){
   return null;
 }
 
-/* ============ LOGOS INDEX ============ */
+/* ============ LOGOS : SOURCES MULTI-CASCADE ============ */
 async function fetchJSON(url,timeout=25000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json();}finally{clearTimeout(t);}}
+async function fetchText(url,timeout=20000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return await r.text();}finally{clearTimeout(t);}}
 function logoScore(l){return (l.in_use?2:0)+(l.feed?0:1)+(["PNG","SVG","WEBP","JPEG"].includes(l.format)?1:0)+Math.min((l.width||0)/1000,1);}
-function addLogoKey(key,label,url,source,cats){if(!key||!url)return;const e={key,label,url,source,cats:cats||[]};logoIndex.push(e);if(!logoExact.has(key))logoExact.set(key,e);}
-async function loadIptvLogos(){
-  if(logoCache.iptv)return;
+function newSource(id,label,type,extra){return Object.assign({id,label,type,on:true,loaded:false,status:"—",index:[],exact:new Map()},extra||{});}
+let logoSources=[];
+function buildSources(){
+  logoSources=[
+    newSource("iptv","iptv-org logos.json","iptv"),
+    newSource("tvlogos","tv-logos (pays)","tvlogos"),
+    newSource("iptvm3u","iptv-org playlists (tvg-logo)","m3u",{url:"https://iptv-org.github.io/iptv/countries/fr.m3u"}),
+    newSource("jaruba","jaruba/channel-logos","jsonmap",{url:"https://raw.githubusercontent.com/jaruba/channel-logos/main/logo_paths.json"}),
+    newSource("wiki","Wikipedia (pageimages)","wiki"),
+    newSource("favicon","Favicon / Clearbit (domaine)","favicon")
+  ];
+  let saved={};try{saved=JSON.parse(localStorage.getItem(SRC_KEY)||"{}");}catch{}
+  if(saved.on)logoSources.forEach(s=>{if(saved.on[s.id]===false)s.on=false;});
+  (saved.custom||[]).forEach(c=>{const s=newSource(c.id,c.label,c.type,{url:c.url});if(saved.on&&saved.on[s.id]===false)s.on=false;logoSources.push(s);});
+}
+function saveSources(){
+  const on={};logoSources.forEach(s=>on[s.id]=s.on);
+  const custom=logoSources.filter(s=>s.custom).map(s=>({id:s.id,label:s.label,type:s.type,url:s.url}));
+  try{localStorage.setItem(SRC_KEY,JSON.stringify({on,custom}));}catch{}
+}
+function addEntry(src,key,label,url,cats){if(!key||!url)return;const e={key,label,url,cats:cats||[]};src.index.push(e);if(!src.exact.has(key))src.exact.set(key,e);}
+async function loadIptvSrc(src){
   const [ch,lg,fd]=await Promise.all([fetchJSON(CH_URL),fetchJSON(LOGO_URL),fetchJSON(FEED_URL)]);
   const byCh={};for(const l of lg){if(!l.url)continue;(byCh[l.channel]||(byCh[l.channel]=[])).push(l);}
   const chLogo={};for(const k in byCh){byCh[k].sort((a,b)=>logoScore(b)-logoScore(a));chLogo[k]=byCh[k][0].url;}
   const feedLogo={};for(const l of lg)if(l.feed&&l.url)feedLogo[l.channel+"|"+l.feed]=l.url;
-  const byId={};for(const c of ch)byId[c.id]=c;
+  const byId={};for(const c of ch){byId[c.id]=c;if(c.website)iptvWebsiteMap[normalize(c.name)]=c.website;}
   for(const c of ch){const url=chLogo[c.id];if(!url)continue;
-    addLogoKey(normalize(c.name),c.name,url,"iptv-org",c.categories);
-    (c.alt_names||[]).forEach(a=>addLogoKey(normalize(a),c.name,url,"iptv-org",c.categories));
-    addLogoKey(normalize(c.id.split(".")[0]),c.name,url,"iptv-org",c.categories);}
+    addEntry(src,normalize(c.name),c.name,url,c.categories);
+    (c.alt_names||[]).forEach(a=>addEntry(src,normalize(a),c.name,url,c.categories));
+    addEntry(src,normalize(c.id.split(".")[0]),c.name,url,c.categories);}
   for(const f of fd){const url=feedLogo[f.channel+"|"+f.id]||chLogo[f.channel];if(!url)continue;const cn=(byId[f.channel]||{}).name||f.channel;const cats=(byId[f.channel]||{}).categories;
-    addLogoKey(normalize(f.name),cn+" "+f.name,url,"iptv-org feed",cats);
-    addLogoKey(normalize(cn+" "+f.name),cn+" "+f.name,url,"iptv-org feed",cats);
-    (f.alt_names||[]).forEach(a=>addLogoKey(normalize(a),cn+" "+f.name,url,"iptv-org feed",cats));}
-  logoCache.iptv=true;
+    addEntry(src,normalize(f.name),cn+" "+f.name,url,cats);
+    addEntry(src,normalize(cn+" "+f.name),cn+" "+f.name,url,cats);
+    (f.alt_names||[]).forEach(a=>addEntry(src,normalize(a),cn+" "+f.name,url,cats));}
 }
-async function loadTvLogos(country){
-  if(logoCache.tv[country])return;
+async function loadTvlogosSrc(src){
+  const country=$("logoCountry").value;
   const list=await fetchJSON(`https://api.github.com/repos/tv-logo/tv-logos/contents/countries/${country}`);
-  if(!Array.isArray(list))throw new Error("tv-logos introuvable");
+  if(!Array.isArray(list))throw new Error("répertoire introuvable");
   for(const f of list){if(!/\.(png|svg|webp|jpe?g)$/i.test(f.name))continue;
     const base=f.name.replace(/\.[a-z]+$/i,"");const slug=base.replace(/-[a-z]{2}$/i,"");
     const url=`https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/${country}/${f.name}`;
     const label=slug.replace(/[-_]+/g," ");
-    addLogoKey(normalize(slug),label,url,"tv-logos",[]);addLogoKey(normalize(base),label,url,"tv-logos",[]);}
-  logoCache.tv[country]=true;
+    addEntry(src,normalize(slug),label,url,[]);addEntry(src,normalize(base),label,url,[]);}
 }
-async function ensureLogoIndex(force){
-  if(force){logoCache={iptv:null,tv:{}};logoIndex=[];logoExact=new Map();}
-  if(logoIndex.length)return;
-  await loadIptvLogos();
-  await loadTvLogos($("logoCountry").value);
+async function loadM3uSrc(src){
+  const t=await fetchText(src.url);
+  let pend=null;
+  for(const raw of t.split(/\r?\n/)){const l=raw.trim();
+    if(l.startsWith("#EXTINF")){const nm=l.slice(l.lastIndexOf(",")+1).trim();const lm=l.match(/tvg-logo="([^"]*)"/);pend={name:nm,logo:lm?lm[1]:""};continue;}
+    if(!l||l.startsWith("#"))continue;
+    if(/^https?:\/\//i.test(l)&&pend){if(pend.logo)addEntry(src,normalize(pend.name),pend.name,pend.logo,[]);pend=null;}}
 }
-function matchLogo(nq){
-  if(logoExact.has(nq))return{...logoExact.get(nq),type:"exact"};
+async function loadJsonMapSrc(src){
+  const j=await fetchJSON(src.url);
+  const m=src.url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//);
+  const repoRaw=m?`https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/`:null;
+  const base=src.url.replace(/\/[^/]*$/,"/");
+  const add=(k,v)=>{if(!k||!v)return;let url=String(v);if(!/^https?:/i.test(url))url=(repoRaw||base)+url.replace(/^\.?\//,"");addEntry(src,normalize(k),k,url,[]);};
+  if(Array.isArray(j)){for(const it of j){if(typeof it==="string")add(it,it);else if(it&&typeof it==="object")add(it.name||it.channel||it.title,it.url||it.logo||it.path);}}
+  else if(j&&typeof j==="object"){for(const k in j){const v=j[k];if(typeof v==="string")add(k,v);else if(v&&typeof v==="object")add(k,v.url||v.logo||v.path);}}
+}
+async function ensureSourceLoaded(src){
+  if(src.loaded)return;
+  src.status="chargement…";
+  if(src.type==="iptv")await loadIptvSrc(src);
+  else if(src.type==="tvlogos")await loadTvlogosSrc(src);
+  else if(src.type==="m3u")await loadM3uSrc(src);
+  else if(src.type==="jsonmap")await loadJsonMapSrc(src);
+  src.loaded=true;src.status=src.index.length+" entrées";
+}
+function matchIn(src,nq){
+  if(src.exact.has(nq))return{...src.exact.get(nq),type:"exact"};
   let best=null,bs=999;const ft=nq.split(" ")[0];
-  for(const e of logoIndex){const k=e.key;
+  for(const e of src.index){const k=e.key;
     if(nq.length>=4&&(k.includes(nq)||nq.includes(k))){if(1<bs){bs=1;best={...e,type:"partiel"};}continue;}
     if(Math.abs(k.length-nq.length)>3)continue;
     if(k[0]!==nq[0]&&k.split(" ")[0]!==ft)continue;
     const d=levenshtein(k,nq);if(2+d<bs){bs=2+d;best={...e,type:"approx"};}}
   if(best&&bs<=2+maxDist(nq.length))return best;return null;
+}
+function matchLoadedSync(nq){
+  for(const src of logoSources){if(!src.on||!src.loaded||!src.index.length)continue;const m=matchIn(src,nq);if(m)return{...m,source:src.label};}
+  return null;
+}
+async function wikiLogo(name){
+  for(const lang of ["fr","en"]){
+    try{
+      const u=`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(name)}&gsrlimit=1&prop=pageimages&piprop=original|thumbnail&pithumbsize=400&format=json&origin=*`;
+      const j=await fetchJSON(u,8000);const pages=j&&j.query&&j.query.pages;if(!pages)continue;
+      const p=Object.values(pages)[0];const url=(p.original&&p.original.source)||(p.thumbnail&&p.thumbnail.source);
+      if(url)return url;
+    }catch{}
+  }
+  return null;
+}
+function faviconLogo(name){
+  const w=iptvWebsiteMap[normalize(name)];if(!w)return null;
+  try{const d=new URL(w).hostname.replace(/^www\./,"");return `https://logo.clearbit.com/${d}`;}catch{return null;}
+}
+function templateUrl(src,name){
+  const slug=generateSlugVariants(name)[0]||normalize(name).replace(/ /g,"_");
+  return src.url.replace(/\{name\}/g,encodeURIComponent(name)).replace(/\{slug\}/g,slug).replace(/\{norm\}/g,normalize(name).replace(/ /g,"_"));
+}
+async function resolveLogo(name){
+  const nq=normalize(name);
+  for(const src of logoSources){
+    if(!src.on)continue;
+    if(src.type==="wiki"){const u=await wikiLogo(name);if(u)return{url:u,label:name,source:src.label,cats:[]};continue;}
+    if(src.type==="favicon"){const u=faviconLogo(name);if(u)return{url:u,label:name,source:src.label,cats:[]};continue;}
+    if(src.type==="template"){const u=templateUrl(src,name);if(u)return{url:u,label:name,source:src.label,cats:[]};continue;}
+    try{await ensureSourceLoaded(src);}catch(e){src.status="erreur";continue;}
+    const m=matchIn(src,nq);if(m)return{...m,source:src.label};
+  }
+  return null;
 }
 function mapCats(cats){for(const c of cats||[])if(IPTV_CAT[c])return IPTV_CAT[c];return null;}
 function guessCategory(name){
@@ -545,6 +638,32 @@ function guessCategory(name){
   if(/cine|cinema|film|action|ocs|serie|tfx|tmc|comedy|sci fi|scifi|allo cine|allocine|rakuten|gong/.test(s))return "Cinéma et Divertissement";
   return "Généraliste";
 }
+function renderSources(){
+  const box=$("srcList");box.innerHTML="";
+  logoSources.forEach(src=>{
+    const row=document.createElement("div");row.className="src-row";
+    const live=["wiki","favicon","template"].includes(src.type);
+    row.innerHTML=`<input type="checkbox" ${src.on?"checked":""} data-id="${src.id}">
+      <div class="grow"><div class="lbl">${esc(src.label)}</div><div class="meta">${esc(src.type)}${live?" · live":""} · ${esc(src.status)}${src.url?" · "+esc(src.url.slice(0,48))+"…":""}</div></div>
+      ${src.custom?`<button class="btn small danger" data-del="${src.id}">✕</button>`:""}`;
+    row.querySelector("input").onchange=e=>{src.on=e.target.checked;saveSources();};
+    const del=row.querySelector("[data-del]");if(del)del.onclick=()=>{logoSources=logoSources.filter(s=>s.id!==src.id);saveSources();renderSources();};
+    box.appendChild(row);
+  });
+}
+$("srcAdd").onclick=()=>{
+  const label=$("srcLabel").value.trim()||"Source perso";
+  const type=$("srcType").value;const url=$("srcUrl").value.trim();
+  if(!url){toast("URL requise.");return;}
+  const s=newSource("custom_"+Date.now(),label,type,{url,custom:true});
+  logoSources.push(s);saveSources();renderSources();
+  $("srcLabel").value="";$("srcUrl").value="";
+  toast("Source ajoutée : "+label);
+};
+$("openSources").onclick=()=>{renderSources();$("srcModal").classList.add("active");};
+$("srcClose").onclick=()=>$("srcModal").classList.remove("active");
+$("srcModal").onclick=e=>{if(e.target===$("srcModal"))$("srcModal").classList.remove("active");};
+$("logoCountry").onchange=()=>{const s=logoSources.find(x=>x.id==="tvlogos");if(s){s.loaded=false;s.index=[];s.exact=new Map();s.status="—";}};
 
 /* ============ LISTE / PERSISTANCE ============ */
 function nextId(){return channels.reduce((m,c)=>Math.max(m,c.id||0),0)+1;}
@@ -565,7 +684,7 @@ function addChannel({name,slug,host,url,provider,logo,category,id}){
   if(!det&&url)entry.url=url;
   entry.id=(Number.isFinite(+id)&&+id>0)?+id:nextId();
   entry.logo=logo||"";entry.category=category||guessCategory(name);entry.verifiedAt=Date.now();
-  if(logoIndex.length&&!entry.logo){const m=matchLogo(normalize(name));if(m){entry.logo=m.url;const c=mapCats(m.cats);if(c&&entry.category==="Généraliste")entry.category=c;}}
+  if(!entry.logo){const m=matchLoadedSync(normalize(name));if(m){entry.logo=m.url;const c=mapCats(m.cats);if(c&&entry.category==="Généraliste")entry.category=c;}}
   const ex=channels.find(c=>keyOf(c)===keyOf(entry));
   if(ex){let chg=false;if(!ex.logo&&entry.logo){ex.logo=entry.logo;chg=true;}if(entry.category&&entry.category!=="Généraliste"&&(!ex.category||ex.category==="Généraliste")){ex.category=entry.category;chg=true;}if(chg)save();return false;}
   entry.aliases=generateAliases(name,entry.slug||"");
@@ -618,13 +737,14 @@ async function recheckList(){
   else setStatus("✅ Toutes fonctionnent.","ok");
 }
 async function autoLogos(){
-  if(!channels.length||working)return;setWorking(true);cancelFlag=false;showProgress("Chargement index logos…");
-  try{await ensureLogoIndex(false);}catch(e){setStatus("❌ Index logos : "+e.message,"err");setWorking(false);return;}
+  if(!channels.length||working)return;setWorking(true);cancelFlag=false;showProgress("Logos multi-sources…");
   let n=0;
-  for(let i=0;i<channels.length;i++){const ch=channels[i];setProgress(i,channels.length,`🖼️ ${ch.name}`);
-    if(!ch.logo){const m=matchLogo(normalize(ch.name));if(m){ch.logo=m.url;const c=mapCats(m.cats);if(c&&(!ch.category||ch.category==="Généraliste"))ch.category=c;n++;}}}
+  for(let i=0;i<channels.length;i++){
+    if(cancelFlag)break;const ch=channels[i];setProgress(i,channels.length,`🖼️ ${ch.name}`);
+    if(!ch.logo){const r=await resolveLogo(ch.name);if(r){ch.logo=r.url;ch.logoSource=r.source;const c=mapCats(r.cats);if(c&&(!ch.category||ch.category==="Généraliste"))ch.category=c;n++;setProgress(i,channels.length,`🖼️ ${ch.name} ← ${r.source}`);}}
+  }
   save();renderList();setProgress(channels.length,channels.length,"✓ Terminé");setWorking(false);
-  setStatus(`🖼️ ${n} logo(s) ajouté(s). Édite une chaîne (✎) pour forcer un logo Imgur.`,n?"ok":"err");
+  setStatus(`🖼️ ${n} logo(s) ajouté(s) via la cascade de sources.`,n?"ok":"err");
   if(n)toast(`${n} logo(s) résolu(s).`);
 }
 
@@ -723,11 +843,9 @@ function download(name,content,type){const b=new Blob([content],{type});const a=
 function exportChannelsJson(){
   if(!channels.length){setStatus("Liste vide.","err");return;}
   const arr=channels.map(ch=>({id:ch.id,name:ch.name,url:channelUrl(ch),logo:ch.logo||"",category:ch.category||"Généraliste"}));
-  download("channels.json",JSON.stringify(arr,null,2),"application/json");
-  toast("channels.json exporté.");
+  download("channels.json",JSON.stringify(arr,null,2),"application/json");toast("channels.json exporté.");
 }
-function m3uLines(list){const lines=["#EXTM3U"];list.forEach(c=>{lines.push(`#EXTINF:-1 tvg-logo="${(c.logo||"").replace(/"/g,"'")}" group-title="${(c.category||"Généraliste").replace(/"/g,"'")}",${c.name}`);lines.push(c.url||channelUrl(c));});return lines;}
-function exportMyM3u(){if(!channels.length){setStatus("Liste vide.","err");return;}download("ma_liste.m3u",m3uLines(channels).join("\n"),"audio/x-mpegurl");toast(".m3u exporté.");}
+function exportMyM3u(){if(!channels.length){setStatus("Liste vide.","err");return;}const lines=["#EXTM3U"];channels.forEach(c=>{lines.push(`#EXTINF:-1 tvg-logo="${(c.logo||"").replace(/"/g,"'")}" group-title="${(c.category||"Généraliste").replace(/"/g,"'")}",${c.name}`);lines.push(channelUrl(c));});download("ma_liste.m3u",lines.join("\n"),"audio/x-mpegurl");toast(".m3u exporté.");}
 function exportResultsM3U(filter){
   const list=filter==="valid"?importResults.filter(r=>r.verified):importResults;
   if(!list.length){setStatus("Rien à exporter.","err");return;}
@@ -739,13 +857,10 @@ function mergeResults(){let added=0;importResults.forEach((r,idx)=>{if(r.verifie
 /* ============ EDIT MODAL ============ */
 function openEdit(ch){
   editing=ch;
-  $("edName").value=ch.name;
-  $("edCategory").value=ch.category||"Généraliste";
-  $("edLogo").value=ch.logo||"";
+  $("edName").value=ch.name;$("edCategory").value=ch.category||"Généraliste";$("edLogo").value=ch.logo||"";
   $("edUrl").value=channelUrl(ch);
-  $("edInfo").textContent=`id ${ch.id} · ${ch.provider==="sfr"?"SFR":(ch.host||"Redge")} · slug ${ch.slug||"—"}`;
-  updateEdPreview();
-  $("editModal").classList.add("active");
+  $("edInfo").textContent=`id ${ch.id} · ${ch.provider==="sfr"?"SFR":(ch.host||"Redge")} · slug ${ch.slug||"—"}${ch.logoSource?" · logo: "+ch.logoSource:""}`;
+  updateEdPreview();$("editModal").classList.add("active");
 }
 function updateEdPreview(){
   const u=$("edLogo").value.trim();const img=$("edPreview");const no=$("edNoImg");
@@ -755,10 +870,9 @@ function updateEdPreview(){
 $("edLogo").oninput=updateEdPreview;
 $("edAuto").onclick=async()=>{
   if(!editing)return;
-  try{await ensureLogoIndex(false);}catch(e){toast("Index logos indisponible.");return;}
-  const m=matchLogo(normalize($("edName").value.trim()||editing.name));
-  if(m){$("edLogo").value=m.url;updateEdPreview();const c=mapCats(m.cats);if(c)$("edCategory").value=c;toast("Logo trouvé : "+m.source);}
-  else toast("Aucun logo auto pour ce nom.");
+  const r=await resolveLogo($("edName").value.trim()||editing.name);
+  if(r){$("edLogo").value=r.url;updateEdPreview();const c=mapCats(r.cats);if(c)$("edCategory").value=c;toast("Logo trouvé : "+r.source);}
+  else toast("Aucun logo sur toutes les sources.");
 };
 $("edSave").onclick=()=>{
   if(!editing)return;
@@ -779,7 +893,7 @@ $("edDelete").onclick=()=>{
 $("edClose").onclick=()=>$("editModal").classList.remove("active");
 $("editModal").onclick=e=>{if(e.target===$("editModal"))$("editModal").classList.remove("active");};
 
-/* ============ ALIAS MODAL & TOASTS ============ */
+/* ============ ALIAS & TOASTS ============ */
 function showAllAliases(){
   const body=$("aliasModalBody");body.innerHTML="";
   if(!channels.length)body.innerHTML=`<p style="color:var(--muted)">Ajoute des chaînes d'abord.</p>`;
@@ -835,10 +949,11 @@ async function importFile(file){if(working)return;const text=await file.text();c
 $("exportValid").onclick=()=>exportResultsM3U("valid");
 $("exportAll").onclick=()=>exportResultsM3U("all");
 $("mergeList").onclick=mergeResults;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("aliasModal").classList.remove("active");$("editModal").classList.remove("active");}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("aliasModal").classList.remove("active");$("editModal").classList.remove("active");$("srcModal").classList.remove("active");}});
 
 /* init */
 $("catOptions").innerHTML=CATEGORIES.map(c=>`<option value="${esc(c)}">`).join("");
+buildSources();
 load();renderList();updatePastePreview();
 if(channels.length)select(channels[0]);else stopPlayback();
 </script>
