@@ -259,14 +259,19 @@
     </div>
 
     <h2>Lien de la chaîne</h2>
-    <label for="host">Hôte CDN (Redge uniquement)</label>
+    <label for="host">Hôte / fournisseur (force la source, lecture &amp; recherche)</label>
     <select id="host">
       <option value="auto">Auto (hôte d'origine)</option>
-      <option value="r">r (round-robin)</option>
-      <option value="n-2-1">n-2-1</option>
-      <option value="n-2-2">n-2-2</option>
-      <option value="n-5-1">n-5-1</option>
-      <option value="n-5-2">n-5-2 (Groupe M6)</option>
+      <optgroup label="Redge">
+        <option value="redge:r">r (round-robin)</option>
+        <option value="redge:n-2-1">n-2-1</option>
+        <option value="redge:n-2-2">n-2-2</option>
+        <option value="redge:n-5-1">n-5-1</option>
+        <option value="redge:n-5-2">n-5-2 (Groupe M6)</option>
+      </optgroup>
+      <optgroup label="SFR">
+        <option value="sfr:ncdn-live-bfm.pfd.sfr.net">ncdn-live-bfm (BFM / DICI)</option>
+      </optgroup>
     </select>
     <label for="url">URL .m3u8</label>
     <textarea id="url" rows="2" readonly></textarea>
@@ -276,14 +281,14 @@
     </div>
 
     <h2>Recherche unitaire</h2>
-    <input id="newName" placeholder="Ex : tf1 hd, bfm alsace, ab un, chase peche…" autocomplete="off">
+    <input id="newName" placeholder="Ex : bfm dici alpes du sud, bfm nice cote d'azur, tf1 hd…" autocomplete="off">
     <div class="chips" id="suggestions"></div>
     <input id="newSlug" placeholder="slug (optionnel, sinon deviné)" autocomplete="off" style="margin-top:8px;">
     <div class="row">
       <button class="btn alt" id="test">⚡ Tester</button>
       <button class="btn" id="add">➕ Ajouter</button>
     </div>
-    <p class="hint">Le test essaie réellement des dizaines de variantes sur <code>Redge</code> (r, n-2-x, n-5-x) et <code>SFR</code> (LIVE$BFM_…). Seule une variante qui répond est ajoutée.</p>
+    <p class="hint">Le test essaie réellement des dizaines de variantes sur <code>Redge</code> et <code>SFR</code> (LIVE$BFM_…, compactions ALPESDUSUD / NICECOTEDAZUR / MARSEILLEPROV…). Seule une variante qui répond est ajoutée.</p>
     <div class="row">
       <button class="btn alt small" id="showAliases">📖 Alias de ma liste</button>
     </div>
@@ -319,7 +324,7 @@
 
     <div class="tabpane" id="tabPaste" role="tabpanel">
       <label for="pasteArea">Ta liste de recherche — numérotée, à puces, ou noms seuls</label>
-      <textarea id="pasteArea" rows="7" spellcheck="false">1 : TF1
+      <textarea id="pasteArea" rows="8" spellcheck="false">1 : TF1
 2 : France 2
 3 : France 3
 4 : France 4
@@ -327,7 +332,9 @@
 6 : M6
 7 : Arte
 8 : BFM TV
-9 : BFM Alsace</textarea>
+9 : BFM Alsace
+10 : BFM DICI Alpes du Sud
+11 : BFM Nice Côte d'Azur</textarea>
       <div class="parse-preview">
         <span class="parse-count" id="parseCount">0 détectée</span>
         <div id="parseChips"></div>
@@ -338,7 +345,7 @@
       <div class="row">
         <button class="btn" id="runPaste">⚡ Analyser &amp; vérifier</button>
       </div>
-      <p class="hint">Formats acceptés : <code>1 : TF1</code>, <code>• 2 : France 2</code>, <code>3. M6</code>, <code>4) Arte</code>, noms seuls, ou <code>nom, URL</code>. Les numéros et puces sont ignorés. Les BFM sont aussi cherchées chez SFR.</p>
+      <p class="hint">Formats acceptés : <code>1 : TF1</code>, <code>• 2 : France 2</code>, <code>3. M6</code>, <code>4) Arte</code>, noms seuls, ou <code>nom, URL</code>. Les numéros et puces sont ignorés. Les BFM/DICI sont cherchées chez SFR avec toutes les variantes.</p>
     </div>
 
     <div class="tabpane" id="tabFile" role="tabpanel" hidden>
@@ -395,17 +402,18 @@
 "use strict";
 /* ================= 1. CONFIG & ÉTAT ================= */
 const REDGE_HOSTS = ["r","n-2-1","n-2-2","n-5-1","n-5-2"];
+const SFR_HOSTS = ["ncdn-live-bfm.pfd.sfr.net"];
 const PROVIDERS = [
   { id:"redge", label:"Redge", hosts:REDGE_HOSTS,
-    build:(h,s)=>`https://${h}.eu.cdn-redge.media/livehls/oeu/mt/live/${s}/live.livx/playlist.m3u8`,
+    build:(h,s)=>`https://${h}.eu.cdn-redge.media/livehls/oeu/mt/live/${String(s).toLowerCase()}/live.livx/playlist.m3u8`,
     slugs:(n,hint)=>generateSlugVariants(n,hint) },
-  { id:"sfr", label:"SFR", hosts:["ncdn-live-bfm.pfd.sfr.net"],
-    build:(h,s)=>`https://${h}/shls/LIVE$${s}/index.m3u8?end=END&start=LIVE`,
+  { id:"sfr", label:"SFR", hosts:SFR_HOSTS,
+    build:(h,s)=>`https://${h}/shls/LIVE$${String(s).toUpperCase()}/index.m3u8?end=END&start=LIVE`,
     slugs:(n,hint)=>generateSfrVariants(n,hint) }
 ];
 const providerOf = ch => PROVIDERS.find(p=>p.id===(ch.provider||"redge")) || PROVIDERS[0];
 const cdnUrl = (h,s)=>PROVIDERS[0].build(h,s);
-const STORE_KEY = "regieHls_v4";
+const STORE_KEY = "regieHls_v5";
 let channels = [], current = null, hls = null, importResults = [];
 let working = false, cancelFlag = false, lastResolved = null, dragKey = null;
 const $ = id => document.getElementById(id);
@@ -480,32 +488,54 @@ function generateSlugVariants(name,hint){
   ["_hd","hd","_fhd","_fr","fr","_sd","_uhd","_4k"].forEach(suf=>uniq.slice(0,6).forEach(c=>push(c+suf)));
   return out.slice(0,48);
 }
-/* --- NOUVEAU : variantes SFR (LIVE$BFM_… en majuscules) --- */
+/* --- SFR : toutes les variantes (compactions réelles, particules, collé/séparé) --- */
 const SFR_COMPACT={
+  "alpes du sud":"alpesdusud","alpes sud":"alpesdusud",
+  "haute provence":"hauteprovence",
+  "cote d azur":"cotedazur","cote dazur":"cotedazur","cote azur":"cotedazur",
+  "nice cote d azur":"nicecotedazur","nice cote dazur":"nicecotedazur",
   "marseille provence":"marseilleprov","marseille":"marseilleprov",
   "dici alpes du sud":"dici_alpesdusud","dici alpes":"dici_alpesdusud",
-  "dici haute provence":"dici_hauteprovence","haute provence":"dici_hauteprovence",
-  "cote d azur":"cotedazur","nice cote d azur":"nice_cotedazur",
-  "ile de france":"paris","paris ile de france":"paris",
-  "grand littoral":"grandlittoral","grand est":"grandest"
+  "dici haute provence":"dici_hauteprovence",
+  "grand littoral":"grandlittoral","grand est":"grandest",
+  "ile de france":"paris","paris ile de france":"paris"
 };
 function generateSfrVariants(name,hint){
   const out=[];const push=s=>{s=String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
   if(hint)push(hint);
-  let words=deaccent(name).replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+  const spaced=deaccent(name).replace(/['’`]/g," ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+  const glued=deaccent(name).replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+  let words=spaced.length?spaced:glued;
   if(!words.length)return out;
   if(/^bfm[a-z0-9]/.test(words[0]))words=["bfm",words[0].slice(3),...words.slice(1)];
   const hasBfm=words[0]==="bfm";
   const rest=hasBfm?words.slice(1):words;
-  if(!rest.length){push("BFM_TV");push("BFM2");return out;}
-  const restJoined=rest.join(" ");
-  const mapped=SFR_COMPACT[restJoined];
-  push("bfm_"+(mapped||rest.join("_")));
-  push("bfm_"+rest.join(""));
-  if(mapped)push("bfm_"+rest.join("_"));
-  if(hasBfm)push(rest.join("_"));
-  if(rest[rest.length-1]==="tv")push("bfm_"+rest.slice(0,-1).join("_"));
-  return out.slice(0,12);
+  if(!rest.length){push("BFM_TV");push("BFM2");push("BFM");return out;}
+  const PART=new Set(["du","de","des","d","le","la","les","l","et","a","au","aux"]);
+  const stripped=rest.filter(w=>!PART.has(w));
+  const gluedRest=glued.filter(w=>w!=="bfm");
+  const forms=new Set();
+  // 1) compactions connues (prioritaires)
+  [rest.join(" "),stripped.join(" "),gluedRest.join(" ")].forEach(k=>{const m=SFR_COMPACT[k];if(m)forms.add(m);});
+  for(let i=0;i<rest.length;i++){
+    const m=SFR_COMPACT[rest.slice(i).join(" ")];
+    if(m)forms.add((i?rest.slice(0,i).join("_")+"_":"")+m);
+  }
+  // 2) formes séparées / collées / partiellement collées
+  const addRest=r=>{
+    if(!r.length)return;
+    forms.add(r.join("_"));forms.add(r.join(""));
+    if(r.length>=2){
+      forms.add([...r.slice(0,-2),r.slice(-2).join("")].join("_"));
+      forms.add([r.slice(0,2).join(""),...r.slice(2)].join("_"));
+    }
+  };
+  addRest(rest);addRest(stripped);addRest(gluedRest);
+  forms.forEach(f=>{push("bfm_"+f);push(f);});
+  if(rest[rest.length-1]==="tv"){push("bfm_"+rest.slice(0,-1).join("_"));push("bfm_"+rest.slice(0,-1).join(""));}
+  const w2d={un:"1",une:"1",deux:"2"};
+  push("bfm_"+rest.map(w=>w2d[w]||w).join("_"));
+  return out.slice(0,60);
 }
 
 /* ================= 4. MATCHING ================= */
@@ -644,15 +674,28 @@ async function testUrl(url,timeout=5000){
   }catch(e){return{ok:false,reason:e.name==="AbortError"?"timeout":"réseau/CORS"};}
   finally{clearTimeout(t);}
 }
+function hostOverride(){
+  const v=$("host").value;
+  if(v==="auto")return null;
+  const i=v.indexOf(":");
+  const pid=v.slice(0,i),host=v.slice(i+1);
+  const p=PROVIDERS.find(x=>x.id===pid);
+  return p?{p,host}:null;
+}
 async function findWorkingStream(name,hintSlug,hintHost,onTry,hintProvider){
   const n=normalize(name);
+  const ov=hostOverride();
   let order=[PROVIDERS[0],PROVIDERS[1]];
-  if(hintProvider==="sfr"||(!hintProvider&&/\b(bfm|dici|business)\b/.test(n)))order=[PROVIDERS[1],PROVIDERS[0]];
+  const prio=hintProvider||(ov?ov.p.id:null)||(/\b(bfm|dici|business)\b/.test(n)?"sfr":null);
+  if(prio==="sfr")order=[PROVIDERS[1],PROVIDERS[0]];
+  else if(prio==="redge")order=[PROVIDERS[0],PROVIDERS[1]];
   const plans=order.map(p=>({p,slugs:p.slugs(name,hintSlug)})).filter(x=>x.slugs.length);
   const total=plans.reduce((s,x)=>s+x.slugs.length,0);
   let tried=0;
   for(const{p,slugs}of plans){
-    const hosts=(hintHost&&p.hosts.includes(hintHost))?[hintHost,...p.hosts.filter(h=>h!==hintHost)]:p.hosts;
+    let hosts=p.hosts;
+    if(ov&&ov.p.id===p.id)hosts=[ov.host,...p.hosts.filter(h=>h!==ov.host)];
+    else if(hintHost&&p.hosts.includes(hintHost))hosts=[hintHost,...p.hosts.filter(h=>h!==hintHost)];
     for(let i=0;i<slugs.length;i++){
       if(cancelFlag)return null;
       const slug=slugs[i];tried++;
@@ -675,12 +718,12 @@ function load(){
   }catch{channels=[];}
 }
 const channelUrl=ch=>ch.url||providerOf(ch).build(ch.host||providerOf(ch).hosts[0],ch.slug);
-const hostOf=ch=>$("host").value==="auto"?(ch.host||"r"):$("host").value;
 function urlOf(ch){
   if(ch.url)return ch.url;
+  const ov=hostOverride();
+  if(ov)return ov.p.build(ov.host,ch.slug);
   const p=providerOf(ch);
-  const h=p.id==="redge"?hostOf(ch):(ch.host||p.hosts[0]);
-  return p.build(h,ch.slug);
+  return p.build(ch.host||p.hosts[0],ch.slug);
 }
 const keyOf=ch=>ch.url?ch.url:(ch.provider||"redge")+":"+(ch.slug||"")+"@"+(ch.host||"");
 function addChannel({name,slug,host,url,provider}){
@@ -803,7 +846,8 @@ function play(){
   if(hls){hls.destroy();hls=null;}
   if(!current)return;
   const src=urlOf(current);
-  const pl=current.url?"URL directe":providerOf(current).label;
+  const ov=hostOverride();
+  const pl=current.url?"URL directe":(ov?ov.p.label:providerOf(current).label);
   $("url").value=src;$("open").href=src;
   $("title").textContent=current.name;
   showMire("ACQUISITION DU SIGNAL…",current.name+" · "+pl);
