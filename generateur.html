@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie HLS + Logos — Export & Copie</title>
+<title>Régie HLS + Logos — Édition complète</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
   :root{--bg0:#06090f;--bg1:#0a101b;--surface:#0f1725;--surface2:#141e30;--line:#1f2c44;--line2:#2a3b58;--ink:#e9eef6;--muted:#8b9bb2;--cyan:#2dd4ee;--blue:#4f8dff;--magenta:#ff5fa8;--green:#3ddc84;--amber:#ffb224;--red:#ff5c5c;--yellow:#ffd84d;--primary-ink:#03121c;--grad:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--magenta));--bars:linear-gradient(90deg,#c9d2dd 0 14.28%,var(--yellow) 0 28.57%,var(--cyan) 0 42.85%,var(--green) 0 57.14%,var(--magenta) 0 71.42%,var(--red) 0 85.71%,var(--blue) 0 100%);}
@@ -86,6 +86,7 @@
   .score.alias{background:rgba(79,141,255,.18);color:var(--blue);}
   .hint{font-size:12px;color:var(--muted);margin-top:8px;}
   .hint code{color:var(--cyan);font-family:ui-monospace,monospace;}
+  .hint.ok{color:var(--green);} .hint.err{color:var(--red);}
   .player-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
   .player-head strong{font-size:19px;}
   .onair{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted);}
@@ -165,6 +166,8 @@
   .alias-tag{padding:4px 10px;background:var(--surface2);border:1px solid var(--line2);border-radius:6px;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);}
   .ed-preview{display:flex;align-items:center;gap:12px;margin-top:8px;}
   .ed-preview .lthumb{width:72px;height:48px;font-size:20px;}
+  .ed-urlbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg1);}
+  .ed-urlbox label{margin-top:0;}
   .src-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--bg1);}
   .src-row .grow{flex:1;min-width:0;}
   .src-row .lbl{font-weight:600;font-size:13px;}
@@ -173,7 +176,6 @@
   .exp-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px;}
   .exp-controls select{flex:0 0 220px;}
   .exp-tabs{display:flex;gap:5px;background:var(--bg1);padding:5px;border-radius:11px;border:1px solid var(--line);flex:1;min-width:200px;}
-  .exp-tabs .tab{margin:0;}
   .exp-meta{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;}
   .exp-meta strong{color:var(--cyan);}
   .code-wrap{margin-top:10px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;max-height:46vh;overflow:auto;position:relative;}
@@ -191,7 +193,7 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="2.4" fill="#2dd4ee"/><path d="M12 10.5V21M8.5 21h7" stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 3.4a6.8 6.8 0 0 0 0 9.2M16.8 3.4a6.8 6.8 0 0 1 0 9.2" stroke="#2dd4ee" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.6a10 10 0 0 0 0 12.8M19.6 1.6a10 10 0 0 1 0 12.8" stroke="#ff5fa8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></svg>
-    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Variantes · vérification · logos multi-sources · export copiable</small></div>
+    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Variantes · vérification · logos multi-sources · édition complète</small></div>
   </div>
   <div class="bars"></div>
   <div class="hb-chips">
@@ -208,7 +210,7 @@
       <select id="sort"><option value="ajout">Ordre / id</option><option value="nom">Nom A→Z</option><option value="cat">Catégorie</option></select>
     </div>
     <ul id="list"></ul>
-    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite logo / catégorie · ✕ retire.</p>
+    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite nom / logo / catégorie / URL · ✕ retire.</p>
     <div class="row">
       <button class="btn alt small" id="recheck">🔄 Revérifier</button>
       <button class="btn alt small" id="logosAuto">🖼️ Logos auto</button>
@@ -302,7 +304,7 @@
   </section>
 </main>
 
-<!-- Modal édition -->
+<!-- Modal édition : nom, catégorie, logo ET URL du flux éditables -->
 <div class="modal" id="editModal"><div class="modal-content">
   <div class="modal-header"><h2>✎ Éditer la chaîne</h2><button class="modal-close" id="edClose">×</button></div>
   <label for="edName">Nom</label><input id="edName">
@@ -311,7 +313,18 @@
   <label for="edLogo">URL du logo</label><input id="edLogo" placeholder="https://… (Imgur, wikimedia, tv-logos…)">
   <div class="ed-preview"><div class="lthumb"><img id="edPreview" alt="" style="display:none"><span id="edNoImg">📺</span></div>
     <button class="btn alt small" id="edAuto">🔍 Logo auto (toutes sources)</button></div>
-  <label>URL du flux</label><textarea id="edUrl" rows="2" readonly></textarea>
+
+  <div class="ed-urlbox">
+    <label for="edUrl">URL du flux (modifiable)</label>
+    <textarea id="edUrl" rows="3" spellcheck="false" placeholder="https://…/playlist.m3u8"></textarea>
+    <div class="row">
+      <button class="btn alt small" id="edTestUrl">⚡ Tester l'URL</button>
+      <button class="btn alt small" id="edUrlAuto">↺ Auto (slug / hôte)</button>
+      <button class="btn alt small" id="edUrlCopy">📋 Copier</button>
+    </div>
+    <p class="hint" id="edUrlInfo"></p>
+  </div>
+
   <p class="hint" id="edInfo"></p>
   <div class="row"><button class="btn" id="edSave">💾 Enregistrer</button><button class="btn danger" id="edDelete">🗑️ Retirer</button></div>
 </div></div>
@@ -333,7 +346,7 @@
   <div class="row"><button class="btn" id="srcAdd">➕ Ajouter la source</button></div>
 </div></div>
 
-<!-- Modal EXPORT / COPIE -->
+<!-- Modal export / copie -->
 <div class="modal" id="expModal"><div class="modal-content wide">
   <div class="modal-header"><h2>📤 Exporter / Copier le code</h2><button class="modal-close" id="expClose">×</button></div>
   <div class="exp-controls">
@@ -354,7 +367,7 @@
     <button class="btn alt" id="expSelect">🔍 Tout sélectionner</button>
     <button class="btn alt" id="expDownload">💾 Télécharger</button>
   </div>
-  <p class="hint">Le code est généré en direct depuis ta liste (ou les résultats). « Copier » place tout le fichier dans le presse-papiers, prêt à coller dans GitHub / ton lecteur.</p>
+  <p class="hint">Code généré en direct depuis ta liste (ou les résultats). « Copier » place tout le fichier dans le presse-papiers.</p>
 </div></div>
 
 <div class="modal" id="aliasModal"><div class="modal-content">
@@ -376,8 +389,8 @@ const providerOf=ch=>PROVIDERS.find(p=>p.id===(ch.provider||"redge"))||PROVIDERS
 const CH_URL="https://iptv-org.github.io/api/channels.json";
 const LOGO_URL="https://iptv-org.github.io/api/logos.json";
 const FEED_URL="https://iptv-org.github.io/api/feeds.json";
-const STORE_KEY="regieHlsLogos_v3";
-const SRC_KEY="regieLogoSources_v2";
+const STORE_KEY="regieHlsLogos_v4";
+const SRC_KEY="regieLogoSources_v3";
 const CATEGORIES=["Généraliste","Information","Sport","Cinéma et Divertissement","Découverte et Documentaires","Jeunesse","Musique","Movies","Autre"];
 const IPTV_CAT={news:"Information",sports:"Sport",kids:"Jeunesse",movies:"Cinéma et Divertissement",series:"Cinéma et Divertissement",entertainment:"Cinéma et Divertissement",comedy:"Cinéma et Divertissement",documentary:"Découverte et Documentaires",science:"Découverte et Documentaires",nature:"Découverte et Documentaires",history:"Découverte et Documentaires",culture:"Découverte et Documentaires",travel:"Découverte et Documentaires",music:"Musique",general:"Généraliste",auto:"Sport",lifestyle:"Cinéma et Divertissement"};
 let channels=[],current=null,hls=null,importResults=[],working=false,cancelFlag=false,lastResolved=null,dragKey=null,editing=null;
@@ -871,7 +884,7 @@ window.playResult=i=>{const r=importResults[i];if(!r||!r.verified)return;current
 window.copyResult=i=>{const r=importResults[i];if(!r)return;copyText(r.url||channelUrl(r)).then(ok=>setStatus(ok?"✅ URL copiée.":"Copie impossible.","ok"));};
 window.addResult=i=>{const r=importResults[i];if(!r||!r.verified)return;if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id})){r.added=true;renderList();refreshRow(i);toast(`« ${r.name} » ajoutée.`);}else{r.added=true;refreshRow(i);toast("déjà présente.");}};
 
-/* ============ EXPORT / COPIE (POPUP) ============ */
+/* ============ EXPORT / COPIE ============ */
 function exportItems(scope){
   if(scope==="list")return channels.map(ch=>({id:ch.id,name:ch.name,url:channelUrl(ch),logo:ch.logo||"",category:ch.category||"Généraliste"}));
   const list=scope==="valid"?importResults.filter(r=>r.verified):importResults;
@@ -891,9 +904,7 @@ function hlJSON(t){
     return `<span class="tok-n">${m}</span>`;
   });
 }
-function hlM3U(t){
-  return t.split("\n").map(l=>l.startsWith("#")?`<span class="tok-c">${escCode(l)}</span>`:`<span class="tok-u">${escCode(l)}</span>`).join("\n");
-}
+function hlM3U(t){return t.split("\n").map(l=>l.startsWith("#")?`<span class="tok-c">${escCode(l)}</span>`:`<span class="tok-u">${escCode(l)}</span>`).join("\n");}
 function renderExport(){
   const{items,text}=buildExport(expScope,expFormat);
   expText=text;
@@ -909,11 +920,7 @@ function renderExport(){
   const empty=items.length===0;
   $("expCopy").disabled=empty;$("expDownload").disabled=empty;$("expSelect").disabled=empty;
 }
-function openExport(scope,format){
-  expScope=scope||"list";expFormat=format||"json";
-  renderExport();
-  $("expModal").classList.add("active");
-}
+function openExport(scope,format){expScope=scope||"list";expFormat=format||"json";renderExport();$("expModal").classList.add("active");}
 function exportFilename(){
   if(expScope==="list")return expFormat==="json"?"channels.json":"ma_liste.m3u";
   if(expScope==="valid")return expFormat==="json"?"chaines_validees.json":"chaines_validees.m3u";
@@ -921,12 +928,7 @@ function exportFilename(){
 }
 async function copyText(t){
   try{await navigator.clipboard.writeText(t);return true;}
-  catch{
-    const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
-    document.body.appendChild(ta);ta.select();
-    let ok=false;try{ok=document.execCommand("copy");}catch{}
-    ta.remove();return ok;
-  }
+  catch{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch{}ta.remove();return ok;}
 }
 function download(name,content,type){const b=new Blob([content],{type});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href);}
 $("openExport").onclick=()=>openExport("list","json");
@@ -942,20 +944,54 @@ $("expClose").onclick=()=>$("expModal").classList.remove("active");
 $("expModal").onclick=e=>{if(e.target===$("expModal"))$("expModal").classList.remove("active");};
 function mergeResults(){let added=0;importResults.forEach((r,idx)=>{if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id})){r.added=true;added++;refreshRow(idx);}});renderList();setStatus(added?`✅ ${added} ajoutée(s).`:"ℹ️ déjà présentes.","ok");if(added)toast(`${added} ajoutée(s).`);}
 
-/* ============ EDIT MODAL ============ */
+/* ============ EDIT MODAL (nom, catégorie, logo, URL du flux) ============ */
 function openEdit(ch){
   editing=ch;
-  $("edName").value=ch.name;$("edCategory").value=ch.category||"Généraliste";$("edLogo").value=ch.logo||"";
+  $("edName").value=ch.name;
+  $("edCategory").value=ch.category||"Généraliste";
+  $("edLogo").value=ch.logo||"";
   $("edUrl").value=channelUrl(ch);
-  $("edInfo").textContent=`id ${ch.id} · ${ch.provider==="sfr"?"SFR":(ch.host||"Redge")} · slug ${ch.slug||"—"}${ch.logoSource?" · logo: "+ch.logoSource:""}`;
-  updateEdPreview();$("editModal").classList.add("active");
+  updateEdUrlInfo();
+  updateEdPreview();
+  refreshEdInfo();
+  $("editModal").classList.add("active");
+}
+function refreshEdInfo(){
+  if(!editing)return;
+  const src=editing.url?"URL directe":(editing.provider==="sfr"?"SFR":(editing.host||"Redge"));
+  $("edInfo").textContent=`id ${editing.id} · ${src} · slug ${editing.slug||"—"}${editing.logoSource?" · logo: "+editing.logoSource:""}`;
 }
 function updateEdPreview(){
   const u=$("edLogo").value.trim();const img=$("edPreview");const no=$("edNoImg");
   if(u){img.style.display="";no.style.display="none";img.src=u;img.onerror=()=>{img.style.display="none";no.style.display="";};}
   else{img.style.display="none";no.style.display="";}
 }
+function updateEdUrlInfo(){
+  const el=$("edUrlInfo");const v=$("edUrl").value.trim();
+  el.className="hint";
+  if(!v){el.textContent=editing&&editing.slug?"Vide → reviendra au slug / hôte ("+providerOf(editing).label+").":"Aucune URL — renseigne un flux ou un slug.";return;}
+  const d=detectFromUrl(v);
+  el.textContent=d?`CDN détecté : ${d.provider} · hôte ${d.host} · slug ${d.slug}`:"URL directe (autre CDN / lecteur) — sera conservée telle quelle.";
+}
 $("edLogo").oninput=updateEdPreview;
+$("edUrl").oninput=updateEdUrlInfo;
+$("edUrlCopy").onclick=async()=>{const ok=await copyText($("edUrl").value.trim());toast(ok?"URL copiée ✔":"Copie impossible.");};
+$("edUrlAuto").onclick=()=>{
+  if(!editing||!editing.slug){toast("Pas de slug pour reconstruire une URL.");return;}
+  const p=providerOf(editing);
+  $("edUrl").value=p.build(editing.host||p.hosts[0],editing.slug);
+  updateEdUrlInfo();toast("URL reconstruite depuis slug / hôte.");
+};
+$("edTestUrl").onclick=async()=>{
+  const v=$("edUrl").value.trim();
+  if(!v){toast("URL vide.");return;}
+  const b=$("edTestUrl");b.disabled=true;
+  const r=await testUrl(v);
+  b.disabled=false;
+  const el=$("edUrlInfo");el.className="hint "+(r.ok?"ok":"err");
+  el.textContent=(r.ok?"✔ URL valide : ":"✘ URL invalide : ")+r.reason;
+  toast(r.ok?"URL du flux valide ✔":"URL invalide : "+r.reason);
+};
 $("edAuto").onclick=async()=>{
   if(!editing)return;
   const r=await resolveLogo($("edName").value.trim()||editing.name);
@@ -964,13 +1000,36 @@ $("edAuto").onclick=async()=>{
 };
 $("edSave").onclick=()=>{
   if(!editing)return;
-  editing.name=$("edName").value.trim()||editing.name;
-  editing.category=$("edCategory").value.trim()||"Généraliste";
-  editing.logo=$("edLogo").value.trim();
-  editing.aliases=generateAliases(editing.name,editing.slug||"");
-  save();renderList();
-  if(current&&keyOf(current)===keyOf(editing))$("title").textContent=editing.name;
-  $("editModal").classList.remove("active");toast("Chaîne mise à jour.");
+  const ch=editing;
+  const oldUrl=channelUrl(ch);
+  const newUrlRaw=$("edUrl").value.trim();
+  let urlChanged=false,urlNote="";
+  if(newUrlRaw!==oldUrl){
+    if(!newUrlRaw){
+      if(ch.slug){delete ch.url;urlChanged=true;urlNote="URL revenue au slug / hôte.";refreshEdInfo();}
+      else{toast("URL requise (aucun slug pour reconstruire).");return;}
+    }else{
+      const det=detectFromUrl(newUrlRaw);
+      const prospective=det?{provider:det.provider,slug:det.slug,host:det.host}:{url:newUrlRaw};
+      const dup=channels.find(c=>c!==ch&&keyOf(c)===keyOf(prospective));
+      if(dup){toast("URL déjà utilisée par « "+dup.name+" » — non appliquée.");}
+      else{
+        if(det){ch.provider=det.provider;ch.host=det.host;ch.slug=det.slug;delete ch.url;urlNote="CDN détecté : "+det.provider+" · "+det.host;}
+        else{ch.url=newUrlRaw;urlNote="URL directe enregistrée.";refreshEdInfo();}
+        urlChanged=true;
+      }
+    }
+  }
+  ch.name=$("edName").value.trim()||ch.name;
+  ch.category=$("edCategory").value.trim()||"Généraliste";
+  ch.logo=$("edLogo").value.trim();
+  ch.aliases=generateAliases(ch.name,ch.slug||"");
+  if(urlChanged)ch.verifiedAt=Date.now();
+  save();renderList();refreshEdInfo();
+  if(current===ch)select(ch);
+  $("editModal").classList.remove("active");
+  toast("Chaîne mise à jour."+(urlNote?" "+urlNote:""));
+  if(urlChanged)testUrl(channelUrl(ch)).then(r=>toast(r.ok?"URL du flux vérifiée ✔":"URL non vérifiée : "+r.reason));
 };
 $("edDelete").onclick=()=>{
   if(!editing)return;const ch=editing;const prev=channels.slice();
