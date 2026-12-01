@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie HLS + Logos — Familles & Variantes</title>
+<title>Régie HLS — Compteur de variantes & Familles</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
   :root{--bg0:#06090f;--bg1:#0a101b;--surface:#0f1725;--surface2:#141e30;--line:#1f2c44;--line2:#2a3b58;--ink:#e9eef6;--muted:#8b9bb2;--cyan:#2dd4ee;--blue:#4f8dff;--magenta:#ff5fa8;--green:#3ddc84;--amber:#ffb224;--red:#ff5c5c;--yellow:#ffd84d;--primary-ink:#03121c;--grad:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--magenta));--bars:linear-gradient(90deg,#c9d2dd 0 14.28%,var(--yellow) 0 28.57%,var(--cyan) 0 42.85%,var(--green) 0 57.14%,var(--magenta) 0 71.42%,var(--red) 0 85.71%,var(--blue) 0 100%);}
@@ -22,13 +22,14 @@
   @keyframes itemIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
   @keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   @keyframes shimmer{from{background-position:0 0}to{background-position:28px 0}}
+  @keyframes pop{from{transform:scale(.9);opacity:.4}to{transform:scale(1);opacity:1}}
   header.top{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px;background:rgba(8,12,20,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);animation:rise .5s ease both;}
   .brand{display:flex;align-items:center;gap:11px;}
   .brand svg{width:30px;height:30px;filter:drop-shadow(0 0 8px rgba(45,212,238,.55));}
   .brand h1{font-size:17px;margin:0;letter-spacing:.14em;font-weight:800;}
   .brand h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
   .brand small{display:block;font-size:11px;color:var(--muted);}
-  .bars{position:relative;height:6px;border-radius:4px;overflow:hidden;flex:1;min-width:120px;max-width:280px;background:var(--bars);}
+  .bars{position:relative;height:6px;border-radius:4px;overflow:hidden;flex:1;min-width:120px;max-width:260px;background:var(--bars);}
   .bars::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sweep 4.5s linear infinite;}
   .hb-chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
   .hb{display:flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font-size:12px;color:var(--muted);}
@@ -36,7 +37,7 @@
   .hb .dot{width:8px;height:8px;border-radius:50%;background:var(--line2);}
   .hb.live{border-color:rgba(255,92,92,.5);color:var(--red);}
   .hb.live .dot{background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite;}
-  .app{display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
+  .app{display:grid;grid-template-columns:minmax(330px,440px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
   section.panel{background:linear-gradient(180deg,var(--surface),rgba(15,23,37,.86));border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:rise .6s ease both;}
   section.panel:nth-child(2){animation-delay:.08s}
   h2{font-size:12px;margin:18px 0 8px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:8px;}
@@ -46,7 +47,7 @@
   .count-badge{font-size:12px;font-weight:700;color:var(--primary-ink);background:var(--grad);padding:3px 10px;border-radius:999px;}
   .toolbar{display:flex;gap:8px;margin-top:12px;}
   .toolbar input{flex:1}.toolbar select{width:120px;flex:none}
-  ul#list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:300px;background:var(--bg1);}
+  ul#list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:280px;background:var(--bg1);}
   #list li{display:flex;align-items:center;border-bottom:1px solid var(--line);animation:itemIn .3s ease both;}
   #list li:last-child{border-bottom:0}
   #list li.dragover{box-shadow:inset 0 2px 0 var(--cyan);}
@@ -68,7 +69,7 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(45,212,238,.18);}
   textarea{font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical;word-break:break-all;}
   .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
-  .row>*{flex:1;min-width:96px;}
+  .row>*{flex:1;min-width:92px;}
   .btn{padding:9px 13px;border:1px solid transparent;background:var(--grad);color:var(--primary-ink);border-radius:9px;cursor:pointer;font:inherit;font-weight:700;text-align:center;text-decoration:none;transition:transform .15s,box-shadow .2s;box-shadow:0 4px 16px rgba(45,212,238,.22);}
   .btn:hover:not(:disabled){transform:translateY(-1px);}
   .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;}
@@ -87,9 +88,17 @@
   .fam-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border:1px solid rgba(45,212,238,.4);background:rgba(45,212,238,.09);border-radius:11px;font-size:12.5px;}
   .fam-banner .grow{flex:1;min-width:140px;}
   .fam-banner strong{color:var(--cyan);}
-  #famMembers{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:96px;overflow-y:auto;}
+  #famMembers{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:92px;overflow-y:auto;}
   #famMembers .pchip{cursor:pointer;}
   #famMembers .pchip:hover{border-color:var(--cyan);color:var(--ink);}
+  .counter{margin-top:10px;border:1px solid var(--line2);border-radius:12px;background:var(--bg1);padding:12px;}
+  .counter-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .cbox{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center;animation:pop .25s ease both;}
+  .cbox b{display:block;font-size:19px;font-weight:800;line-height:1.2;}
+  .cbox span{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+  .cbox.c1 b{color:var(--cyan);} .cbox.c2 b{color:var(--magenta);} .cbox.c3 b{color:var(--amber);}
+  .cbox.c4 b{color:var(--green);} .cbox.c5 b{color:var(--blue);} .cbox.c6 b{color:var(--ink);}
+  .warnline{margin-top:8px;font-size:11.5px;color:var(--amber);}
   .hint{font-size:12px;color:var(--muted);margin-top:8px;}
   .hint code{color:var(--cyan);font-family:ui-monospace,monospace;}
   .hint.ok{color:var(--green);} .hint.err{color:var(--red);}
@@ -119,10 +128,10 @@
   .tab.active{background:var(--grad);color:var(--primary-ink);font-weight:800;}
   .tabpane{margin-top:12px;}
   .tabpane[hidden]{display:none;}
-  #pasteArea{min-height:140px;}
+  #pasteArea{min-height:130px;}
   .parse-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;}
   .parse-count{font-size:12px;font-weight:800;color:var(--cyan);background:rgba(45,212,238,.12);border:1px solid rgba(45,212,238,.35);padding:4px 11px;border-radius:999px;}
-  #parseChips{display:flex;flex-wrap:wrap;gap:5px;max-height:70px;overflow-y:auto;flex:1;}
+  #parseChips{display:flex;flex-wrap:wrap;gap:5px;max-height:66px;overflow-y:auto;flex:1;}
   .pchip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);font-family:ui-monospace,monospace;}
   .opts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:11px;}
   .switch{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;user-select:none;}
@@ -131,7 +140,7 @@
   .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s;}
   .switch input:checked+.track{background:var(--grad);}
   .switch input:checked+.track::after{transform:translateX(17px);background:#fff;}
-  .drop-zone{border:2px dashed var(--line2);border-radius:13px;padding:26px 18px;text-align:center;cursor:pointer;background:var(--bg1);}
+  .drop-zone{border:2px dashed var(--line2);border-radius:13px;padding:24px 18px;text-align:center;cursor:pointer;background:var(--bg1);}
   .drop-zone:hover,.drop-zone.dragover{border-color:var(--cyan);background:rgba(45,212,238,.06);}
   .drop-zone p{margin:5px 0 0;color:var(--muted);font-size:12.5px;}
   .progress-container{margin-top:14px;display:none;}
@@ -146,7 +155,7 @@
   .stat{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px 6px;text-align:center;}
   .stat-value{font-size:21px;font-weight:800;display:block;}
   .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;}
-  .table-wrap{overflow:auto;max-height:320px;margin-top:12px;border:1px solid var(--line);border-radius:12px;}
+  .table-wrap{overflow:auto;max-height:300px;margin-top:12px;border:1px solid var(--line);border-radius:12px;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th{position:sticky;top:0;z-index:2;text-align:left;padding:9px 10px;background:var(--surface2);border-bottom:1px solid var(--line2);font-size:11px;color:var(--muted);text-transform:uppercase;}
   td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
@@ -157,19 +166,23 @@
   .badge.var{background:rgba(255,95,168,.16);color:var(--magenta);}
   .badge.err{background:rgba(255,92,92,.16);color:var(--red);}
   .badge.info{background:rgba(79,141,255,.16);color:var(--blue);}
+  .badge.warn{background:rgba(255,178,36,.16);color:var(--amber);}
   .slug-cell{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);word-break:break-all;}
   .alias-cell{font-size:11px;color:var(--muted);}
   .rowacts{display:flex;gap:5px;}
   .modal{display:none;position:fixed;inset:0;background:rgba(3,6,11,.72);backdrop-filter:blur(5px);z-index:100;justify-content:center;align-items:center;padding:20px;}
   .modal.active{display:flex;}
   .modal-content{background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:22px;max-width:680px;width:100%;max-height:86vh;overflow-y:auto;box-shadow:0 30px 90px rgba(0,0,0,.7);animation:rise .3s ease both;}
-  .modal-content.wide{max-width:900px;}
+  .modal-content.wide{max-width:960px;}
   .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
   .modal-header h2{margin:0}
   .modal-close{all:unset;font-size:24px;cursor:pointer;color:var(--muted);padding:0 6px;}
   .modal-close:hover{color:var(--red);}
-  .alias-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .alias-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
   .alias-tag{padding:4px 10px;background:var(--surface2);border:1px solid var(--line2);border-radius:6px;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);}
+  .alias-tag.r{color:var(--cyan);border-color:rgba(45,212,238,.3);}
+  .alias-tag.s{color:var(--magenta);border-color:rgba(255,95,168,.3);}
+  .alias-tag.a{color:var(--green);border-color:rgba(61,220,132,.3);}
   .ed-preview{display:flex;align-items:center;gap:12px;margin-top:8px;}
   .ed-preview .lthumb{width:72px;height:48px;font-size:20px;}
   .ed-urlbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg1);}
@@ -180,18 +193,24 @@
   .src-row .meta{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;word-break:break-all;}
   .src-row input[type=checkbox]{width:auto;}
   .exp-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px;}
-  .exp-controls select{flex:0 0 220px;}
-  .exp-tabs{display:flex;gap:5px;background:var(--bg1);padding:5px;border-radius:11px;border:1px solid var(--line);flex:1;min-width:200px;}
+  .exp-controls select{flex:0 0 210px;}
+  .exp-tabs{display:flex;gap:5px;background:var(--bg1);padding:5px;border-radius:11px;border:1px solid var(--line);flex:1;min-width:190px;}
   .exp-meta{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;}
   .exp-meta strong{color:var(--cyan);}
-  .code-wrap{margin-top:10px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;max-height:46vh;overflow:auto;}
+  .code-wrap{margin-top:10px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;max-height:44vh;overflow:auto;}
   .code-wrap pre{margin:0;padding:14px 16px;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre;color:var(--ink);}
   .tok-k{color:var(--cyan);} .tok-s{color:var(--green);} .tok-n{color:var(--amber);} .tok-b{color:var(--magenta);} .tok-c{color:var(--muted);} .tok-u{color:var(--blue);}
+  .var-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:12px;}
+  .var-row{border:1px solid var(--line);border-radius:11px;background:var(--bg1);margin-top:8px;overflow:hidden;}
+  .var-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;}
+  .var-head strong{flex:1;min-width:130px;font-size:13px;}
+  .var-body{padding:0 11px 11px;border-top:1px solid var(--line);max-height:230px;overflow-y:auto;}
+  .var-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:10px;}
   #toasts{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:9px;max-width:min(420px,calc(100vw - 36px));}
   .toast{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:11px;padding:11px 14px;font-size:13px;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:toastIn .3s ease both;}
   .toast.out{opacity:0;transform:translateY(8px);transition:all .3s;}
   .toast span{flex:1;}
-  @media (max-width:1020px){.app{grid-template-columns:1fr;}section.panel:nth-child(2){order:-1;}.bars{max-width:none;}#toasts{left:18px;right:18px;max-width:none;}.exp-controls select{flex:1;}}
+  @media (max-width:1020px){.app{grid-template-columns:1fr;}section.panel:nth-child(2){order:-1;}.bars{max-width:none;}#toasts{left:18px;right:18px;max-width:none;}.exp-controls select{flex:1;}.var-summary{grid-template-columns:repeat(2,1fr);}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}}
 </style>
 </head>
@@ -199,7 +218,7 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="2.4" fill="#2dd4ee"/><path d="M12 10.5V21M8.5 21h7" stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 3.4a6.8 6.8 0 0 0 0 9.2M16.8 3.4a6.8 6.8 0 0 1 0 9.2" stroke="#2dd4ee" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.6a10 10 0 0 0 0 12.8M19.6 1.6a10 10 0 0 1 0 12.8" stroke="#ff5fa8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></svg>
-    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Familles de chaînes · variantes massives · vérification · export</small></div>
+    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Familles · compteur de variantes live · vérification · export</small></div>
   </div>
   <div class="bars"></div>
   <div class="hb-chips">
@@ -223,7 +242,7 @@
       <button class="btn alt small" id="openSources">🗂️ Sources</button>
     </div>
     <div class="row">
-      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 100px;min-width:100px;">
+      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 96px;min-width:96px;">
         <option value="france" selected>FR</option><option value="belgium">BE</option><option value="switzerland">CH</option><option value="canada">CA</option><option value="united-kingdom">UK</option><option value="united-states">US</option><option value="germany">DE</option><option value="spain">ES</option><option value="italy">IT</option><option value="international">INT</option>
       </select>
       <button class="btn small" id="openExport">📤 Exporter / Copier</button>
@@ -233,11 +252,29 @@
     <h2>Familles / groupes</h2>
     <div class="row">
       <select id="famSelect" aria-label="Famille"></select>
-      <select id="famDepth" aria-label="Profondeur" style="flex:0 0 120px;min-width:120px;">
-        <option value="16">Rapide</option><option value="32" selected>Normal</option><option value="64">Exhaustif</option>
+      <select id="famDepth" aria-label="Profondeur" style="flex:0 0 132px;min-width:132px;">
+        <option value="16">Rapide · 16</option>
+        <option value="32" selected>Normal · 32</option>
+        <option value="64">Exhaustif · 64</option>
+        <option value="128">Massif · 128</option>
+        <option value="256">Maximum · 256</option>
       </select>
     </div>
-    <div class="row"><button class="btn" id="famRun">🧩 Chercher toute la famille</button></div>
+    <div class="counter">
+      <div class="counter-grid">
+        <div class="cbox c6"><b id="cMembers">0</b><span>chaînes</span></div>
+        <div class="cbox c1"><b id="cRedge">0</b><span>slugs Redge</span></div>
+        <div class="cbox c2"><b id="cSfr">0</b><span>slugs SFR</span></div>
+        <div class="cbox c3"><b id="cTests">0</b><span>tests URL</span></div>
+        <div class="cbox c4"><b id="cAlias">0</b><span>alias écriture</span></div>
+        <div class="cbox c5"><b id="cHosts">0</b><span>hôtes CDN</span></div>
+      </div>
+      <p class="warnline" id="cWarn" hidden></p>
+    </div>
+    <div class="row">
+      <button class="btn" id="famRun">🧩 Chercher toute la famille</button>
+      <button class="btn alt" id="openVariants">🔢 Voir les variantes</button>
+    </div>
     <p class="hint" id="famInfo"></p>
 
     <h2>Lien de la chaîne</h2>
@@ -261,7 +298,6 @@
     <div class="chips" id="suggestions"></div>
     <input id="newSlug" placeholder="slug (optionnel)" autocomplete="off" style="margin-top:8px;">
     <div class="row"><button class="btn alt" id="test">⚡ Tester</button><button class="btn" id="add">➕ Ajouter</button></div>
-    <p class="hint">Tape un nom de groupe (« canal plus », « canal+ », « bfm », « rmc »…) pour lancer la recherche de <b>toutes</b> ses chaînes, avec des dizaines de variantes d'écriture chacune.</p>
     <div class="row"><button class="btn alt small" id="showAliases">📖 Alias</button></div>
   </section>
 
@@ -270,7 +306,7 @@
     <div class="screen">
       <video id="video" controls playsinline muted></video>
       <div class="mire" id="mire"><div class="mire-bars"></div><div class="mire-bottom"></div>
-        <div class="mire-center"><div class="mire-card"><div class="ico">📡</div><div id="mireLabel">AUCUN SIGNAL</div><div id="mireSub">Colle une liste ou choisis une chaîne</div></div></div>
+        <div class="mire-center"><div class="mire-card"><div class="ico">📡</div><div id="mireLabel">AUCUN SIGNAL</div><div id="mireSub">Tape « canal plus » ou colle une liste</div></div></div>
         <div class="scanlines"></div></div>
     </div>
     <div class="status" id="status">Tape « canal plus » pour explorer la famille, ou colle une liste.</div>
@@ -294,7 +330,7 @@
       <div class="parse-preview"><span class="parse-count" id="parseCount">0</span><div id="parseChips"></div></div>
       <div class="opts"><label class="switch"><input type="checkbox" id="autoAdd" checked><span class="track"></span>Ajouter auto les valides</label></div>
       <div class="row"><button class="btn" id="runPaste">⚡ Analyser &amp; vérifier</button></div>
-      <p class="hint">Une ligne qui correspond à une <b>famille</b> (ex : « canal plus ») est automatiquement développée en toutes ses chaînes.</p>
+      <p class="hint">Une ligne « famille » (ex : <code>canal plus</code>) est développée en toutes ses chaînes, chacune avec ses variantes.</p>
     </div>
     <div class="tabpane" id="tabFile" hidden>
       <div class="drop-zone" id="dropZone"><strong>📂 Dépose ou clique</strong>
@@ -322,6 +358,26 @@
     </div>
   </section>
 </main>
+
+<!-- Modal VARIANTES -->
+<div class="modal" id="varModal"><div class="modal-content wide">
+  <div class="modal-header"><h2>🔢 Variantes générées</h2><button class="modal-close" id="varClose">×</button></div>
+  <div class="exp-controls">
+    <select id="varFam" aria-label="Famille"></select>
+    <select id="varDepth" aria-label="Profondeur" style="flex:0 0 150px;">
+      <option value="16">Rapide · 16</option><option value="32">Normal · 32</option><option value="64">Exhaustif · 64</option><option value="128">Massif · 128</option><option value="256">Maximum · 256</option>
+    </select>
+    <input id="varFilter" placeholder="Filtrer une chaîne…" style="flex:1;min-width:150px;">
+  </div>
+  <div class="var-summary" id="varSummary"></div>
+  <p class="hint" id="varExplain"></p>
+  <div class="row">
+    <button class="btn" id="varScan">⚡ Lancer le scan</button>
+    <button class="btn alt" id="varCopy">📋 Copier toutes les variantes</button>
+    <button class="btn alt" id="varDownload">💾 Télécharger (.json)</button>
+  </div>
+  <div id="varList"></div>
+</div></div>
 
 <div class="modal" id="editModal"><div class="modal-content">
   <div class="modal-header"><h2>✎ Éditer la chaîne</h2><button class="modal-close" id="edClose">×</button></div>
@@ -387,16 +443,17 @@ const providerOf=ch=>PROVIDERS.find(p=>p.id===(ch.provider||"redge"))||PROVIDERS
 const CH_URL="https://iptv-org.github.io/api/channels.json";
 const LOGO_URL="https://iptv-org.github.io/api/logos.json";
 const FEED_URL="https://iptv-org.github.io/api/feeds.json";
-const STORE_KEY="regieHlsLogos_v5";
-const SRC_KEY="regieLogoSources_v4";
+const STORE_KEY="regieHlsLogos_v6";
+const SRC_KEY="regieLogoSources_v5";
 const CATEGORIES=["Généraliste","Information","Sport","Cinéma et Divertissement","Découverte et Documentaires","Jeunesse","Musique","Movies","Autre"];
 const IPTV_CAT={news:"Information",sports:"Sport",kids:"Jeunesse",movies:"Cinéma et Divertissement",series:"Cinéma et Divertissement",entertainment:"Cinéma et Divertissement",comedy:"Cinéma et Divertissement",documentary:"Découverte et Documentaires",science:"Découverte et Documentaires",nature:"Découverte et Documentaires",history:"Découverte et Documentaires",culture:"Découverte et Documentaires",travel:"Découverte et Documentaires",music:"Musique",general:"Généraliste",auto:"Sport",lifestyle:"Cinéma et Divertissement"};
 let channels=[],current=null,hls=null,importResults=[],working=false,cancelFlag=false,lastResolved=null,dragKey=null,editing=null;
-let iptvWebsiteMap={},expScope="list",expFormat="json",expText="",bannerFamily=null;
+let iptvWebsiteMap={},expScope="list",expFormat="json",expText="",bannerFamily=null,varCache=null;
 const $=id=>document.getElementById(id);
 const video=$("video");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const escCode=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const nf=n=>Number(n).toLocaleString("fr-FR");
 
 /* ============ NORMALISATION ============ */
 function deaccent(s){return String(s).toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
@@ -417,7 +474,15 @@ function normalize(str){
 function levenshtein(a,b){const m=[];for(let i=0;i<=b.length;i++)m[i]=[i];for(let j=0;j<=a.length;j++)m[0][j]=j;for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)m[i][j]=b[i-1]===a[j-1]?m[i-1][j-1]:Math.min(m[i-1][j-1]+1,m[i][j-1]+1,m[i-1][j]+1);return m[b.length][a.length];}
 const maxDist=n=>n<=3?1:n<=6?2:n<=10?3:4;
 
-/* ============ VARIANTES DE SLUG ============ */
+/* ============ VARIANTES ============ */
+function mkPush(out,seen,upper){
+  return s=>{
+    s=String(s||"");
+    s=upper?s.toUpperCase().replace(/[^A-Z0-9]+/g,"_"):s.toLowerCase().replace(/[^a-z0-9_-]+/g,"_");
+    s=s.replace(/^_+|_+$/g,"");
+    if(s&&!seen.has(s)){seen.add(s);out.push(s);}
+  };
+}
 function generateAliases(name,slug){
   const A=new Set();const add=v=>{v=String(v||"").trim().toLowerCase();if(v.length>1)A.add(v);};
   add(name);add(slug);
@@ -435,7 +500,7 @@ function generateAliases(name,slug){
   bases.forEach(add);return [...A];
 }
 function generateSlugVariants(name,hint,cap=48){
-  const out=[];const push=s=>{s=String(s||"").toLowerCase().replace(/[^a-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
+  const out=[],seen=new Set();const push=mkPush(out,seen,false);
   (Array.isArray(hint)?hint:(hint?[hint]:[])).forEach(push);
   const clean=deaccent(name).replace(/['’`]/g,"");
   const words=clean.replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
@@ -447,18 +512,19 @@ function generateSlugVariants(name,hint,cap=48){
   const d2w={1:"un",2:"deux",3:"trois",4:"quatre",5:"cinq",6:"six"};const w2d={un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6"};
   cores.push(words.map(w=>w2d[w]||w).join("_"));
   words.forEach((w,i)=>{if(d2w[w]){const a=[...words];a[i]=d2w[w];cores.push(a.join("_"));}});
-  const seen=new Set();const uniq=cores.filter(c=>c&&!seen.has(c)&&seen.add(c));
+  const cs=new Set();const uniq=cores.filter(c=>c&&!cs.has(c)&&cs.add(c));
   uniq.forEach(push);
-  ["_hd","hd","_fhd","_fr","fr","_sd","_uhd","_4k"].forEach(s=>uniq.slice(0,6).forEach(c=>push(c+s)));
+  const qn=Math.max(6,Math.min(24,Math.round(cap/4)));
+  ["_hd","hd","_fhd","fhd","_fr","fr","_sd","sd","_uhd","_4k","_clair","clair"].forEach(s=>uniq.slice(0,qn).forEach(c=>push(c+s)));
   return out.slice(0,cap);
 }
 const SFR_COMPACT={"alpes du sud":"alpesdusud","haute provence":"hauteprovence","cote d azur":"cotedazur","cote dazur":"cotedazur","nice cote d azur":"nicecotedazur","nice cote dazur":"nicecotedazur","marseille provence":"marseilleprov","marseille":"marseilleprov","dici alpes du sud":"dici_alpesdusud","dici alpes":"dici_alpesdusud","dici haute provence":"dici_hauteprovence","grand littoral":"grandlittoral","grand est":"grandest","ile de france":"paris","paris ile de france":"paris"};
 function generateSfrVariants(name,hint,cap=60){
-  const out=[];const push=s=>{s=String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
+  const out=[],seen=new Set();const push=mkPush(out,seen,true);
   (Array.isArray(hint)?hint:(hint?[hint]:[])).forEach(push);
   const spaced=deaccent(name).replace(/['’`]/g," ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
   const glued=deaccent(name).replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
-  let words=spaced.length?spaced:glued;if(!words.length)return out;
+  let words=spaced.length?spaced:glued;if(!words.length)return out.slice(0,cap);
   if(/^bfm[a-z0-9]/.test(words[0]))words=["bfm",words[0].slice(3),...words.slice(1)];
   const hasBfm=words[0]==="bfm";const rest=hasBfm?words.slice(1):words;
   if(!rest.length){push("BFM_TV");push("BFM2");return out.slice(0,cap);}
@@ -473,12 +539,12 @@ function generateSfrVariants(name,hint,cap=60){
   return out.slice(0,cap);
 }
 
-/* ============ CATALOGUE DE FAMILLES ============ */
+/* ============ FAMILLES ============ */
 function cartesian(groups){if(!groups||!groups.length)return[[]];let out=[[]];for(const g of groups){const nx=[];for(const a of out)for(const v of g)nx.push([...a,v]);out=nx.slice(0,64);}return out;}
 const CANAL_LIVES=[];for(let i=1;i<=10;i++)CANAL_LIVES.push({name:"Canal+ Live "+i,tokens:[["live"],[String(i),String(i).padStart(2,"0")]],hints:["canal_plus_live_"+i,"canal_plus_live"+i]});
 const FAMILIES=[
  {id:"canalplus",label:"Canal+",keys:["canal plus","canalplus","canal p","canal","c plus","cplus","cp","canal plus famille","groupe canal"],
-  brands:["canal_plus","canalplus","canal_p","cplus","canal"],display:["Canal+","Canal Plus","CanalPlus","Canal P"],
+  brands:["canal_plus","canalplus","canal_p","canalp","cplus","c_plus","canal"],display:["Canal+","Canal Plus","CanalPlus","Canal P","C+","Canal"],
   members:[
    {name:"Canal+",tokens:[],hints:["canal_plus","canalplus","canal_plus_hd","canal_plus_fr","canal_plus_clair"]},
    {name:"Canal+ Cinéma",tokens:[["cinema","cinemas","cine","cines"]],hints:["canal_plus_cinema","canal_plus_cinemas"]},
@@ -526,61 +592,47 @@ const FAMILIES=[
    {name:"BFM DICI Haute-Provence",tokens:[["dici"],["hauteprovence"]]}
   ]},
  {id:"rmc",label:"RMC",keys:["rmc","rmc famille"],brands:["rmc"],display:["RMC"],
-  members:[
-   {name:"RMC Story",tokens:[["story"]]},
-   {name:"RMC Découverte",tokens:[["decouverte"]]},
-   {name:"RMC Life",tokens:[["life"]]},
-   {name:"RMC Sport 1",tokens:[["sport"],["1","un"]]},
-   {name:"RMC Sport 2",tokens:[["sport"],["2","deux"]]},
-   {name:"RMC Sport 3",tokens:[["sport"],["3","trois"]]},
-   {name:"RMC Sport 4",tokens:[["sport"],["4","quatre"]]}
-  ]},
+  members:[{name:"RMC Story",tokens:[["story"]]},{name:"RMC Découverte",tokens:[["decouverte"]]},{name:"RMC Life",tokens:[["life"]]},
+   {name:"RMC Sport 1",tokens:[["sport"],["1","un"]]},{name:"RMC Sport 2",tokens:[["sport"],["2","deux"]]},
+   {name:"RMC Sport 3",tokens:[["sport"],["3","trois"]]},{name:"RMC Sport 4",tokens:[["sport"],["4","quatre"]]}]},
  {id:"france",label:"France TV",keys:["france","france tv","francetv","france televisions"],brands:["france"],display:["France"],
-  members:[
-   {name:"France 2",tokens:[["2","deux"]]},
-   {name:"France 3",tokens:[["3","trois"]]},
-   {name:"France 4",tokens:[["4","quatre"]]},
-   {name:"France 5",tokens:[["5","cinq"]]},
-   {name:"France Info",tokens:[["info","information"]]},
-   {name:"France 24",tokens:[["24","vingt_quatre"]]}
-  ]},
+  members:[{name:"France 2",tokens:[["2","deux"]]},{name:"France 3",tokens:[["3","trois"]]},{name:"France 4",tokens:[["4","quatre"]]},
+   {name:"France 5",tokens:[["5","cinq"]]},{name:"France Info",tokens:[["info","information"]]},{name:"France 24",tokens:[["24","vingt_quatre"]]}]},
  {id:"m6",label:"Groupe M6",keys:["m6","groupe m6","m6 famille"],brands:[],display:[],
   members:[{name:"M6"},{name:"W9"},{name:"6ter"},{name:"Gulli"},{name:"M6 Music"},{name:"Paris Première"},{name:"Téva"},{name:"Série Club"},{name:"MCM"},{name:"MCM Top"},{name:"RFM TV"},{name:"Virgin Radio TV"}]},
  {id:"bein",label:"beIN Sports",keys:["bein","bein sports","beinsport","bein sport"],brands:["bein_sports","bein","beinsports"],display:["beIN Sports","beIN"],
-  members:[
-   {name:"beIN Sports 1",tokens:[["1","un"]]},
-   {name:"beIN Sports 2",tokens:[["2","deux"]]},
-   {name:"beIN Sports 3",tokens:[["3","trois"]]},
-   {name:"beIN Sports MAX 1",tokens:[["max"],["1"]]},
-   {name:"beIN Sports MAX 2",tokens:[["max"],["2"]]}
-  ]},
+  members:[{name:"beIN Sports 1",tokens:[["1","un"]]},{name:"beIN Sports 2",tokens:[["2","deux"]]},{name:"beIN Sports 3",tokens:[["3","trois"]]},
+   {name:"beIN Sports MAX 1",tokens:[["max"],["1"]]},{name:"beIN Sports MAX 2",tokens:[["max"],["2"]]}]},
  {id:"eurosport",label:"Eurosport",keys:["eurosport"],brands:["eurosport"],display:["Eurosport"],
   members:[{name:"Eurosport 1",tokens:[["1","un"]]},{name:"Eurosport 2",tokens:[["2","deux"]]}]}
 ];
 function familySlugs(fam,m,cap){
-  const out=[];const push=s=>{s=String(s||"").toLowerCase().replace(/[^a-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
+  const out=[],seen=new Set();const push=mkPush(out,seen,false);
   (m.hints||[]).forEach(push);
-  const combos=cartesian(m.tokens||[]).slice(0,16);
+  const combos=cartesian(m.tokens||[]).slice(0,24);
   const brands=(fam.brands&&fam.brands.length)?fam.brands:[null];
   for(const b of brands){
     const bg=b?b.replace(/_/g,""):null;
     for(const c of combos){
-      const j=c.join("_"),g=c.join("");
-      if(b){push(j?b+"_"+j:b);push(g?b+g:b);if(bg&&bg!==b){push(j?bg+"_"+j:bg);push(g?bg+g:bg);}}
-      else{push(j);push(g);}
+      const j=c.join("_"),g=c.join(""),h=c.join("-");
+      if(b){push(j?b+"_"+j:b);push(g?b+g:b);push(h?b+"-"+h:b);
+        if(bg&&bg!==b){push(j?bg+"_"+j:bg);push(g?bg+g:bg);}}
+      else{push(j);push(g);push(h);}
     }
   }
   generateSlugVariants(m.name,null,cap).forEach(push);
-  const top=out.slice(0,8);
-  ["_hd","hd","_fhd","_fr","fr","_sd"].forEach(s=>top.forEach(t=>push(t+s)));
+  const qn=Math.max(4,Math.min(24,Math.round(cap/4)));
+  const top=out.slice(0,qn);
+  ["_hd","hd","_fhd","fhd","_fr","fr","_sd","sd","_uhd","_4k","_clair","clair"].forEach(s=>top.forEach(t=>push(t+s)));
   return out.slice(0,cap);
 }
 function familyAliases(fam,m){
   const A=new Set([m.name]);
   const disp=(fam.display&&fam.display.length)?fam.display:[m.name.split(" ")[0]];
-  cartesian(m.tokens||[]).slice(0,8).forEach(c=>disp.forEach(d=>A.add(c.length?d+" "+c.join(" "):d)));
-  if(fam.id==="canalplus")[...A].forEach(a=>{A.add(a.replace(/\+/g," Plus"));A.add(a.replace(/\+/g,"Plus"));A.add(a.replace(/\+/g," P"));});
-  return [...A].slice(0,40);
+  cartesian(m.tokens||[]).slice(0,10).forEach(c=>disp.forEach(d=>A.add(c.length?d+" "+c.join(" "):d)));
+  if(fam.id==="canalplus")[...A].forEach(a=>{A.add(a.replace(/\+/g," Plus"));A.add(a.replace(/\+/g,"Plus"));A.add(a.replace(/\+/g," P"));A.add(a.replace(/\+/g,"+"));});
+  [...A].forEach(a=>{A.add(a.replace(/\s+/g,"_"));A.add(a.replace(/\s+/g,"-"));A.add(a.replace(/\s+/g,""));});
+  return [...A].slice(0,80);
 }
 const GENERIC_REST=new Set(["","all","toutes","tous","tout","chaines","chaine","channels","famille","groupe","family","group","hd","fr","*"]);
 function detectFamily(q){
@@ -592,15 +644,45 @@ function detectFamily(q){
   }
   return null;
 }
+function memberPlans(fam,m,cap){
+  const base=familySlugs(fam,m,cap);
+  const redge=generateSlugVariants(m.name,base,cap);
+  const sfr=generateSfrVariants(m.name,base,Math.min(cap,60));
+  return {name:m.name,base,redge,sfr,aliases:familyAliases(fam,m)};
+}
+function familyStats(fam,cap){
+  const per=fam.members.map(m=>memberPlans(fam,m,cap));
+  const redge=per.reduce((s,p)=>s+p.redge.length,0);
+  const sfr=per.reduce((s,p)=>s+p.sfr.length,0);
+  const aliases=per.reduce((s,p)=>s+p.aliases.length,0);
+  const tests=redge*REDGE_HOSTS.length+sfr*SFR_HOSTS.length;
+  return {fam,cap,per,members:per.length,redge,sfr,aliases,tests,hosts:REDGE_HOSTS.length+SFR_HOSTS.length};
+}
 function familyItems(fam,cap){
   return fam.members.map(m=>({name:m.name,slugs:familySlugs(fam,m,cap),aliases:familyAliases(fam,m),category:guessCategory(m.name),provider:fam.provider||""}));
 }
 function runFamily(fam){
   if(working)return;
   const cap=+$("famDepth").value||32;
-  const items=familyItems(fam,cap);
-  setStatus(`🧩 Famille ${fam.label} : ${items.length} chaînes × jusqu'à ${cap} variantes…`,"info");
-  runBatch(items,{cap,label:fam.label});
+  const st=familyStats(fam,cap);
+  setStatus(`🧩 ${fam.label} : ${st.members} chaînes · ${nf(st.redge+st.sfr)} variantes · ${nf(st.tests)} tests URL…`,"info");
+  runBatch(familyItems(fam,cap),{cap,label:fam.label});
+}
+function refreshCounter(){
+  const fam=FAMILIES.find(x=>x.id===$("famSelect").value)||FAMILIES[0];
+  const cap=+$("famDepth").value||32;
+  const st=familyStats(fam,cap);
+  $("cMembers").textContent=nf(st.members);
+  $("cRedge").textContent=nf(st.redge);
+  $("cSfr").textContent=nf(st.sfr);
+  $("cTests").textContent=nf(st.tests);
+  $("cAlias").textContent=nf(st.aliases);
+  $("cHosts").textContent=nf(st.hosts);
+  $("famInfo").innerHTML=`<b style="color:var(--cyan)">${esc(fam.label)}</b> : ${st.members} chaînes × ${cap} variantes max par chaîne et par fournisseur → <b>${nf(st.redge+st.sfr)}</b> slugs testés sur <b>${nf(st.tests)}</b> URLs, plus <b>${nf(st.aliases)}</b> alias d'écriture reconnus à la recherche.`;
+  const w=$("cWarn");
+  if(st.tests>8000){w.hidden=false;w.textContent=`⚠️ ${nf(st.tests)} requêtes : le scan sera long (plusieurs minutes). Utilise « Rapide » ou le bouton Annuler pendant le scan.`;}
+  else w.hidden=true;
+  if($("varModal").classList.contains("active"))renderVariants();
 }
 function updateFamilyBanner(q){
   const det=detectFamily(q);
@@ -608,7 +690,9 @@ function updateFamilyBanner(q){
   members.innerHTML="";
   if(!det||!GENERIC_REST.has(det.rest)){banner.hidden=true;bannerFamily=null;return;}
   bannerFamily=det.fam;banner.hidden=false;
-  $("famBannerTxt").innerHTML=`🧩 Famille <strong>${esc(det.fam.label)}</strong> — ${det.fam.members.length} chaînes connues`;
+  const cap=+$("famDepth").value||32;
+  const st=familyStats(det.fam,cap);
+  $("famBannerTxt").innerHTML=`🧩 <strong>${esc(det.fam.label)}</strong> — ${st.members} chaînes · ${nf(st.redge+st.sfr)} variantes`;
   det.fam.members.slice(0,18).forEach(m=>{
     const c=document.createElement("span");c.className="pchip";c.textContent=m.name;c.title="Tester cette chaîne seule";
     c.onclick=()=>{$("newName").value=m.name;$("newSlug").value="";updateFamilyBanner(m.name);testDraft();};
@@ -617,7 +701,64 @@ function updateFamilyBanner(q){
   if(det.fam.members.length>18){const c=document.createElement("span");c.className="pchip";c.textContent="+"+(det.fam.members.length-18);members.appendChild(c);}
 }
 
-/* ============ MATCHING LISTE ============ */
+/* ============ INSPECTEUR DE VARIANTES ============ */
+function renderVariants(){
+  const fam=FAMILIES.find(x=>x.id===$("varFam").value)||FAMILIES[0];
+  const cap=+$("varDepth").value||32;
+  const st=familyStats(fam,cap);varCache=st;
+  $("varSummary").innerHTML=`
+    <div class="cbox c6"><b>${nf(st.members)}</b><span>chaînes</span></div>
+    <div class="cbox c1"><b>${nf(st.redge)}</b><span>slugs Redge</span></div>
+    <div class="cbox c2"><b>${nf(st.sfr)}</b><span>slugs SFR</span></div>
+    <div class="cbox c3"><b>${nf(st.tests)}</b><span>tests URL</span></div>
+    <div class="cbox c4"><b>${nf(st.aliases)}</b><span>alias</span></div>`;
+  $("varExplain").innerHTML=`Total <b style="color:var(--cyan)">${nf(st.redge+st.sfr)}</b> slugs = ${st.members} chaînes × ${cap} (plafond par chaîne et par fournisseur). Chaque slug Redge est testé sur ${REDGE_HOSTS.length} hôtes, chaque slug SFR sur ${SFR_HOSTS.length} → <b>${nf(st.tests)}</b> URLs. Profondeur actuelle : <b>${cap}</b>.`;
+  const f=normalize($("varFilter").value||"");
+  const box=$("varList");box.innerHTML="";
+  st.per.filter(p=>!f||normalize(p.name).includes(f)).forEach(p=>{
+    const row=document.createElement("div");row.className="var-row";
+    row.innerHTML=`<div class="var-head">
+        <strong>${esc(p.name)}</strong>
+        <span class="badge info">${p.redge.length} Redge</span>
+        <span class="badge var">${p.sfr.length} SFR</span>
+        <span class="badge ok">${p.aliases.length} alias</span>
+        <button class="btn small alt" data-toggle>👁 Voir</button>
+        <button class="btn small alt" data-copy>📋</button>
+      </div>
+      <div class="var-body" hidden>
+        <div class="var-label">Slugs Redge (${p.redge.length})</div>
+        <div class="alias-list">${p.redge.map(s=>`<span class="alias-tag r">${esc(s)}</span>`).join("")}</div>
+        <div class="var-label">Slugs SFR (${p.sfr.length})</div>
+        <div class="alias-list">${p.sfr.map(s=>`<span class="alias-tag s">${esc(s)}</span>`).join("")}</div>
+        <div class="var-label">Alias d'écriture (${p.aliases.length})</div>
+        <div class="alias-list">${p.aliases.map(s=>`<span class="alias-tag a">${esc(s)}</span>`).join("")}</div>
+      </div>`;
+    const body=row.querySelector(".var-body");
+    row.querySelector("[data-toggle]").onclick=e=>{body.hidden=!body.hidden;e.target.textContent=body.hidden?"👁 Voir":"🙈 Masquer";};
+    row.querySelector("[data-copy]").onclick=()=>copyText(JSON.stringify({name:p.name,redge:p.redge,sfr:p.sfr,aliases:p.aliases},null,2)).then(ok=>toast(ok?`Variantes de « ${p.name} » copiées ✔`:"Copie impossible."));
+    box.appendChild(row);
+  });
+  if(!box.children.length)box.innerHTML=`<p class="hint">Aucune chaîne ne correspond au filtre.</p>`;
+}
+function variantsPayload(){
+  const st=varCache||familyStats(FAMILIES[0],32);
+  return {family:st.fam.label,depth:st.cap,members:st.members,totals:{redge:st.redge,sfr:st.sfr,urls:st.tests,aliases:st.aliases},
+    channels:st.per.map(p=>({name:p.name,redge:p.redge,sfr:p.sfr,aliases:p.aliases}))};
+}
+$("openVariants").onclick=()=>{
+  $("varFam").value=$("famSelect").value;$("varDepth").value=$("famDepth").value;$("varFilter").value="";
+  renderVariants();$("varModal").classList.add("active");
+};
+$("varFam").onchange=renderVariants;
+$("varDepth").onchange=()=>{$("famDepth").value=$("varDepth").value;refreshCounter();renderVariants();};
+$("varFilter").oninput=renderVariants;
+$("varScan").onclick=()=>{const fam=FAMILIES.find(x=>x.id===$("varFam").value);$("famSelect").value=fam.id;$("famDepth").value=$("varDepth").value;refreshCounter();$("varModal").classList.remove("active");runFamily(fam);};
+$("varCopy").onclick=async()=>{const ok=await copyText(JSON.stringify(variantsPayload(),null,2));toast(ok?`${nf((varCache.redge+varCache.sfr))} variantes copiées ✔`:"Copie impossible.");};
+$("varDownload").onclick=()=>{download("variantes_"+varCache.fam.id+".json",JSON.stringify(variantsPayload(),null,2),"application/json");toast("Variantes téléchargées.");};
+$("varClose").onclick=()=>$("varModal").classList.remove("active");
+$("varModal").onclick=e=>{if(e.target===$("varModal"))$("varModal").classList.remove("active");};
+
+/* ============ MATCHING ============ */
 function scoreMatch(nq,na){if(na===nq)return{score:0,type:"exact"};if(nq.length>=3&&(na.includes(nq)||nq.includes(na)))return{score:1,type:"partiel"};return{score:2+levenshtein(na,nq),type:"approx"};}
 function findBestMatch(name){
   if(!name||!channels.length)return null;const nq=normalize(name);let best=null,bs=999,ba="";
@@ -667,7 +808,7 @@ function expandFamilies(items,cap){
   const out=[];
   for(const it of items){
     const det=(!it.url&&!it.slug)?detectFamily(it.name):null;
-    if(det&&GENERIC_REST.has(det.rest)){familyItems(det.fam,cap).forEach(x=>out.push(x));}
+    if(det&&GENERIC_REST.has(det.rest))familyItems(det.fam,cap).forEach(x=>out.push(x));
     else out.push(it);
   }
   return out;
@@ -901,7 +1042,7 @@ function renderList(){
   $("count").textContent=channels.length;$("hbCount").textContent=channels.length;
 }
 function setStatus(m,c){const s=$("status");s.textContent=m;s.className="status"+(c?" "+c:"");}
-function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport","famRun","famBannerRun"].forEach(id=>{const e=$(id);if(e)e.disabled=b;});$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
+function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport","famRun","famBannerRun","varScan","openVariants"].forEach(id=>{const e=$(id);if(e)e.disabled=b;});$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
 function showProgress(l){$("progressContainer").classList.add("active");$("progressLabel").textContent=l;$("progressFill").style.width="0%";$("progressPercent").textContent="0%";}
 function setProgress(i,n,l){const p=n?Math.round(i/n*100):0;$("progressFill").style.width=p+"%";$("progressPercent").textContent=p+"%";if(l)$("progressLabel").textContent=l;}
 async function recheckList(){
@@ -954,7 +1095,7 @@ async function resolveDraft(){
   const hintHost=m&&m.type==="exact"?m.host:null;const hintProvider=m&&m.type==="exact"?m.provider:null;
   const slugHint=hintSlug||(m&&m.score<=1?m.slug:"");
   setWorking(true);cancelFlag=false;
-  const found=await findWorkingStream(name,slugHint,hintHost,(s,i,n,lab)=>setStatus(`🔍 « ${name} » — ${lab} ${i}/${n} : ${s}`,"info"),hintProvider);
+  const found=await findWorkingStream(name,slugHint,hintHost,(s,i,n,lab)=>setStatus(`🔍 « ${name} » — ${lab} ${i}/${n} : ${s}`,"info"),hintProvider,+$("famDepth").value||32);
   setWorking(false);
   if(!found){setStatus(`❌ Aucune variante fonctionnelle pour « ${name} ».`,"err");return null;}
   lastResolved={name,hint:hintSlug,found};return found;
@@ -1140,7 +1281,7 @@ function showAllAliases(){
   const body=$("aliasModalBody");body.innerHTML="";
   if(!channels.length)body.innerHTML=`<p style="color:var(--muted)">Ajoute des chaînes d'abord.</p>`;
   else{const total=channels.reduce((s,c)=>s+c.aliases.length,0);
-    body.innerHTML=`<p style="color:var(--muted);font-size:13px;">${channels.length} chaînes, <strong style="color:var(--cyan)">${total}</strong> alias.</p>`;
+    body.innerHTML=`<p style="color:var(--muted);font-size:13px;">${channels.length} chaînes, <strong style="color:var(--cyan)">${nf(total)}</strong> alias.</p>`;
     channels.forEach(ch=>{const d=document.createElement("div");d.style.cssText="padding:12px 0;border-bottom:1px solid var(--line);";
       d.innerHTML=`<strong style="display:block;margin-bottom:6px;">${esc(ch.name)}</strong><span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · ${esc(ch.category||"")}</span><div class="alias-list">${ch.aliases.slice(0,60).map(a=>`<span class="alias-tag">${esc(a)}</span>`).join("")}${ch.aliases.length>60?`<span class="alias-tag">+ ${ch.aliases.length-60}…</span>`:""}</div>`;
       body.appendChild(d);});}
@@ -1172,8 +1313,8 @@ $("test").onclick=testDraft;$("add").onclick=addDraft;
 $("recheck").onclick=recheckList;$("logosAuto").onclick=autoLogos;
 $("famRun").onclick=()=>{const f=FAMILIES.find(x=>x.id===$("famSelect").value);if(f)runFamily(f);};
 $("famBannerRun").onclick=()=>{if(bannerFamily)runFamily(bannerFamily);};
-$("famSelect").onchange=()=>{const f=FAMILIES.find(x=>x.id===$("famSelect").value);$("famInfo").textContent=f?`${f.members.length} chaînes · variantes combinatoires (marque × synonymes × séparateurs × suffixes) × ${PROVIDERS.length} fournisseurs.`:"";};
-$("famDepth").onchange=updatePastePreview;
+$("famSelect").onchange=refreshCounter;
+$("famDepth").onchange=()=>{refreshCounter();updatePastePreview();updateFamilyBanner($("newName").value);};
 $("clearList").onclick=()=>{if(!channels.length||working)return;const prev=channels.slice();channels=[];stopPlayback();save();renderList();toast("Liste vidée.",()=>{channels=prev;save();renderList();});};
 $("copy").onclick=async()=>{if(!$("url").value)return;const ok=await copyText($("url").value);setStatus(ok?"✅ URL copiée.":"Copie impossible.","ok");};
 $("showAliases").onclick=showAllAliases;
@@ -1193,13 +1334,14 @@ dropZone.ondrop=e=>{e.preventDefault();dropZone.classList.remove("dragover");if(
 fileInput.onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value="";};
 async function importFile(file){if(working)return;const text=await file.text();const items=parseFile(text,file.name);if(!items.length){setStatus("⚠️ Aucune chaîne dans le fichier.","err");return;}switchTab("file");const cap=+$("famDepth").value||32;runBatch(expandFamilies(items,cap),{cap});}
 $("mergeList").onclick=mergeResults;
-document.addEventListener("keydown",e=>{if(e.key==="Escape")["aliasModal","editModal","srcModal","expModal"].forEach(id=>$(id).classList.remove("active"));});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["aliasModal","editModal","srcModal","expModal","varModal"].forEach(id=>$(id).classList.remove("active"));});
 
 /* init */
 $("catOptions").innerHTML=CATEGORIES.map(c=>`<option value="${esc(c)}">`).join("");
-$("famSelect").innerHTML=FAMILIES.map(f=>`<option value="${f.id}">${esc(f.label)} (${f.members.length})</option>`).join("");
-$("famSelect").value="canalplus";$("famSelect").onchange();
-buildSources();load();renderList();updatePastePreview();
+const famOpts=FAMILIES.map(f=>`<option value="${f.id}">${esc(f.label)} (${f.members.length})</option>`).join("");
+$("famSelect").innerHTML=famOpts;$("varFam").innerHTML=famOpts;
+$("famSelect").value="canalplus";$("varFam").value="canalplus";$("varDepth").value="32";
+buildSources();load();renderList();refreshCounter();updatePastePreview();
 if(channels.length)select(channels[0]);else stopPlayback();
 </script>
 </body>
