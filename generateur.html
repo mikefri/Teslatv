@@ -3,115 +3,266 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chaînes HLS – Variantes & Vérification réelle</title>
+<title>Régie HLS — Chaînes, Variantes & Vérification réelle</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
-  :root {
-    --bg: #eef1f4; --panel: #fff; --ink: #1b2733; --muted: #5d6b78;
-    --line: #d3dae1; --accent: #0f6e8c; --accent-ink: #fff; --sel: #e0eff4;
-    --screen: #000; --success: #008f39; --warning: #b7791f; --danger: #c0392b;
+  :root{
+    --bg0:#06090f; --bg1:#0a101b; --surface:#0f1725; --surface2:#141e30;
+    --line:#1f2c44; --line2:#2a3b58;
+    --ink:#e9eef6; --muted:#8b9bb2;
+    --cyan:#2dd4ee; --blue:#4f8dff; --magenta:#ff5fa8; --green:#3ddc84;
+    --amber:#ffb224; --red:#ff5c5c; --yellow:#ffd84d;
+    --primary-ink:#03121c;
+    --grad:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--magenta));
+    --bars:linear-gradient(90deg,#c9d2dd 0 14.28%,var(--yellow) 0 28.57%,var(--cyan) 0 42.85%,var(--green) 0 57.14%,var(--magenta) 0 71.42%,var(--red) 0 85.71%,var(--blue) 0 100%);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141a20; --panel: #1c242c; --ink: #e6ebf0; --muted: #93a1ae;
-      --line: #2f3b46; --accent: #4cb4d2; --accent-ink: #0b1a21; --sel: #23394a;
-      --success: #48bb78; --warning: #ecc94b; --danger: #fc8181;
-    }
+  *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line2) var(--bg1);}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:var(--bg1)}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--blue));border-radius:8px;border:2px solid var(--bg1)}
+  ::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--magenta),var(--blue))}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg0);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:"";position:fixed;inset:-25%;z-index:-2;pointer-events:none;
+    background:radial-gradient(42% 34% at 18% 12%,rgba(45,212,238,.14),transparent 70%),
+               radial-gradient(38% 32% at 84% 88%,rgba(255,95,168,.11),transparent 70%),
+               radial-gradient(30% 26% at 70% 20%,rgba(79,141,255,.10),transparent 70%);
+    animation:drift 28s ease-in-out infinite alternate;}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");}
+  @keyframes drift{from{transform:translate3d(-2%,-1%,0) rotate(-1deg)}to{transform:translate3d(2%,2%,0) rotate(1deg)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  @keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(220%)}}
+  @keyframes flicker{0%,100%{opacity:.22}50%{opacity:.3}}
+  @keyframes itemIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+  @keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes shimmer{from{background-position:0 0}to{background-position:28px 0}}
+
+  header.top{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:12px 20px;background:rgba(8,12,20,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);animation:rise .5s ease both;}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0;}
+  .brand svg{width:30px;height:30px;flex:none;filter:drop-shadow(0 0 8px rgba(45,212,238,.55));}
+  .brand h1{font-size:17px;margin:0;letter-spacing:.14em;font-weight:800;}
+  .brand h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.06em;font-weight:400;}
+  .bars{position:relative;display:flex;height:6px;border-radius:4px;overflow:hidden;flex:1;min-width:120px;max-width:280px;background:var(--bars);box-shadow:0 0 14px rgba(45,212,238,.25);}
+  .bars::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sweep 4.5s linear infinite;}
+  .hb-chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
+  .hb{display:flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font-size:12px;color:var(--muted);}
+  .hb strong{color:var(--cyan);font-size:14px;}
+  .hb .dot{width:8px;height:8px;border-radius:50%;background:var(--line2);}
+  .hb.live{border-color:rgba(255,92,92,.5);color:var(--red);}
+  .hb.live .dot{background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite;}
+
+  .app{display:grid;grid-template-columns:minmax(330px,410px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
+  section.panel{background:linear-gradient(180deg,var(--surface),rgba(15,23,37,.86));border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04);animation:rise .6s ease both;}
+  section.panel:nth-child(2){animation-delay:.08s}
+  h2{font-size:12px;margin:20px 0 8px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:8px;}
+  h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--grad);box-shadow:0 0 8px rgba(45,212,238,.5);}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .panel-head h2{margin:0}
+  .count-badge{font-size:12px;font-weight:700;color:var(--primary-ink);background:var(--grad);padding:3px 10px;border-radius:999px;}
+
+  .toolbar{display:flex;gap:8px;margin-top:12px;}
+  .toolbar input{flex:1}
+  .toolbar select{width:118px;flex:none}
+  ul#list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:300px;background:var(--bg1);}
+  #list li{display:flex;border-bottom:1px solid var(--line);animation:itemIn .3s ease both;}
+  #list li:last-child{border-bottom:0}
+  #list li.dragover{box-shadow:inset 0 2px 0 var(--cyan);}
+  #list .main{all:unset;flex:1;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;min-width:0;}
+  #list .main:hover{background:rgba(45,212,238,.07)}
+  #list .main[aria-current="true"]{background:rgba(45,212,238,.12);box-shadow:inset 3px 0 0 var(--cyan);}
+  #list .vdot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 7px var(--green);flex:none;}
+  #list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+  #list small{color:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:11px;flex:none;}
+  #list .del{all:unset;padding:0 12px;cursor:pointer;color:var(--muted);font-size:13px;}
+  #list .del:hover{color:var(--red);background:rgba(255,92,92,.08)}
+  #list li[draggable="true"] .main{cursor:grab}
+  .empty{display:block;padding:18px 14px;color:var(--muted);font-size:13px;text-align:center;}
+  .empty b{color:var(--cyan)}
+
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px;letter-spacing:.03em;}
+  input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--bg1);color:var(--ink);font:inherit;transition:border-color .2s,box-shadow .2s;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(45,212,238,.18);}
+  textarea{font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical;word-break:break-all;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .row>*{flex:1;min-width:104px;}
+  .btn{padding:9px 13px;border:1px solid transparent;background:var(--grad);color:var(--primary-ink);border-radius:9px;cursor:pointer;font:inherit;font-weight:700;text-align:center;text-decoration:none;transition:transform .15s,box-shadow .2s,opacity .2s;box-shadow:0 4px 16px rgba(45,212,238,.22);}
+  .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 22px rgba(45,212,238,.35);}
+  .btn:active:not(:disabled){transform:scale(.98)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;}
+  .btn.alt{background:transparent;color:var(--cyan);border-color:var(--line2);box-shadow:none;}
+  .btn.alt:hover:not(:disabled){background:rgba(45,212,238,.09);border-color:var(--cyan);}
+  .btn.danger{background:transparent;color:var(--red);border-color:rgba(255,92,92,.4);box-shadow:none;}
+  .btn.danger:hover:not(:disabled){background:rgba(255,92,92,.1);}
+  .btn.small{padding:5px 9px;font-size:12px;border-radius:7px;}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .chip{padding:6px 11px;border:1px solid var(--line2);border-radius:999px;background:var(--surface2);color:var(--ink);font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:border-color .2s,transform .15s;}
+  .chip:hover{border-color:var(--cyan);transform:translateY(-1px);}
+  .chip .score{font-size:10px;padding:2px 6px;border-radius:5px;font-weight:800;}
+  .score.exact{background:rgba(61,220,132,.18);color:var(--green);}
+  .score.close{background:rgba(255,178,36,.18);color:var(--amber);}
+  .score.alias{background:rgba(79,141,255,.18);color:var(--blue);}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;}
+  .hint code{color:var(--cyan);font-family:ui-monospace,monospace;}
+
+  .player-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .player-head strong{font-size:19px;letter-spacing:.02em;}
+  .onair{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted);}
+  .onair .dot{width:9px;height:9px;border-radius:50%;background:var(--line2);}
+  .onair.live{color:var(--red);}
+  .onair.live .dot{background:var(--red);box-shadow:0 0 12px var(--red);animation:blink 1.2s infinite;}
+  .screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;margin-top:10px;border:1px solid var(--line2);box-shadow:0 0 0 1px rgba(45,212,238,.08),0 14px 44px rgba(0,0,0,.6),0 0 34px rgba(45,212,238,.1);}
+  video{width:100%;height:100%;display:block;background:#000;}
+  .mire{position:absolute;inset:0;display:flex;flex-direction:column;transition:opacity .4s;}
+  .mire.hidden{opacity:0;pointer-events:none;}
+  .mire-bars{height:60%;background:var(--bars);}
+  .mire-bottom{flex:1;background:linear-gradient(90deg,var(--blue) 0 14.28%,#0a0a0a 0 28.57%,var(--magenta) 0 42.85%,#0a0a0a 0 57.14%,var(--cyan) 0 71.42%,#0a0a0a 0 85.71%,#3a3a3a 0 100%);}
+  .mire-center{position:absolute;inset:0;display:grid;place-items:center;}
+  .mire-card{background:rgba(6,9,15,.78);backdrop-filter:blur(7px);border:1px solid var(--line2);border-radius:13px;padding:16px 26px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  .mire-card .ico{font-size:26px;}
+  #mireLabel{font-weight:800;letter-spacing:.22em;font-size:15px;margin-top:6px;color:var(--cyan);}
+  .mire.err #mireLabel{color:var(--red);}
+  #mireSub{font-size:12px;color:var(--muted);margin-top:4px;}
+  .scanlines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px);animation:flicker 3.5s infinite;}
+
+  .status{margin-top:10px;font-size:13.5px;color:var(--muted);min-height:1.5em;}
+  .status.err{color:var(--red);} .status.ok{color:var(--green);} .status.info{color:var(--blue);}
+
+  .tabs{display:flex;gap:5px;background:var(--bg1);padding:5px;border-radius:11px;border:1px solid var(--line);margin-top:16px;}
+  .tab{all:unset;flex:1;text-align:center;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted);transition:color .2s,background .2s;}
+  .tab:hover{color:var(--ink);}
+  .tab.active{background:var(--grad);color:var(--primary-ink);font-weight:800;box-shadow:0 3px 12px rgba(45,212,238,.3);}
+  .tabpane{margin-top:12px;}
+  .tabpane[hidden]{display:none;}
+  #pasteArea{min-height:158px;}
+  .parse-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;}
+  .parse-count{font-size:12px;font-weight:800;color:var(--cyan);background:rgba(45,212,238,.12);border:1px solid rgba(45,212,238,.35);padding:4px 11px;border-radius:999px;}
+  #parseChips{display:flex;flex-wrap:wrap;gap:5px;max-height:76px;overflow-y:auto;flex:1;min-width:0;}
+  #parseChips .pchip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);font-family:ui-monospace,monospace;}
+  .opts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:11px;}
+  .switch{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;color:var(--ink);user-select:none;}
+  .switch input{position:absolute;opacity:0;width:0;}
+  .switch .track{width:38px;height:21px;border-radius:999px;background:var(--line2);position:relative;transition:background .2s;flex:none;}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s;}
+  .switch input:checked+.track{background:var(--grad);}
+  .switch input:checked+.track::after{transform:translateX(17px);background:#fff;}
+  .switch input:focus-visible+.track{outline:2px solid var(--cyan);outline-offset:2px;}
+
+  .drop-zone{border:2px dashed var(--line2);border-radius:13px;padding:26px 18px;text-align:center;cursor:pointer;background:var(--bg1);transition:border-color .2s,background .2s;}
+  .drop-zone:hover,.drop-zone.dragover{border-color:var(--cyan);background:rgba(45,212,238,.06);}
+  .drop-zone strong{font-size:14px;}
+  .drop-zone p{margin:5px 0 0;color:var(--muted);font-size:12.5px;}
+
+  .progress-container{margin-top:14px;display:none;}
+  .progress-container.active{display:block;animation:rise .3s ease both;}
+  .progress-text{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;align-items:center;}
+  .progress-text .right{display:flex;gap:9px;align-items:center;}
+  #progressPercent{font-weight:800;color:var(--cyan);}
+  .progress-bar{height:8px;background:var(--bg1);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:6px;}
+  .progress-fill{height:100%;width:0%;background:var(--grad);transition:width .25s;position:relative;}
+  .progress-fill::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 7px,transparent 7px 14px);animation:shimmer .7s linear infinite;}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px;}
+  .stat{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px 6px;text-align:center;}
+  .stat-value{font-size:21px;font-weight:800;display:block;}
+  .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;}
+
+  .table-wrap{overflow:auto;max-height:340px;margin-top:12px;border:1px solid var(--line);border-radius:12px;}
+  .results-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .results-table th{position:sticky;top:0;z-index:2;text-align:left;padding:9px 10px;background:var(--surface2);border-bottom:1px solid var(--line2);font-weight:700;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+  .results-table td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .results-table tr:last-child td{border-bottom:0}
+  .results-table tbody tr:hover{background:rgba(45,212,238,.05);}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;}
+  .badge.ok{background:rgba(61,220,132,.16);color:var(--green);}
+  .badge.var{background:rgba(255,95,168,.16);color:var(--magenta);}
+  .badge.err{background:rgba(255,92,92,.16);color:var(--red);}
+  .badge.info{background:rgba(79,141,255,.16);color:var(--blue);}
+  .slug-cell{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);word-break:break-all;}
+  .alias-cell{font-size:11px;color:var(--muted);}
+  .rowacts{display:flex;gap:5px;}
+
+  .modal{display:none;position:fixed;inset:0;background:rgba(3,6,11,.72);backdrop-filter:blur(5px);z-index:100;justify-content:center;align-items:center;padding:20px;}
+  .modal.active{display:flex;}
+  .modal-content{background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:22px;max-width:720px;width:100%;max-height:82vh;overflow-y:auto;box-shadow:0 30px 90px rgba(0,0,0,.7);animation:rise .3s ease both;}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .modal-header h2{margin:0}
+  .modal-close{all:unset;font-size:24px;cursor:pointer;color:var(--muted);padding:0 6px;}
+  .modal-close:hover{color:var(--red);}
+  .alias-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .alias-tag{padding:4px 10px;background:var(--surface2);border:1px solid var(--line2);border-radius:6px;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);}
+
+  #toasts{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:9px;max-width:min(420px,calc(100vw - 36px));}
+  .toast{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:11px;padding:11px 14px;font-size:13px;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:toastIn .3s ease both;}
+  .toast.out{opacity:0;transform:translateY(8px);transition:all .3s;}
+  .toast span{flex:1;}
+
+  @media (max-width:1020px){
+    .app{grid-template-columns:1fr;}
+    section.panel:nth-child(2){order:-1;}
+    .bars{max-width:none;}
+    #toasts{left:18px;right:18px;max-width:none;}
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
-  .app { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 16px; max-width: 1400px; margin: 0 auto; padding: 16px; min-height: 100vh; }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; display: flex; flex-direction: column; }
-  h1 { font-size: 18px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-  h2 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-  ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; max-height: 280px; overflow-y: auto; }
-  li { display: flex; border-bottom: 1px solid var(--line); }
-  li:last-child { border-bottom: 0; }
-  li .main { all: unset; flex: 1; display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; cursor: pointer; min-width: 0; }
-  li .main:hover { background: var(--sel); }
-  li .main[aria-current="true"] { background: var(--sel); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
-  li .del { all: unset; padding: 0 12px; cursor: pointer; color: var(--muted); font-size: 13px; }
-  li .del:hover { color: var(--danger); background: var(--sel); }
-  li small { color: var(--muted); font-weight: 400; font-family: ui-monospace, monospace; font-size: 12px; }
-  .empty { padding: 14px; color: var(--muted); font-size: 13px; text-align: center; }
-  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
-  textarea { font: 13px/1.4 ui-monospace, Consolas, monospace; resize: vertical; word-break: break-all; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .row > * { flex: 1; min-width: 110px; }
-  .btn { padding: 8px 12px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 6px; cursor: pointer; font: inherit; text-align: center; text-decoration: none; transition: opacity 0.2s; }
-  .btn:hover:not(:disabled) { opacity: 0.9; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn.alt { background: transparent; color: var(--accent); }
-  .btn.alt:hover:not(:disabled) { background: var(--sel); }
-  .btn.small { padding: 4px 8px; font-size: 12px; }
-  .btn.danger { border-color: var(--danger); color: var(--danger); background: transparent; }
-  .screen { aspect-ratio: 16/9; background: var(--screen); border-radius: 6px; overflow: hidden; margin-top: 8px; }
-  video { width: 100%; height: 100%; display: block; background: var(--screen); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
-  .chip:hover { border-color: var(--accent); background: var(--sel); }
-  .chip .score { font-size: 10px; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
-  .score.exact { background: rgba(0,143,57,.2); color: var(--success); }
-  .score.close { background: rgba(183,121,31,.2); color: var(--warning); }
-  .score.alias { background: rgba(15,110,140,.2); color: var(--accent); }
-  .status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 1.4em; }
-  .status.err { color: var(--danger); }
-  .status.ok { color: var(--success); }
-  .player-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-  .player-head strong { font-size: 18px; }
-  .drop-zone { border: 2px dashed var(--line); border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; background: var(--bg); }
-  .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: var(--sel); }
-  .drop-zone p { margin: 4px 0; color: var(--muted); font-size: 13px; }
-  .drop-zone strong { color: var(--ink); font-size: 14px; }
-  .progress-container { margin-top: 10px; display: none; }
-  .progress-container.active { display: block; }
-  .progress-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
-  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
-  .progress-text { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  .results-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-  .results-table th { text-align: left; padding: 8px; background: var(--bg); border-bottom: 2px solid var(--line); font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; }
-  .results-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  .results-table tr:hover { background: var(--sel); }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
-  .badge.ok { background: rgba(0,143,57,.2); color: var(--success); }
-  .badge.warn { background: rgba(183,121,31,.2); color: var(--warning); }
-  .badge.err { background: rgba(192,57,43,.2); color: var(--danger); }
-  .badge.info { background: rgba(15,110,140,.2); color: var(--accent); }
-  .slug-cell { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); word-break: break-all; }
-  .alias-cell { font-size: 11px; color: var(--muted); }
-  .stats { display: flex; gap: 12px; padding: 10px; background: var(--bg); border-radius: 6px; margin-top: 10px; flex-wrap: wrap; }
-  .stat { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 60px; }
-  .stat-value { font-size: 18px; font-weight: bold; }
-  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
-  .modal.active { display: flex; }
-  .modal-content { background: var(--panel); border-radius: 8px; padding: 20px; max-width: 700px; width: 100%; max-height: 80vh; overflow-y: auto; }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-  .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--muted); }
-  .alias-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .alias-tag { padding: 4px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12px; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important;}
+  }
 </style>
 </head>
 <body>
-<div class="app">
-  <!-- ===== PANNEAU GAUCHE ===== -->
-  <section>
-    <h1>📺 Mes Chaînes <small id="count" style="font-size:12px;color:var(--muted);font-weight:normal;"></small></h1>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="8" r="2.4" fill="#2dd4ee"/>
+      <path d="M12 10.5V21M8.5 21h7" stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M7.2 3.4a6.8 6.8 0 0 0 0 9.2M16.8 3.4a6.8 6.8 0 0 1 0 9.2" stroke="#2dd4ee" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M4.4 1.6a10 10 0 0 0 0 12.8M19.6 1.6a10 10 0 0 1 0 12.8" stroke="#ff5fa8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+    </svg>
+    <div>
+      <h1>RÉGIE <em>HLS</em></h1>
+      <small>Chaînes françaises · variantes · vérification réelle</small>
+    </div>
+  </div>
+  <div class="bars" aria-hidden="true"></div>
+  <div class="hb-chips">
+    <div class="hb"><strong id="hbCount">0</strong> chaînes vérifiées</div>
+    <div class="hb" id="hbLive"><span class="dot"></span><span id="hbLiveTxt">STANDBY</span></div>
+  </div>
+</header>
+
+<main class="app">
+  <!-- ============ PANNEAU GAUCHE ============ -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Mes chaînes</h2>
+      <span class="count-badge" id="count">0</span>
+    </div>
+    <div class="toolbar">
+      <input id="filter" placeholder="Filtrer la liste…" autocomplete="off" aria-label="Filtrer la liste">
+      <select id="sort" aria-label="Trier">
+        <option value="ajout">Ordre d'ajout</option>
+        <option value="nom">Nom A→Z</option>
+        <option value="hote">Hôte CDN</option>
+      </select>
+    </div>
     <ul id="list"></ul>
+    <p class="hint" id="dragHint">Glisse les lignes pour réordonner (en ordre d'ajout).</p>
     <div class="row">
       <button class="btn alt small" id="recheck">🔄 Revérifier</button>
-      <button class="btn alt small" id="exportList">💾 Ma liste (.m3u)</button>
+      <button class="btn alt small" id="exportList">💾 Ma liste</button>
       <button class="btn small danger" id="clearList">🗑️ Vider</button>
     </div>
 
-    <h2>🔗 Lien de la chaîne</h2>
+    <h2>Lien de la chaîne</h2>
     <label for="host">Hôte CDN</label>
     <select id="host">
       <option value="auto">Auto (hôte d'origine)</option>
-      <option value="r">r (Recommandé / Round-robin)</option>
+      <option value="r">r (round-robin)</option>
       <option value="n-2-1">n-2-1</option>
       <option value="n-2-2">n-2-2</option>
       <option value="n-5-1">n-5-1</option>
@@ -124,641 +275,762 @@
       <a class="btn alt" id="open" target="_blank" rel="noopener">🚀 Ouvrir</a>
     </div>
 
-    <h2>🔍 Recherche ultra-tolérante</h2>
-    <input id="newName" placeholder="Ex: tf1 hd, france2hd, ab un, chase peche..." autocomplete="off">
+    <h2>Recherche unitaire</h2>
+    <input id="newName" placeholder="Ex : tf1 hd, france2hd, ab un, chase peche…" autocomplete="off">
     <div class="chips" id="suggestions"></div>
     <input id="newSlug" placeholder="slug (optionnel, sinon deviné)" autocomplete="off" style="margin-top:8px;">
     <div class="row">
       <button class="btn alt" id="test">⚡ Tester</button>
       <button class="btn" id="add">➕ Ajouter</button>
     </div>
-    <p class="hint">Le test essaie réellement des dizaines de variantes de slug sur tous les hôtes. Seule une variante qui répond est ajoutée à la liste.</p>
+    <p class="hint">Le test essaie réellement des dizaines de variantes de slug sur tous les hôtes. Seule une variante qui répond est ajoutée.</p>
     <div class="row">
-      <button class="btn alt small" id="showAliases">📖 Voir les alias de ma liste</button>
+      <button class="btn alt small" id="showAliases">📖 Alias de ma liste</button>
     </div>
   </section>
 
-  <!-- ===== PANNEAU DROITE ===== -->
-  <section>
+  <!-- ============ PANNEAU DROIT ============ -->
+  <section class="panel">
     <div class="player-head">
       <strong id="title">Aperçu</strong>
-      <span id="sub" class="status" style="margin:0"></span>
+      <span class="onair" id="onair"><span class="dot"></span><span id="onairTxt">STANDBY</span></span>
     </div>
-    <div class="screen"><video id="video" controls playsinline muted></video></div>
-    <div class="status" id="status">Liste vide — ajoute une chaîne ou importe un fichier ci-dessous.</div>
+    <div class="screen">
+      <video id="video" controls playsinline muted></video>
+      <div class="mire" id="mire">
+        <div class="mire-bars"></div>
+        <div class="mire-bottom"></div>
+        <div class="mire-center">
+          <div class="mire-card">
+            <div class="ico">📡</div>
+            <div id="mireLabel">AUCUN SIGNAL</div>
+            <div id="mireSub">Colle une liste ou choisis une chaîne</div>
+          </div>
+        </div>
+        <div class="scanlines"></div>
+      </div>
+    </div>
+    <div class="status" id="status">Colle ta liste ci-dessous (ex : « 1 : TF1 ») puis lance la vérification.</div>
 
-    <h2>📥 Import & Vérification en masse</h2>
-    <div class="drop-zone" id="dropZone">
-      <strong>📂 Dépose un fichier ici ou clique pour sélectionner</strong>
-      <p>Formats : .m3u, .txt, .json, .csv — URLs complètes acceptées, ou juste des noms (variantes cherchées automatiquement).</p>
-      <input type="file" id="fileInput" accept=".m3u,.m3u8,.txt,.json,.csv" style="display:none">
+    <div class="tabs" role="tablist">
+      <button class="tab active" id="tabPasteBtn" role="tab" aria-selected="true">📋 Coller une liste</button>
+      <button class="tab" id="tabFileBtn" role="tab" aria-selected="false">📂 Importer un fichier</button>
+    </div>
+
+    <div class="tabpane" id="tabPaste" role="tabpanel">
+      <label for="pasteArea">Ta liste de recherche — numérotée, à puces, ou noms seuls</label>
+      <textarea id="pasteArea" rows="7" spellcheck="false">1 : TF1
+2 : France 2
+3 : France 3
+4 : France 4
+5 : France 5
+6 : M6
+7 : Arte</textarea>
+      <div class="parse-preview">
+        <span class="parse-count" id="parseCount">0 détectée</span>
+        <div id="parseChips"></div>
+      </div>
+      <div class="opts">
+        <label class="switch"><input type="checkbox" id="autoAdd" checked><span class="track"></span>Ajouter automatiquement les chaînes valides</label>
+      </div>
+      <div class="row">
+        <button class="btn" id="runPaste">⚡ Analyser &amp; vérifier</button>
+      </div>
+      <p class="hint">Formats acceptés : <code>1 : TF1</code>, <code>• 2 : France 2</code>, <code>3. M6</code>, <code>4) Arte</code>, noms seuls, ou <code>nom, URL</code>. Les numéros et puces sont ignorés.</p>
+    </div>
+
+    <div class="tabpane" id="tabFile" role="tabpanel" hidden>
+      <div class="drop-zone" id="dropZone">
+        <strong>📂 Dépose un fichier ici ou clique pour sélectionner</strong>
+        <p>.m3u · .m3u8 · .txt · .json · .csv — URLs complètes acceptées, ou juste des noms.</p>
+        <input type="file" id="fileInput" accept=".m3u,.m3u8,.txt,.json,.csv" style="display:none">
+      </div>
     </div>
 
     <div class="progress-container" id="progressContainer">
       <div class="progress-text">
-        <span id="progressLabel">Vérification...</span>
-        <span style="display:flex;gap:8px;align-items:center;">
-          <span id="progressPercent">0%</span>
-          <button class="btn small alt" id="cancelScan" type="button">✋ Annuler</button>
-        </span>
+        <span id="progressLabel">Vérification…</span>
+        <span class="right"><span id="progressPercent">0%</span><button class="btn small alt" id="cancelScan" type="button">✋ Annuler</button></span>
       </div>
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
     </div>
 
-    <div class="stats" id="stats" style="display:none">
+    <div class="stats" id="stats" hidden>
       <div class="stat"><span class="stat-value" id="statTotal">0</span><span class="stat-label">Total</span></div>
-      <div class="stat"><span class="stat-value" style="color:var(--success)" id="statOk">0</span><span class="stat-label">Valides</span></div>
-      <div class="stat"><span class="stat-value" style="color:var(--warning)" id="statWarn">0</span><span class="stat-label">Trouvées</span></div>
-      <div class="stat"><span class="stat-value" style="color:var(--danger)" id="statErr">0</span><span class="stat-label">Erreurs</span></div>
+      <div class="stat"><span class="stat-value" style="color:var(--green)" id="statOk">0</span><span class="stat-label">Valides</span></div>
+      <div class="stat"><span class="stat-value" style="color:var(--magenta)" id="statWarn">0</span><span class="stat-label">Trouvées</span></div>
+      <div class="stat"><span class="stat-value" style="color:var(--red)" id="statErr">0</span><span class="stat-label">Erreurs</span></div>
     </div>
 
-    <div style="overflow-x:auto">
-      <table class="results-table" id="resultsTable" style="display:none">
+    <div class="table-wrap" id="tableWrap" hidden>
+      <table class="results-table" id="resultsTable">
         <thead><tr><th>Nom original</th><th>Slug / URL</th><th>Hôte</th><th>Statut</th><th>Actions</th></tr></thead>
         <tbody id="resultsBody"></tbody>
       </table>
     </div>
 
-    <div class="row" id="exportRow" style="display:none;margin-top:12px;">
+    <div class="row" id="exportRow" hidden>
       <button class="btn alt" id="exportValid">💾 Valides (.m3u)</button>
       <button class="btn alt" id="exportAll">📦 Tout (.m3u)</button>
-      <button class="btn" id="mergeList">🔀 Ajouter les valides à ma liste</button>
+      <button class="btn" id="mergeList">🔀 Ajouter les valides</button>
     </div>
   </section>
-</div>
+</main>
 
 <div class="modal" id="aliasModal">
   <div class="modal-content">
     <div class="modal-header">
-      <h2 style="margin:0">📖 Alias de ma liste</h2>
-      <button class="modal-close" id="closeModal">×</button>
+      <h2>📖 Alias de ma liste</h2>
+      <button class="modal-close" id="closeModal" aria-label="Fermer">×</button>
     </div>
     <div id="aliasModalBody"></div>
   </div>
 </div>
 
+<div id="toasts"></div>
+
 <script>
 "use strict";
-// ============================================================
-// 1. CONFIG & ÉTAT
-// ============================================================
-const ALL_HOSTS = ["r", "n-2-1", "n-2-2", "n-5-1", "n-5-2"];
-const cdnUrl = (host, slug) => `https://${host}.eu.cdn-redge.media/livehls/oeu/mt/live/${slug}/live.livx/playlist.m3u8`;
-const STORE_KEY = "hlsChaines_v2";
-
-let channels = [];          // la liste de l'utilisateur (uniquement des chaînes vérifiées)
-let current = null, hls = null;
-let importResults = [];
-let working = false, cancelFlag = false;
-let lastResolved = null;    // cache du dernier test réussi
-
+/* ================= 1. CONFIG & ÉTAT ================= */
+const ALL_HOSTS = ["r","n-2-1","n-2-2","n-5-1","n-5-2"];
+const cdnUrl = (host,slug)=>`https://${host}.eu.cdn-redge.media/livehls/oeu/mt/live/${slug}/live.livx/playlist.m3u8`;
+const STORE_KEY = "regieHls_v3";
+let channels = [], current = null, hls = null, importResults = [];
+let working = false, cancelFlag = false, lastResolved = null, dragKey = null;
 const $ = id => document.getElementById(id);
 const video = $("video");
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-// ============================================================
-// 2. NORMALISATION & LEVENSHTEIN
-// ============================================================
-function deaccent(s) {
-  return String(s).toLowerCase()
-    .replace(/œ/g, "oe").replace(/æ/g, "ae")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
-const NUM_WORDS = {un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6",sept:"7",huit:"8",neuf:"9",dix:"10",onze:"11",douze:"12",treize:"13",quatorze:"14",quinze:"15",seize:"16"};
-const NOISE = new Set(["hd","fhd","sd","uhd","fullhd","hevc","chaine","channel","fr","french","tv"]);
-
-function normalize(str) {
-  let s = deaccent(str);
-  s = s.replace(/\+/g, " plus ").replace(/&/g, " et ").replace(/['’`]/g, " ");
-  s = s.replace(/[^a-z0-9]+/g, " ").trim();
-  s = s.replace(/\bvingt cinq\b/g, "25").replace(/\bvingt deux\b/g, "22").replace(/\bvingt et un\b/g, "21");
-  s = s.split(" ").map(w => NUM_WORDS[w] || w).join(" ");
-  s = s.replace(/\b(1er|1ere|premier|premiere)\b/g, "1");
-  s = s.replace(/([a-z])([0-9])/g, "$1 $2").replace(/([0-9])([a-z])/g, "$1 $2");
-  let words = s.split(" ").filter(w => w && !NOISE.has(w));
-  if (!words.length) words = s.split(" ").filter(Boolean);
-  while (words.length > 1 && ["le","la","les","l"].includes(words[0])) words.shift();
+/* ================= 2. NORMALISATION ================= */
+function deaccent(s){return String(s).toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+const NUM_WORDS={un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6",sept:"7",huit:"8",neuf:"9",dix:"10",onze:"11",douze:"12",treize:"13",quatorze:"14",quinze:"15",seize:"16"};
+const NOISE=new Set(["hd","fhd","sd","uhd","fullhd","hevc","chaine","channel","fr","french","tv"]);
+function normalize(str){
+  let s=deaccent(str);
+  s=s.replace(/\+/g," plus ").replace(/&/g," et ").replace(/['’`]/g," ");
+  s=s.replace(/[^a-z0-9]+/g," ").trim();
+  s=s.replace(/\bvingt cinq\b/g,"25").replace(/\bvingt deux\b/g,"22").replace(/\bvingt et un\b/g,"21");
+  s=s.split(" ").map(w=>NUM_WORDS[w]||w).join(" ");
+  s=s.replace(/\b(1er|1ere|premier|premiere)\b/g,"1");
+  s=s.replace(/([a-z])([0-9])/g,"$1 $2").replace(/([0-9])([a-z])/g,"$1 $2");
+  let words=s.split(" ").filter(w=>w&&!NOISE.has(w));
+  if(!words.length)words=s.split(" ").filter(Boolean);
+  while(words.length>1&&["le","la","les","l"].includes(words[0]))words.shift();
   return words.join(" ");
 }
-
-function levenshtein(a, b) {
-  const m = [];
-  for (let i = 0; i <= b.length; i++) m[i] = [i];
-  for (let j = 0; j <= a.length; j++) m[0][j] = j;
-  for (let i = 1; i <= b.length; i++)
-    for (let j = 1; j <= a.length; j++)
-      m[i][j] = b[i-1] === a[j-1] ? m[i-1][j-1] : Math.min(m[i-1][j-1]+1, m[i][j-1]+1, m[i-1][j]+1);
+function levenshtein(a,b){
+  const m=[];for(let i=0;i<=b.length;i++)m[i]=[i];for(let j=0;j<=a.length;j++)m[0][j]=j;
+  for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)
+    m[i][j]=b[i-1]===a[j-1]?m[i-1][j-1]:Math.min(m[i-1][j-1]+1,m[i][j-1]+1,m[i-1][j]+1);
   return m[b.length][a.length];
 }
 
-// ============================================================
-// 3. GÉNÉRATEUR D'ALIAS (recherche) — très étendu
-// ============================================================
-function generateAliases(name, slug) {
-  const A = new Set();
-  const add = v => { v = String(v||"").trim().toLowerCase(); if (v.length > 1) A.add(v); };
-  add(name); add(slug);
-  const clean = deaccent(name).replace(/['’`]/g, " ");
-  const words = clean.replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
-  const forms = ws => [" ","_","-",""].map(sep => ws.join(sep));
-  const bases = new Set(forms(words));
-
-  if (["le","la","les","l"].includes(words[0])) forms(words.slice(1)).forEach(f => bases.add(f));
-  if (words[words.length-1] === "tv") forms(words.slice(0,-1)).forEach(f => bases.add(f));
-  else forms([...words,"tv"]).forEach(f => bases.add(f));
-  if (words.includes("et")) forms(words.filter(w => w !== "et")).forEach(f => bases.add(f));
-
-  const d2w = {1:"un",2:"deux",3:"trois",4:"quatre",5:"cinq",6:"six"};
-  const w2d = Object.fromEntries(Object.entries(d2w).map(([k,v]) => [v,k]));
-  forms(words.map(w => w2d[w] || w)).forEach(f => bases.add(f));
-  words.forEach((w,i) => { if (d2w[w]) { const a=[...words]; a[i]=d2w[w]; forms(a).forEach(f => bases.add(f)); } });
-  forms(words.map(w => ["premier","premiere","1er","1ere"].includes(w) ? "1" : w)).forEach(f => bases.add(f));
-  if (clean.includes("+")) forms(clean.replace(/\+/g,"plus").replace(/[^a-z0-9]+/g," ").trim().split(" ")).forEach(f => bases.add(f));
-
-  const quals = ["hd","fhd","sd","uhd","4k","fr","tv"];
-  [words.join(" "), words.join("_"), words.join("-"), words.join("")].forEach(b => {
-    quals.forEach(q => { add(b+q); add(b+" "+q); add(b+"_"+q); add(b+"-"+q); });
+/* ================= 3. ALIAS & VARIANTES ================= */
+function generateAliases(name,slug){
+  const A=new Set();const add=v=>{v=String(v||"").trim().toLowerCase();if(v.length>1)A.add(v);};
+  add(name);add(slug);
+  const clean=deaccent(name).replace(/['’`]/g," ");
+  const words=clean.replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+  const forms=ws=>[" ","_","-",""].map(sep=>ws.join(sep));
+  const bases=new Set(forms(words));
+  if(["le","la","les","l"].includes(words[0]))forms(words.slice(1)).forEach(f=>bases.add(f));
+  if(words[words.length-1]==="tv")forms(words.slice(0,-1)).forEach(f=>bases.add(f));else forms([...words,"tv"]).forEach(f=>bases.add(f));
+  if(words.includes("et"))forms(words.filter(w=>w!=="et")).forEach(f=>bases.add(f));
+  const d2w={1:"un",2:"deux",3:"trois",4:"quatre",5:"cinq",6:"six"};
+  const w2d=Object.fromEntries(Object.entries(d2w).map(([k,v])=>[v,k]));
+  forms(words.map(w=>w2d[w]||w)).forEach(f=>bases.add(f));
+  words.forEach((w,i)=>{if(d2w[w]){const a=[...words];a[i]=d2w[w];forms(a).forEach(f=>bases.add(f));}});
+  forms(words.map(w=>["premier","premiere","1er","1ere"].includes(w)?"1":w)).forEach(f=>bases.add(f));
+  if(clean.includes("+"))forms(clean.replace(/\+/g,"plus").replace(/[^a-z0-9]+/g," ").trim().split(" ")).forEach(f=>bases.add(f));
+  ["hd","fhd","sd","uhd","4k","fr","tv"].forEach(q=>{
+    [words.join(" "),words.join("_"),words.join("-"),words.join("")].forEach(b=>{add(b+q);add(b+" "+q);add(b+"_"+q);add(b+"-"+q);});
   });
   bases.forEach(add);
   return [...A];
 }
-
-// ============================================================
-// 4. GÉNÉRATEUR DE VARIANTES DE SLUG (test URL) — ordonné
-// ============================================================
-function generateSlugVariants(name, hint) {
-  const out = [];
-  const push = s => {
-    s = String(s||"").toLowerCase().replace(/[^a-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");
-    if (s && !out.includes(s)) out.push(s);
-  };
-  if (hint) push(hint);
-  const clean = deaccent(name).replace(/['’`]/g, "");
-  const words = clean.replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
-  const wordsSp = deaccent(name).replace(/['’`]/g," ").replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
-  const cores = [];
-  const addForms = ws => ["_",""].forEach(sep => cores.push(ws.join(sep)));
-  addForms(words); addForms(wordsSp);
-  let w2 = words;
-  if (["le","la","les","l"].includes(words[0])) { w2 = words.slice(1); addForms(w2); }
-  if (words[words.length-1] === "tv") addForms(words.slice(0,-1));
-  if (words.includes("et")) addForms(words.filter(w => w !== "et"));
-  const d2w = {1:"un",2:"deux",3:"trois",4:"quatre",5:"cinq",6:"six"};
-  const w2d = {un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6"};
-  cores.push(words.map(w => w2d[w] || w).join("_"));
-  words.forEach((w,i) => { if (d2w[w]) { const a=[...words]; a[i]=d2w[w]; cores.push(a.join("_")); } });
-  cores.push(words.map(w => ["1er","1ere","premier"].includes(w) ? "premiere" : w).join("_"));
-  const seen = new Set();
-  const uniq = cores.filter(c => c && !seen.has(c) && seen.add(c));
+function generateSlugVariants(name,hint){
+  const out=[];const push=s=>{s=String(s||"").toLowerCase().replace(/[^a-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"");if(s&&!out.includes(s))out.push(s);};
+  if(hint)push(hint);
+  const clean=deaccent(name).replace(/['’`]/g,"");
+  const words=clean.replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+  const wordsSp=deaccent(name).replace(/['’`]/g," ").replace(/\+/g," plus ").replace(/&/g," et ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+  const cores=[];const addForms=ws=>["_",""].forEach(sep=>cores.push(ws.join(sep)));
+  addForms(words);addForms(wordsSp);
+  if(["le","la","les","l"].includes(words[0]))addForms(words.slice(1));
+  if(words[words.length-1]==="tv")addForms(words.slice(0,-1));
+  if(words.includes("et"))addForms(words.filter(w=>w!=="et"));
+  const d2w={1:"un",2:"deux",3:"trois",4:"quatre",5:"cinq",6:"six"};
+  const w2d={un:"1",une:"1",deux:"2",trois:"3",quatre:"4",cinq:"5",six:"6"};
+  cores.push(words.map(w=>w2d[w]||w).join("_"));
+  words.forEach((w,i)=>{if(d2w[w]){const a=[...words];a[i]=d2w[w];cores.push(a.join("_"));}});
+  cores.push(words.map(w=>["1er","1ere","premier"].includes(w)?"premiere":w).join("_"));
+  const seen=new Set();const uniq=cores.filter(c=>c&&!seen.has(c)&&seen.add(c));
   uniq.forEach(push);
-  ["_hd","hd","_fhd","_fr","fr","_sd","_uhd","_4k"].forEach(suf => uniq.slice(0,6).forEach(c => push(c+suf)));
-  return out.slice(0, 48);
+  ["_hd","hd","_fhd","_fr","fr","_sd","_uhd","_4k"].forEach(suf=>uniq.slice(0,6).forEach(c=>push(c+suf)));
+  return out.slice(0,48);
 }
 
-// ============================================================
-// 5. MATCHING & SUGGESTIONS (sur la liste de l'utilisateur)
-// ============================================================
-function scoreMatch(nq, nAlias) {
-  if (nAlias === nq) return { score: 0, type: "exact" };
-  if (nq.length >= 3 && (nAlias.includes(nq) || nq.includes(nAlias))) return { score: 1, type: "partiel" };
-  return { score: 2 + levenshtein(nAlias, nq), type: "approximatif" };
+/* ================= 4. MATCHING ================= */
+function scoreMatch(nq,nAlias){
+  if(nAlias===nq)return{score:0,type:"exact"};
+  if(nq.length>=3&&(nAlias.includes(nq)||nq.includes(nAlias)))return{score:1,type:"partiel"};
+  return{score:2+levenshtein(nAlias,nq),type:"approximatif"};
 }
-function maxDist(len) { return len <= 3 ? 1 : len <= 6 ? 2 : len <= 10 ? 3 : 4; }
-
-function findBestMatch(name) {
-  if (!name || !name.trim() || !channels.length) return null;
-  const nq = normalize(name);
-  let best = null, bestScore = 999, bestAlias = "";
-  for (const ch of channels) {
-    for (const alias of ch.aliases) {
-      const { score, type } = scoreMatch(nq, normalize(alias));
-      if (score < bestScore) { bestScore = score; best = { ...ch, score, type }; bestAlias = alias; }
-    }
+const maxDist=len=>len<=3?1:len<=6?2:len<=10?3:4;
+function findBestMatch(name){
+  if(!name||!name.trim()||!channels.length)return null;
+  const nq=normalize(name);let best=null,bestScore=999,bestAlias="";
+  for(const ch of channels)for(const alias of ch.aliases){
+    const{score,type}=scoreMatch(nq,normalize(alias));
+    if(score<bestScore){bestScore=score;best={...ch,score,type};bestAlias=alias;}
   }
-  if (best && bestScore <= 2 + maxDist(nq.length)) return { ...best, matchedAlias: bestAlias };
+  if(best&&bestScore<=2+maxDist(nq.length))return{...best,matchedAlias:bestAlias};
   return null;
 }
-
-function getSmartSuggestions(query) {
-  if (!query.trim() || !channels.length) return [];
-  const nq = normalize(query);
-  const results = [];
-  for (const ch of channels) {
-    for (const alias of ch.aliases) {
-      const { score, type } = scoreMatch(nq, normalize(alias));
-      const ex = results.find(r => r.slug === ch.slug && r.host === ch.host);
-      if (ex) { if (score < ex.score) { ex.score = score; ex.type = type; ex.matchedAlias = alias; } }
-      else if (score <= 2 + maxDist(nq.length)) results.push({ ...ch, score, type, matchedAlias: alias });
-    }
+function getSmartSuggestions(query){
+  if(!query.trim()||!channels.length)return[];
+  const nq=normalize(query);const results=[];
+  for(const ch of channels)for(const alias of ch.aliases){
+    const{score,type}=scoreMatch(nq,normalize(alias));
+    const ex=results.find(r=>r.slug===ch.slug&&r.host===ch.host);
+    if(ex){if(score<ex.score){ex.score=score;ex.type=type;ex.matchedAlias=alias;}}
+    else if(score<=2+maxDist(nq.length))results.push({...ch,score,type,matchedAlias:alias});
   }
-  return results.sort((a,b) => a.score - b.score).slice(0, 6);
+  return results.sort((a,b)=>a.score-b.score).slice(0,6);
 }
-
-function renderSuggestions(query) {
-  const box = $("suggestions"); box.innerHTML = "";
-  getSmartSuggestions(query).forEach(s => {
-    const chip = document.createElement("button");
-    chip.className = "chip"; chip.type = "button";
-    const cls = s.type === "exact" ? "exact" : s.type === "partiel" ? "close" : "alias";
-    const label = s.type === "exact" ? "Exact" : s.type === "partiel" ? "Partiel" : "~" + s.score;
-    chip.innerHTML = `<span>${esc(s.name)}</span> <span class="score ${cls}">${label}</span>`;
-    chip.title = "Via: " + s.matchedAlias;
-    chip.onclick = () => { $("newName").value = s.name; $("newSlug").value = s.slug; testDraft(); };
+function renderSuggestions(query){
+  const box=$("suggestions");box.innerHTML="";
+  getSmartSuggestions(query).forEach(s=>{
+    const chip=document.createElement("button");chip.className="chip";chip.type="button";
+    const cls=s.type==="exact"?"exact":s.type==="partiel"?"close":"alias";
+    const label=s.type==="exact"?"Exact":s.type==="partiel"?"Partiel":"~"+s.score;
+    chip.innerHTML=`<span>${esc(s.name)}</span><span class="score ${cls}">${label}</span>`;
+    chip.title="Via : "+s.matchedAlias;
+    chip.onclick=()=>{$("newName").value=s.name;$("newSlug").value=s.slug;testDraft();};
     box.appendChild(chip);
   });
 }
 
-// ============================================================
-// 6. PARSING DE FICHIERS
-// ============================================================
-function nameFromUrl(u) {
-  const m = u.match(/\/live\/([^/]+)\/live\.livx/);
-  if (m) return m[1].replace(/_/g, " ");
-  try { const p = new URL(u).pathname.split("/").filter(Boolean); return (p[p.length-1] || u).replace(/\.m3u8?$/i,"").replace(/[_-]/g," "); }
-  catch { return u; }
+/* ================= 5. PARSING ================= */
+function nameFromUrl(u){
+  const m=u.match(/\/live\/([^/]+)\/live\.livx/);if(m)return m[1].replace(/_/g," ");
+  try{const p=new URL(u).pathname.split("/").filter(Boolean);return(p[p.length-1]||u).replace(/\.m3u8?$/i,"").replace(/[_-]/g," ");}catch{return u;}
 }
-function slugFromUrl(u) { const m = String(u||"").match(/\/live\/([^/]+)\/live\.livx/); return m ? m[1] : ""; }
-function hostFromUrl(u) { const m = String(u||"").match(/^https?:\/\/([^.]+)\.eu\.cdn-redge\.media/); return m ? m[1] : ""; }
-function isRedge(u) { return /\.eu\.cdn-redge\.media\/livehls\/oeu\/mt\/live\//.test(String(u||"")); }
-
-function parseLine(l) {
-  l = l.trim(); if (!l || l.startsWith("#")) return null;
-  const idx = l.search(/https?:\/\//i);
-  if (idx === 0) return { name: nameFromUrl(l), url: l };
-  if (idx > 0) { const name = l.slice(0, idx).replace(/[,;|\t\s]+$/,"").trim(); return { name: name || nameFromUrl(l.slice(idx)), url: l.slice(idx).trim() }; }
-  const parts = l.split(/[,;\t]/).map(s => s.trim()).filter(Boolean);
-  if (parts.length >= 2) return { name: parts[0], url: "", slug: parts[1] };
-  return { name: l, url: "" };
+const slugFromUrl=u=>{const m=String(u||"").match(/\/live\/([^/]+)\/live\.livx/);return m?m[1]:"";};
+const hostFromUrl=u=>{const m=String(u||"").match(/^https?:\/\/([^.]+)\.eu\.cdn-redge\.media/);return m?m[1]:"";};
+const isRedge=u=>/\.eu\.cdn-redge\.media\/livehls\/oeu\/mt\/live\//.test(String(u||""));
+function parseLine(l){
+  l=l.trim();if(!l||l.startsWith("#"))return null;
+  const idx=l.search(/https?:\/\//i);
+  if(idx===0)return{name:nameFromUrl(l),url:l};
+  if(idx>0){const name=l.slice(0,idx).replace(/[,;|\t\s]+$/,"").trim();return{name:name||nameFromUrl(l.slice(idx)),url:l.slice(idx).trim()};}
+  const parts=l.split(/[,;\t]/).map(s=>s.trim()).filter(Boolean);
+  if(parts.length>=2)return{name:parts[0],url:"",slug:parts[1]};
+  return{name:l,url:""};
 }
-function parseM3U(text) {
-  const out = []; let pending = null;
-  for (const raw of text.split(/\r?\n/)) {
-    const l = raw.trim();
-    if (l.startsWith("#EXTINF")) { pending = l.slice(l.lastIndexOf(",") + 1).trim(); continue; }
-    if (!l || l.startsWith("#")) continue;
-    if (/^https?:\/\//i.test(l)) { out.push({ name: pending || nameFromUrl(l), url: l }); pending = null; }
+function parseM3U(text){
+  const out=[];let pending=null;
+  for(const raw of text.split(/\r?\n/)){
+    const l=raw.trim();
+    if(l.startsWith("#EXTINF")){pending=l.slice(l.lastIndexOf(",")+1).trim();continue;}
+    if(!l||l.startsWith("#"))continue;
+    if(/^https?:\/\//i.test(l)){out.push({name:pending||nameFromUrl(l),url:l});pending=null;}
   }
   return out;
 }
-function parseTXT(text) { return text.split(/\r?\n/).map(parseLine).filter(Boolean); }
-function parseJSON(text) {
-  try {
-    let d = JSON.parse(text);
-    if (!Array.isArray(d)) d = d.channels || d.items || [d];
-    return d.map(i => ({ name: i.name || i.displayName || i.title || "", url: i.url || "", slug: i.slug || "", host: i.host || "" })).filter(i => i.name || i.url);
-  } catch { return []; }
+function parseTXT(text){return text.split(/\r?\n/).map(parseLine).filter(Boolean);}
+function parseJSON(text){
+  try{let d=JSON.parse(text);if(!Array.isArray(d))d=d.channels||d.items||[d];
+    return d.map(i=>({name:i.name||i.displayName||i.title||"",url:i.url||"",slug:i.slug||"",host:i.host||""})).filter(i=>i.name||i.url);
+  }catch{return[];}
 }
-function parseCSV(text) {
-  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
-    .map(l => l.split(/[;,\t]/).map(c => c.trim().replace(/^"|"$/g,"")))
-    .filter(c => c[0] && !/^(name|nom)$/i.test(c[0]))
-    .map(c => ({ name: c[0], url: /^https?:/i.test(c[1]||"") ? c[1] : "", slug: /^https?:/i.test(c[1]||"") ? (c[2]||"") : (c[1]||"") }));
+function parseCSV(text){
+  return text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)
+    .map(l=>l.split(/[;,\t]/).map(c=>c.trim().replace(/^"|"$/g,"")))
+    .filter(c=>c[0]&&!/^(name|nom)$/i.test(c[0]))
+    .map(c=>({name:c[0],url:/^https?:/i.test(c[1]||"")?c[1]:"",slug:/^https?:/i.test(c[1]||"")?(c[2]||""):(c[1]||"")}));
 }
-function parseFile(text, filename) {
-  const ext = filename.split(".").pop().toLowerCase();
-  if (ext === "m3u" || ext === "m3u8") return parseM3U(text);
-  if (ext === "json") return parseJSON(text);
-  if (ext === "csv") return parseCSV(text);
-  if (/^\s*#EXTM3U/.test(text)) return parseM3U(text);
+function parseFile(text,filename){
+  const ext=filename.split(".").pop().toLowerCase();
+  if(ext==="m3u"||ext==="m3u8")return parseM3U(text);
+  if(ext==="json")return parseJSON(text);
+  if(ext==="csv")return parseCSV(text);
+  if(/^\s*#EXTM3U/.test(text))return parseM3U(text);
   return parseTXT(text);
 }
-
-// ============================================================
-// 7. TEST RÉEL + SCAN DE VARIANTES
-// ============================================================
-async function testUrl(url, timeout = 5000) {
-  if (!url) return { ok: false, reason: "pas d'URL" };
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), timeout);
-  try {
-    const res = await fetch(url, { signal: c.signal, cache: "no-store", redirect: "follow" });
-    if (!res.ok) return { ok: false, reason: "HTTP " + res.status };
-    const txt = await res.text();
-    if (!/#EXTM3U/.test(txt)) return { ok: false, reason: "pas une playlist HLS" };
-    if (!/#EXT(-X-STREAM-INF|INF)/.test(txt)) return { ok: false, reason: "playlist vide" };
-    return { ok: true, reason: "playlist HLS valide" };
-  } catch (e) {
-    return { ok: false, reason: e.name === "AbortError" ? "timeout" : "réseau/CORS" };
-  } finally { clearTimeout(t); }
+/* --- NOUVEAU : listes collées « 1 : TF1 », « • 2 : France 2 »… --- */
+function parsePastedList(text){
+  const src=String(text||"");
+  if(/#EXTM3U/.test(src))return parseM3U(src);
+  const out=[];const seen=new Set();
+  for(const raw of src.split(/\r?\n/)){
+    let l=raw.trim();
+    if(!l||l.startsWith("#"))continue;
+    l=l.replace(/[*_`~]+/g,"").trim();
+    l=l.replace(/^[\s•▪◦●○·∙‣⁃»>►\-–—]+/,"").trim();
+    if(!l)continue;
+    if(/^(liste|chaînes?|chaines?|mes chaînes?|recherche|numéro|n°|nom)\b/i.test(l)&&/[:：]\s*$/.test(l))continue;
+    let m=l.match(/^(\d{1,3})\s*[:：.)\]]\s*(.+)$/);
+    if(!m)m=l.match(/^(\d{1,3})\s*[-–—]\s+(.+)$/);
+    if(!m)m=l.match(/^(\d{1,3})\s+([A-Za-zÀ-ÿ].*)$/);
+    if(m)l=m[2].trim();
+    l=l.replace(/^[«"'“”]+|[»"'“”]+$/g,"").trim();
+    if(!l||/^\d+$/.test(l))continue;
+    const item=/https?:\/\//i.test(l)?parseLine(l):{name:l,url:""};
+    if(!item||!item.name)continue;
+    const k=normalize(item.name)+"|"+(item.url||"");
+    if(seen.has(k))continue;seen.add(k);
+    out.push(item);
+  }
+  return out;
 }
 
-async function findWorkingStream(name, hintSlug, hintHost, onTry) {
-  const slugs = generateSlugVariants(name, hintSlug);
-  const hosts = hintHost ? [hintHost, ...ALL_HOSTS.filter(h => h !== hintHost)] : ALL_HOSTS;
-  for (let i = 0; i < slugs.length; i++) {
-    if (cancelFlag) return null;
-    const slug = slugs[i];
-    if (onTry) onTry(slug, i + 1, slugs.length);
-    const tests = await Promise.all(hosts.map(h => testUrl(cdnUrl(h, slug)).then(r => ({ h, r }))));
-    const win = tests.find(x => x.r.ok);
-    if (win) return { slug, host: win.h, url: cdnUrl(win.h, slug), tried: i + 1, total: slugs.length };
+/* ================= 6. TEST RÉEL & SCAN ================= */
+async function testUrl(url,timeout=5000){
+  if(!url)return{ok:false,reason:"pas d'URL"};
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);
+  try{
+    const res=await fetch(url,{signal:c.signal,cache:"no-store",redirect:"follow"});
+    if(!res.ok)return{ok:false,reason:"HTTP "+res.status};
+    const txt=await res.text();
+    if(!/#EXTM3U/.test(txt))return{ok:false,reason:"pas une playlist HLS"};
+    if(!/#EXT(-X-STREAM-INF|INF)/.test(txt))return{ok:false,reason:"playlist vide"};
+    return{ok:true,reason:"playlist HLS valide"};
+  }catch(e){return{ok:false,reason:e.name==="AbortError"?"timeout":"réseau/CORS"};}
+  finally{clearTimeout(t);}
+}
+async function findWorkingStream(name,hintSlug,hintHost,onTry){
+  const slugs=generateSlugVariants(name,hintSlug);
+  const hosts=hintHost?[hintHost,...ALL_HOSTS.filter(h=>h!==hintHost)]:ALL_HOSTS;
+  for(let i=0;i<slugs.length;i++){
+    if(cancelFlag)return null;
+    const slug=slugs[i];
+    if(onTry)onTry(slug,i+1,slugs.length);
+    const tests=await Promise.all(hosts.map(h=>testUrl(cdnUrl(h,slug)).then(r=>({h,r}))));
+    const win=tests.find(x=>x.r.ok);
+    if(win)return{slug,host:win.h,url:cdnUrl(win.h,slug),tried:i+1,total:slugs.length};
   }
   return null;
 }
 
-// ============================================================
-// 8. GESTION DE LA LISTE (persistance, rendu, suppression)
-// ============================================================
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(channels.map(({name,slug,host,url,verifiedAt}) => ({name,slug,host,url,verifiedAt})))); } catch {} }
-function load() {
-  try {
-    const d = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-    channels = (Array.isArray(d) ? d : []).filter(c => c && (c.slug || c.url)).map(c => ({ ...c, aliases: generateAliases(c.name || c.slug || "", c.slug || "") }));
-  } catch { channels = []; }
+/* ================= 7. LISTE & PERSISTANCE ================= */
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({name,slug,host,url,verifiedAt})=>({name,slug,host,url,verifiedAt}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(STORE_KEY)||"[]");
+    channels=(Array.isArray(d)?d:[]).filter(c=>c&&(c.slug||c.url)).map(c=>({...c,aliases:generateAliases(c.name||c.slug||"",c.slug||"")}));
+    const s=localStorage.getItem(STORE_KEY+"_sort");if(s)$("sort").value=s;
+  }catch{channels=[];}
 }
-function channelUrl(ch) { return ch.url || cdnUrl(ch.host || "r", ch.slug); }
-const hostOf = ch => $("host").value === "auto" ? (ch.host || "r") : $("host").value;
-function urlOf(ch) { return ch.url ? ch.url : cdnUrl(hostOf(ch), ch.slug); }
-function keyOf(ch) { return ch.url ? ch.url : ch.slug + "@" + (ch.host || "r"); }
-
-function addChannel({ name, slug, host, url }) {
-  const entry = { name, slug, host, url: url && !isRedge(url) ? url : undefined, verifiedAt: Date.now() };
-  if (channels.find(c => keyOf(c) === keyOf(entry))) return false;
-  entry.aliases = generateAliases(name, slug);
-  channels.push(entry); save(); return true;
+const channelUrl=ch=>ch.url||cdnUrl(ch.host||"r",ch.slug);
+const hostOf=ch=>$("host").value==="auto"?(ch.host||"r"):$("host").value;
+const urlOf=ch=>ch.url?ch.url:cdnUrl(hostOf(ch),ch.slug);
+const keyOf=ch=>ch.url?ch.url:ch.slug+"@"+(ch.host||"r");
+function addChannel({name,slug,host,url}){
+  const entry={name,slug,host,url:url&&!isRedge(url)?url:undefined,verifiedAt:Date.now()};
+  if(channels.find(c=>keyOf(c)===keyOf(entry)))return false;
+  entry.aliases=generateAliases(name,slug);
+  channels.push(entry);save();return true;
 }
-
-function renderList() {
-  const ul = $("list"); ul.innerHTML = "";
-  if (!channels.length) {
-    ul.innerHTML = `<li class="empty" style="display:block">Aucune chaîne. Ajoute ou importe — seules les chaînes vérifiées apparaîtront ici.</li>`;
-  }
-  channels.forEach(ch => {
-    const li = document.createElement("li");
-    const b = document.createElement("button");
-    b.className = "main";
-    b.innerHTML = `<span>${esc(ch.name)}</span><small>${esc(ch.url ? "URL directe" : ch.slug + " · " + (ch.host||"r"))}</small>`;
-    if (current && keyOf(current) === keyOf(ch)) b.setAttribute("aria-current", "true");
-    b.onclick = () => select(ch);
-    const del = document.createElement("button");
-    del.className = "del"; del.textContent = "✕"; del.title = "Retirer";
-    del.onclick = e => { e.stopPropagation(); channels = channels.filter(c => c !== ch); if (current && keyOf(current) === keyOf(ch)) current = null; save(); renderList(); setStatus(`🗑️ « ${ch.name} » retirée.`); };
-    li.appendChild(b); li.appendChild(del); ul.appendChild(li);
+function renderList(){
+  const ul=$("list");ul.innerHTML="";
+  const f=normalize($("filter").value||"");
+  let view=channels.filter(ch=>!f||normalize(ch.name).includes(f)||normalize(ch.slug||"").includes(f)||(ch.host||"").includes(f));
+  const s=$("sort").value;
+  if(s==="nom")view=[...view].sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+  else if(s==="hote")view=[...view].sort((a,b)=>(a.host||"zz").localeCompare(b.host||"zz")||a.name.localeCompare(b.name,"fr"));
+  $("dragHint").style.display=s==="ajout"&&channels.length>1?"":"none";
+  if(!channels.length)ul.innerHTML=`<li class="empty">Aucune chaîne pour l'instant.<br>Colle ta liste dans <b>« Coller une liste »</b> puis lance la vérification.</li>`;
+  else if(!view.length)ul.innerHTML=`<li class="empty">Aucun résultat pour ce filtre.</li>`;
+  view.forEach(ch=>{
+    const li=document.createElement("li");
+    const draggable=s==="ajout";
+    li.draggable=draggable;
+    if(draggable){
+      li.addEventListener("dragstart",()=>{dragKey=keyOf(ch);li.style.opacity=".4";});
+      li.addEventListener("dragend",()=>{dragKey=null;li.style.opacity="";renderList();});
+      li.addEventListener("dragover",e=>{e.preventDefault();li.classList.add("dragover");});
+      li.addEventListener("dragleave",()=>li.classList.remove("dragover"));
+      li.addEventListener("drop",e=>{
+        e.preventDefault();li.classList.remove("dragover");
+        if(!dragKey||dragKey===keyOf(ch))return;
+        const from=channels.findIndex(c=>keyOf(c)===dragKey);
+        const to=channels.findIndex(c=>keyOf(c)===keyOf(ch));
+        if(from<0||to<0)return;
+        const[moved]=channels.splice(from,1);
+        channels.splice(to,0,moved);
+        save();renderList();toast("Ordre mis à jour.");
+      });
+    }
+    const b=document.createElement("button");b.className="main";
+    b.innerHTML=`<span class="vdot" title="Vérifiée"></span><span class="nm">${esc(ch.name)}</span><small>${esc(ch.url?"URL directe":ch.slug+" · "+(ch.host||"r"))}</small>`;
+    if(current&&keyOf(current)===keyOf(ch))b.setAttribute("aria-current","true");
+    b.onclick=()=>select(ch);
+    const del=document.createElement("button");del.className="del";del.textContent="✕";del.title="Retirer";
+    del.onclick=e=>{
+      e.stopPropagation();
+      const prev=channels.slice();
+      channels=channels.filter(c=>c!==ch);
+      if(current&&keyOf(current)===keyOf(ch))stopPlayback();
+      save();renderList();
+      toast(`« ${ch.name} » retirée.`,()=>{channels=prev;save();renderList();});
+    };
+    li.appendChild(b);li.appendChild(del);ul.appendChild(li);
   });
-  $("count").textContent = `(${channels.length})`;
+  $("count").textContent=channels.length;
+  $("hbCount").textContent=channels.length;
 }
-
-function setStatus(msg, cls) { const s = $("status"); s.textContent = msg; s.className = "status" + (cls ? " " + cls : ""); }
-function setWorking(b) {
-  working = b;
-  ["test","add","recheck","clearList"].forEach(id => $(id).disabled = b);
-  $("dropZone").style.pointerEvents = b ? "none" : "";
-  $("dropZone").style.opacity = b ? ".6" : "";
+function setStatus(msg,cls){const s=$("status");s.textContent=msg;s.className="status"+(cls?" "+cls:"");}
+function setWorking(b){
+  working=b;
+  ["test","add","recheck","clearList","runPaste","mergeList"].forEach(id=>$(id).disabled=b);
+  $("dropZone").style.pointerEvents=b?"none":"";
+  $("dropZone").style.opacity=b?".6":"";
+  updatePastePreview();
 }
-function showProgress(label) { $("progressContainer").classList.add("active"); $("progressLabel").textContent = label; $("progressFill").style.width = "0%"; $("progressPercent").textContent = "0%"; }
-function setProgress(i, total, label) {
-  const p = total ? Math.round(i / total * 100) : 0;
-  $("progressFill").style.width = p + "%"; $("progressPercent").textContent = p + "%";
-  if (label) $("progressLabel").textContent = label;
+function showProgress(label){$("progressContainer").classList.add("active");$("progressLabel").textContent=label;$("progressFill").style.width="0%";$("progressPercent").textContent="0%";}
+function setProgress(i,total,label){
+  const p=total?Math.round(i/total*100):0;
+  $("progressFill").style.width=p+"%";$("progressPercent").textContent=p+"%";
+  if(label)$("progressLabel").textContent=label;
 }
-
-async function recheckList() {
-  if (!channels.length || working) return;
-  setWorking(true); cancelFlag = false;
-  showProgress("Revérification de la liste...");
-  const dead = [];
-  for (let i = 0; i < channels.length; i++) {
-    if (cancelFlag) break;
-    const ch = channels[i];
-    setProgress(i, channels.length, `🔄 ${i+1}/${channels.length} : ${ch.name}`);
-    const r = await testUrl(channelUrl(ch));
-    if (!r.ok) dead.push(ch);
+async function recheckList(){
+  if(!channels.length||working)return;
+  const prev=channels.slice();
+  setWorking(true);cancelFlag=false;showProgress("Revérification de la liste…");
+  const dead=[];
+  for(let i=0;i<channels.length;i++){
+    if(cancelFlag)break;
+    const ch=channels[i];
+    setProgress(i,channels.length,`🔄 ${i+1}/${channels.length} : ${ch.name}`);
+    const r=await testUrl(channelUrl(ch));
+    if(!r.ok)dead.push(ch);
   }
-  channels = channels.filter(c => !dead.includes(c));
-  save(); renderList(); setProgress(channels.length + dead.length, channels.length + dead.length, "✓ Terminé");
+  channels=channels.filter(c=>!dead.includes(c));
+  if(current&&!channels.find(c=>keyOf(c)===keyOf(current)))stopPlayback();
+  save();renderList();
+  setProgress(prev.length,prev.length,cancelFlag?"⚠️ Annulé":"✓ Terminé");
   setWorking(false);
-  setStatus(dead.length ? `🧹 ${dead.length} chaîne(s) morte(s) retirée(s) : ${dead.map(d => d.name).join(", ")}` : "✅ Toutes les chaînes de la liste fonctionnent.", dead.length ? "err" : "ok");
+  if(dead.length){
+    setStatus(`🧹 ${dead.length} chaîne(s) morte(s) retirée(s).`,"err");
+    toast(`${dead.length} chaîne(s) morte(s) retirée(s).`,()=>{channels=prev;save();renderList();});
+  }else setStatus("✅ Toutes les chaînes de la liste fonctionnent.","ok");
 }
 
-// ============================================================
-// 9. LECTEUR
-// ============================================================
-function play() {
-  if (hls) { hls.destroy(); hls = null; }
-  if (!current) return;
-  const src = urlOf(current);
-  $("url").value = src; $("open").href = src;
-  $("title").textContent = current.name;
-  $("sub").textContent = current.url ? "URL directe" : "hôte : " + hostOf(current);
-  setStatus("Chargement...");
-  if (window.Hls && Hls.isSupported()) {
-    hls = new Hls();
-    hls.loadSource(src); hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => {}); setStatus("✅ En lecture : " + current.name, "ok"); });
-    hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) setStatus("❌ Flux invalide ou coupé — utilise « Revérifier ».", "err"); });
-  } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-    video.src = src; video.play().catch(() => {});
+/* ================= 8. LECTEUR & MIRE ================= */
+function setLive(b){
+  $("hbLive").classList.toggle("live",b);
+  $("hbLiveTxt").textContent=b?"ON AIR":"STANDBY";
+  $("onair").classList.toggle("live",b);
+  $("onairTxt").textContent=b?"ON AIR":"STANDBY";
+}
+function showMire(label,sub,err){
+  $("mireLabel").textContent=label;$("mireSub").textContent=sub;
+  $("mire").classList.toggle("err",!!err);
+  $("mire").classList.remove("hidden");
+}
+function hideMire(){$("mire").classList.add("hidden");}
+function stopPlayback(label,sub){
+  if(hls){hls.destroy();hls=null;}
+  video.pause();video.removeAttribute("src");video.load();
+  current=null;
+  $("title").textContent="Aperçu";$("url").value="";$("open").removeAttribute("href");
+  showMire(label||"AUCUN SIGNAL",sub||"Colle une liste ou choisis une chaîne");
+  setLive(false);renderList();
+}
+function play(){
+  if(hls){hls.destroy();hls=null;}
+  if(!current)return;
+  const src=urlOf(current);
+  $("url").value=src;$("open").href=src;
+  $("title").textContent=current.name;
+  showMire("ACQUISITION DU SIGNAL…",current.name);
+  setStatus("Chargement de « "+current.name+" »…","info");
+  setLive(false);
+  if(window.Hls&&Hls.isSupported()){
+    hls=new Hls();
+    hls.loadSource(src);hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{video.play().catch(()=>{});hideMire();setLive(true);setStatus("✅ En lecture : "+current.name,"ok");});
+    hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){showMire("SIGNAL PERDU","Flux invalide ou coupé — utilise « Revérifier »",true);setLive(false);setStatus("❌ Flux invalide ou coupé.","err");}});
+  }else if(video.canPlayType("application/vnd.apple.mpegurl")){
+    video.src=src;
+    video.onloadeddata=()=>{hideMire();setLive(true);setStatus("✅ En lecture : "+current.name,"ok");};
+    video.onerror=()=>{showMire("SIGNAL PERDU","Flux invalide",true);setLive(false);};
+    video.play().catch(()=>{});
+  }else{
+    showMire("LECTURE IMPOSSIBLE","HLS non supporté par ce navigateur",true);
+    setStatus("❌ HLS non supporté.","err");
   }
 }
-function select(ch) { current = ch; renderList(); play(); }
+function select(ch){current=ch;renderList();play();}
 
-// ============================================================
-// 10. RECHERCHE / TEST / AJOUT
-// ============================================================
-async function resolveDraft() {
-  const name = $("newName").value.trim();
-  if (!name) { setStatus("Entre un nom de chaîne.", "err"); return null; }
-  const hintSlug = $("newSlug").value.trim();
-  if (lastResolved && lastResolved.name === name && lastResolved.hint === hintSlug) return lastResolved.found;
-  const m = findBestMatch(name);
-  const hintHost = m && m.type === "exact" ? m.host : null;
-  const slugHint = hintSlug || (m && m.score <= 1 ? m.slug : "");
-  setWorking(true); cancelFlag = false;
-  const found = await findWorkingStream(name, slugHint, hintHost, (s, i, n) => setStatus(`🔍 « ${name} » — variante ${i}/${n} : ${s}`));
+/* ================= 9. RECHERCHE UNITAIRE ================= */
+async function resolveDraft(){
+  const name=$("newName").value.trim();
+  if(!name){setStatus("Entre un nom de chaîne.","err");return null;}
+  const hintSlug=$("newSlug").value.trim();
+  if(lastResolved&&lastResolved.name===name&&lastResolved.hint===hintSlug)return lastResolved.found;
+  const m=findBestMatch(name);
+  const hintHost=m&&m.type==="exact"?m.host:null;
+  const slugHint=hintSlug||(m&&m.score<=1?m.slug:"");
+  setWorking(true);cancelFlag=false;
+  const found=await findWorkingStream(name,slugHint,hintHost,(s,i,n)=>setStatus(`🔍 « ${name} » — variante ${i}/${n} : ${s}`,"info"));
   setWorking(false);
-  if (!found) {
-    const n = generateSlugVariants(name, slugHint).length;
-    setStatus(`❌ Aucune variante fonctionnelle pour « ${name} » (${n} slugs × ${ALL_HOSTS.length} hôtes testés).`, "err");
+  if(!found){
+    const n=generateSlugVariants(name,slugHint).length;
+    setStatus(`❌ Aucune variante fonctionnelle pour « ${name} » (${n} slugs × ${ALL_HOSTS.length} hôtes testés).`,"err");
     return null;
   }
-  lastResolved = { name, hint: hintSlug, found };
+  lastResolved={name,hint:hintSlug,found};
   return found;
 }
-
-async function testDraft() {
-  const name = $("newName").value.trim(); if (!name || working) return;
-  const found = await resolveDraft(); if (!found) return;
-  current = { name, slug: found.slug, host: found.host };
-  renderList(); play();
-  setStatus(`✅ Variante trouvée : ${found.slug} @ ${found.host} (essai ${found.tried}/${found.total}).`, "ok");
+async function testDraft(){
+  const name=$("newName").value.trim();if(!name||working)return;
+  const found=await resolveDraft();if(!found)return;
+  current={name,slug:found.slug,host:found.host};
+  renderList();play();
+  setStatus(`✅ Variante trouvée : ${found.slug} @ ${found.host} (essai ${found.tried}/${found.total}).`,"ok");
 }
-
-async function addDraft() {
-  const name = $("newName").value.trim(); if (!name || working) return;
-  const found = await resolveDraft(); if (!found) return;
-  const added = addChannel({ name, slug: found.slug, host: found.host, url: found.url });
-  $("newName").value = ""; $("newSlug").value = ""; $("suggestions").innerHTML = "";
+async function addDraft(){
+  const name=$("newName").value.trim();if(!name||working)return;
+  const found=await resolveDraft();if(!found)return;
+  const added=addChannel({name,slug:found.slug,host:found.host,url:found.url});
+  $("newName").value="";$("newSlug").value="";$("suggestions").innerHTML="";
   renderList();
-  select(channels.find(c => c.slug === found.slug && c.host === found.host) || current);
-  setStatus(added ? `✅ « ${name} » ajoutée (vérifiée : ${found.slug} @ ${found.host}).` : `ℹ️ « ${name} » était déjà dans la liste.`, "ok");
+  const ch=channels.find(c=>c.slug===found.slug&&c.host===found.host);
+  if(ch)select(ch);
+  setStatus(added?`✅ « ${name} » ajoutée (vérifiée : ${found.slug} @ ${found.host}).`:`ℹ️ « ${name} » était déjà dans la liste.`,"ok");
+  if(added)toast(`« ${name} » ajoutée à la liste.`);
 }
 
-// ============================================================
-// 11. IMPORT & RÉSULTATS
-// ============================================================
-async function processImportedFile(file) {
-  if (working) return;
-  const text = await file.text();
-  const items = parseFile(text, file.name);
-  if (!items.length) { setStatus("⚠️ Aucune chaîne trouvée dans le fichier.", "err"); return; }
-
-  importResults = []; cancelFlag = false; setWorking(true);
-  $("resultsTable").style.display = "table"; $("exportRow").style.display = "flex";
-  $("resultsBody").innerHTML = ""; $("stats").style.display = "flex";
-  showProgress("Vérification...");
-  let okDirect = 0, okScan = 0, err = 0;
-
-  for (let i = 0; i < items.length; i++) {
-    if (cancelFlag) break;
-    const item = items[i];
-    let verified = false, via = "", reason = "";
-    let slug = item.slug || slugFromUrl(item.url) || "";
-    let host = item.host || hostFromUrl(item.url) || "";
-    let url = item.url || "";
-
-    if (url) {
-      setProgress(i, items.length, `Test URL : ${item.name}`);
-      const t = await testUrl(url);
-      if (t.ok) { verified = true; via = "URL fournie"; reason = t.reason; if (!slug) slug = slugFromUrl(url); if (!host) host = hostFromUrl(url); }
-      else reason = t.reason;
+/* ================= 10. TRAITEMENT EN MASSE ================= */
+function badgeFor(r){
+  if(r.added)return`<span class="badge ok">✓ Ajoutée</span>`;
+  if(r.verified)return r.via==="URL fournie"?`<span class="badge ok">✓ Valide</span>`:`<span class="badge var">✓ Trouvée</span>`;
+  return`<span class="badge err">✗ Introuvable</span>`;
+}
+function renderRow(r,idx){
+  const tr=document.createElement("tr");tr.id="row-"+idx;
+  tr.innerHTML=`
+    <td><strong>${esc(r.originalName)}</strong><br><small class="alias-cell">${esc(r.reason)}</small></td>
+    <td class="slug-cell">${esc(r.slug||(r.url&&!isRedge(r.url)?"URL directe":"—"))}</td>
+    <td class="slug-cell">${esc(r.host||"—")}</td>
+    <td class="badgecell">${badgeFor(r)}</td>
+    <td><div class="rowacts">
+      <button class="btn small" onclick="playResult(${idx})" ${r.verified?"":"disabled"} title="Lire">▶</button>
+      <button class="btn small alt" onclick="copyResult(${idx})" ${r.verified?"":"disabled"} title="Copier">📋</button>
+      <button class="btn small alt" onclick="addResult(${idx})" ${r.verified&&!r.added?"":"disabled"} title="Ajouter à ma liste">➕</button>
+    </div></td>`;
+  $("resultsBody").appendChild(tr);
+}
+function refreshRow(idx){
+  const r=importResults[idx];const tr=$("row-"+idx);if(!tr)return;
+  tr.querySelector(".badgecell").innerHTML=badgeFor(r);
+  const addBtn=tr.querySelectorAll(".rowacts button")[2];
+  if(addBtn)addBtn.disabled=!r.verified||r.added;
+}
+async function runBatch(items){
+  if(working)return;
+  if(!items.length){setStatus("⚠️ Aucune chaîne détectée.","err");return;}
+  importResults=[];cancelFlag=false;setWorking(true);
+  $("tableWrap").hidden=false;$("exportRow").hidden=false;$("stats").hidden=false;
+  $("resultsBody").innerHTML="";showProgress("Vérification…");
+  let okDirect=0,okScan=0,err=0,added=0;
+  const auto=$("autoAdd").checked;
+  for(let i=0;i<items.length;i++){
+    if(cancelFlag)break;
+    const item=items[i];
+    let verified=false,via="",reason="";
+    let slug=item.slug||slugFromUrl(item.url)||"";
+    let host=item.host||hostFromUrl(item.url)||"";
+    let url=item.url||"";
+    if(url){
+      setProgress(i,items.length,`Test URL : ${item.name}`);
+      const t=await testUrl(url);
+      if(t.ok){verified=true;via="URL fournie";reason=t.reason;if(!slug)slug=slugFromUrl(url);if(!host)host=hostFromUrl(url);}
+      else reason=t.reason;
     }
-    if (!verified && !cancelFlag) {
-      const m = findBestMatch(item.name);
-      const hintSlug = slug || (m && m.score <= 1 ? m.slug : "");
-      const hintHost = host || (m && m.type === "exact" ? m.host : "");
-      const found = await findWorkingStream(item.name, hintSlug, hintHost, (s, vi, vn) => setProgress(i, items.length, `${item.name} : variante ${vi}/${vn} (${s})`));
-      if (found) { verified = true; via = "variante trouvée"; slug = found.slug; host = found.host; url = found.url; reason = `variante ${found.tried}/${found.total}`; }
-      else if (!reason) reason = "aucune variante ne répond";
+    if(!verified&&!cancelFlag){
+      const m=findBestMatch(item.name);
+      const hintSlug=slug||(m&&m.score<=1?m.slug:"");
+      const hintHost=host||(m&&m.type==="exact"?m.host:"");
+      const found=await findWorkingStream(item.name,hintSlug,hintHost,(s,vi,vn)=>setProgress(i,items.length,`${item.name} : variante ${vi}/${vn} (${s})`));
+      if(found){verified=true;via="variante trouvée";slug=found.slug;host=found.host;url=found.url;reason=`variante ${found.tried}/${found.total}`;}
+      else if(!reason)reason="aucune variante ne répond";
     }
-
-    if (verified) { via === "URL fournie" ? okDirect++ : okScan++; } else err++;
-    const badge = verified ? (via === "URL fournie" ? `<span class="badge ok">✓ Valide</span>` : `<span class="badge warn">✓ Trouvée</span>`) : `<span class="badge err">✗ Introuvable</span>`;
-    const result = { originalName: item.name, name: item.name, slug, host, url, verified, via, reason };
-    importResults.push(result);
-
-    const idx = importResults.length - 1;
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td><strong>${esc(item.name)}</strong><br><small class="alias-cell">${esc(reason)}</small></td>
-      <td class="slug-cell">${esc(slug || (url && !isRedge(url) ? "URL directe" : "—"))}</td>
-      <td class="slug-cell">${esc(host || "—")}</td>
-      <td>${badge}</td>
-      <td>
-        <button class="btn small" onclick="playResult(${idx})" ${verified ? "" : "disabled"}>▶</button>
-        <button class="btn small alt" onclick="copyResult(${idx})" ${verified ? "" : "disabled"}>📋</button>
-      </td>`;
-    $("resultsBody").appendChild(tr);
-    setProgress(i + 1, items.length, `Vérification : ${i + 1}/${items.length}`);
+    const r={originalName:item.name,name:item.name,slug,host,url,verified,via,reason,added:false};
+    if(verified){
+      via==="URL fournie"?okDirect++:okScan++;
+      if(auto&&addChannel({name:r.name,slug,host,url})){r.added=true;added++;renderList();}
+    }else err++;
+    importResults.push(r);
+    renderRow(r,importResults.length-1);
+    $("statTotal").textContent=importResults.length;
+    $("statOk").textContent=okDirect;$("statWarn").textContent=okScan;$("statErr").textContent=err;
+    setProgress(i+1,items.length,`Vérification : ${i+1}/${items.length}`);
   }
-
-  $("statTotal").textContent = importResults.length;
-  $("statOk").textContent = okDirect; $("statWarn").textContent = okScan; $("statErr").textContent = err;
-  $("progressLabel").textContent = cancelFlag ? "⚠️ Annulé" : `✓ Terminé : ${importResults.length} chaînes`;
+  $("progressLabel").textContent=cancelFlag?"⚠️ Annulé":`✓ Terminé : ${importResults.length} chaînes`;
   setWorking(false);
-  setStatus(`✅ Import : ${okDirect} valides, ${okScan} trouvées par variantes, ${err} erreurs.`, err && !okDirect && !okScan ? "err" : "ok");
+  setStatus(`✅ Import : ${okDirect} valides, ${okScan} trouvées par variantes, ${err} erreurs${added?` — ${added} ajoutée(s) à la liste`:""}.`,err&&!okDirect&&!okScan?"err":"ok");
+  if(added)toast(`${added} chaîne(s) vérifiée(s) ajoutée(s) à la liste.`);
 }
-
-window.playResult = function (idx) {
-  const r = importResults[idx]; if (!r || !r.verified) return;
-  current = { name: r.name, slug: r.slug, host: r.host, url: !isRedge(r.url) ? r.url : undefined };
-  renderList(); play();
+window.playResult=function(idx){
+  const r=importResults[idx];if(!r||!r.verified)return;
+  current={name:r.name,slug:r.slug,host:r.host,url:!isRedge(r.url)?r.url:undefined};
+  renderList();play();
 };
-window.copyResult = function (idx) {
-  const r = importResults[idx]; if (!r) return;
-  navigator.clipboard.writeText(r.url).then(() => setStatus(`✅ URL de « ${r.name} » copiée.`, "ok"));
+window.copyResult=function(idx){
+  const r=importResults[idx];if(!r)return;
+  navigator.clipboard.writeText(r.url).then(()=>setStatus(`✅ URL de « ${r.name} » copiée.`,"ok")).catch(()=>{});
+};
+window.addResult=function(idx){
+  const r=importResults[idx];if(!r||!r.verified)return;
+  if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url})){
+    r.added=true;renderList();refreshRow(idx);toast(`« ${r.name} » ajoutée à la liste.`);
+  }else{r.added=true;refreshRow(idx);toast(`« ${r.name} » est déjà dans la liste.`);}
 };
 
-// ============================================================
-// 12. EXPORTS & FUSION
-// ============================================================
-function download(name, lines) {
-  const blob = new Blob([lines.join("\n") + "\n"], { type: "audio/x-mpegurl" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+/* ================= 11. EXPORTS & FUSION ================= */
+function download(name,lines){
+  const blob=new Blob([lines.join("\n")+"\n"],{type:"audio/x-mpegurl"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
   URL.revokeObjectURL(a.href);
 }
-function exportM3U(filter) {
-  const list = filter === "valid" ? importResults.filter(r => r.verified) : importResults;
-  const lines = ["#EXTM3U"];
-  list.forEach(r => { lines.push(`#EXTINF:-1,${r.name}`); lines.push(r.url || cdnUrl(r.host || "r", r.slug)); });
-  download(filter === "valid" ? "chaines_validees.m3u" : "chaines_toutes.m3u", lines);
+function exportM3U(filter){
+  const list=filter==="valid"?importResults.filter(r=>r.verified):importResults;
+  if(!list.length){setStatus("Rien à exporter.","err");return;}
+  const lines=["#EXTM3U"];
+  list.forEach(r=>{lines.push(`#EXTINF:-1,${r.name}`);lines.push(r.url||cdnUrl(r.host||"r",r.slug));});
+  download(filter==="valid"?"chaines_validees.m3u":"chaines_toutes.m3u",lines);
 }
-function exportMyList() {
-  if (!channels.length) { setStatus("Liste vide.", "err"); return; }
-  const lines = ["#EXTM3U"];
-  channels.forEach(c => { lines.push(`#EXTINF:-1,${c.name}`); lines.push(channelUrl(c)); });
-  download("ma_liste.m3u", lines);
+function exportMyList(){
+  if(!channels.length){setStatus("Liste vide.","err");return;}
+  const lines=["#EXTM3U"];
+  channels.forEach(c=>{lines.push(`#EXTINF:-1,${c.name}`);lines.push(channelUrl(c));});
+  download("ma_liste.m3u",lines);toast("Liste exportée (.m3u).");
 }
-function mergeResults() {
-  let added = 0;
-  importResults.filter(r => r.verified).forEach(r => {
-    if (addChannel({ name: r.name, slug: r.slug, host: r.host, url: r.url })) added++;
+function mergeResults(){
+  let added=0;
+  importResults.forEach((r,idx)=>{
+    if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url})){r.added=true;added++;refreshRow(idx);}
   });
   renderList();
-  setStatus(`✅ ${added} chaîne(s) vérifiée(s) ajoutée(s) à la liste.`, "ok");
+  setStatus(added?`✅ ${added} chaîne(s) vérifiée(s) ajoutée(s).`:"ℹ️ Toutes les chaînes valides sont déjà dans la liste.","ok");
+  if(added)toast(`${added} chaîne(s) ajoutée(s) à la liste.`);
 }
 
-// ============================================================
-// 13. MODAL DES ALIAS
-// ============================================================
-function showAllAliases() {
-  const body = $("aliasModalBody"); body.innerHTML = "";
-  if (!channels.length) { body.innerHTML = `<p style="color:var(--muted)">Ajoute d'abord des chaînes : leurs alias apparaîtront ici.</p>`; }
-  else {
-    const total = channels.reduce((s, c) => s + c.aliases.length, 0);
-    body.innerHTML = `<p style="color:var(--muted);font-size:13px;">${channels.length} chaînes, <strong>${total}</strong> alias reconnus au total.</p>`;
-    channels.forEach(ch => {
-      const div = document.createElement("div");
-      div.style.cssText = "padding:10px 0;border-bottom:1px solid var(--line);";
-      div.innerHTML = `
+/* ================= 12. MODAL & TOASTS ================= */
+function showAllAliases(){
+  const body=$("aliasModalBody");body.innerHTML="";
+  if(!channels.length)body.innerHTML=`<p style="color:var(--muted)">Ajoute d'abord des chaînes : leurs alias apparaîtront ici.</p>`;
+  else{
+    const total=channels.reduce((s,c)=>s+c.aliases.length,0);
+    body.innerHTML=`<p style="color:var(--muted);font-size:13px;">${channels.length} chaînes, <strong style="color:var(--cyan)">${total}</strong> alias reconnus au total.</p>`;
+    channels.forEach(ch=>{
+      const div=document.createElement("div");
+      div.style.cssText="padding:12px 0;border-bottom:1px solid var(--line);";
+      div.innerHTML=`
         <strong style="display:block;margin-bottom:6px;">${esc(ch.name)}</strong>
-        <span style="font-family:monospace;font-size:12px;color:var(--muted);">slug: ${esc(ch.slug || "—")} | hôte: ${esc(ch.host || "—")}</span>
+        <span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · hôte : ${esc(ch.host||"—")}</span>
         <div class="alias-list">
-          ${ch.aliases.slice(0, 40).map(a => `<span class="alias-tag">${esc(a)}</span>`).join("")}
-          ${ch.aliases.length > 40 ? `<span class="alias-tag">+ ${ch.aliases.length - 40} autres...</span>` : ""}
+          ${ch.aliases.slice(0,40).map(a=>`<span class="alias-tag">${esc(a)}</span>`).join("")}
+          ${ch.aliases.length>40?`<span class="alias-tag">+ ${ch.aliases.length-40} autres…</span>`:""}
         </div>`;
       body.appendChild(div);
     });
   }
   $("aliasModal").classList.add("active");
 }
+function toast(msg,undoFn){
+  const t=document.createElement("div");t.className="toast";
+  const span=document.createElement("span");span.textContent=msg;t.appendChild(span);
+  const dismiss=()=>{t.classList.add("out");setTimeout(()=>t.remove(),320);};
+  if(undoFn){
+    const b=document.createElement("button");b.className="btn small alt";b.textContent="Annuler";
+    b.onclick=()=>{undoFn();dismiss();};t.appendChild(b);
+  }
+  $("toasts").appendChild(t);
+  setTimeout(dismiss,undoFn?8000:4200);
+}
 
-// ============================================================
-// 14. ÉVÉNEMENTS & INIT
-// ============================================================
-$("host").onchange = () => { if (current) play(); };
-$("newName").oninput = e => renderSuggestions(e.target.value);
-$("test").onclick = testDraft;
-$("add").onclick = addDraft;
-$("recheck").onclick = recheckList;
-$("exportList").onclick = exportMyList;
-$("clearList").onclick = () => {
-  if (!channels.length) return;
-  if (confirm("Vider toute la liste ?")) { channels = []; current = null; save(); renderList(); setStatus("Liste vidée."); }
+/* ================= 13. APERÇU DU COLLAGE ================= */
+let previewTimer=null;
+function updatePastePreview(){
+  const items=parsePastedList($("pasteArea").value);
+  $("parseCount").textContent=items.length+" détectée"+(items.length>1?"s":"");
+  const box=$("parseChips");box.innerHTML="";
+  items.slice(0,14).forEach(it=>{
+    const c=document.createElement("span");c.className="pchip";c.textContent=it.name;box.appendChild(c);
+  });
+  if(items.length>14){const c=document.createElement("span");c.className="pchip";c.textContent="+"+(items.length-14);box.appendChild(c);}
+  const btn=$("runPaste");
+  btn.disabled=working||!items.length;
+  btn.textContent=items.length?`⚡ Analyser & vérifier (${items.length})`:"⚡ Analyser & vérifier";
+}
+
+/* ================= 14. ÉVÉNEMENTS & INIT ================= */
+$("host").onchange=()=>{if(current)play();};
+$("newName").oninput=e=>renderSuggestions(e.target.value);
+$("test").onclick=testDraft;
+$("add").onclick=addDraft;
+$("recheck").onclick=recheckList;
+$("exportList").onclick=exportMyList;
+$("clearList").onclick=()=>{
+  if(!channels.length||working)return;
+  const prev=channels.slice();
+  channels=[];stopPlayback();save();renderList();
+  toast("Liste vidée.",()=>{channels=prev;save();renderList();});
 };
-$("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText($("url").value); setStatus("✅ URL copiée.", "ok"); }
-  catch { $("url").select(); document.execCommand("copy"); }
+$("copy").onclick=async()=>{
+  if(!$("url").value)return;
+  try{await navigator.clipboard.writeText($("url").value);setStatus("✅ URL copiée.","ok");}
+  catch{$("url").select();document.execCommand("copy");}
 };
-$("showAliases").onclick = showAllAliases;
-$("closeModal").onclick = () => $("aliasModal").classList.remove("active");
-$("aliasModal").onclick = e => { if (e.target === $("aliasModal")) $("aliasModal").classList.remove("active"); };
-$("cancelScan").onclick = () => { cancelFlag = true; };
+$("showAliases").onclick=showAllAliases;
+$("closeModal").onclick=()=>$("aliasModal").classList.remove("active");
+$("aliasModal").onclick=e=>{if(e.target===$("aliasModal"))$("aliasModal").classList.remove("active");};
+$("cancelScan").onclick=()=>{cancelFlag=true;};
+$("filter").oninput=renderList;
+$("sort").onchange=()=>{save();renderList();};
 
-const dropZone = $("dropZone"), fileInput = $("fileInput");
-dropZone.onclick = () => { if (!working) fileInput.click(); };
-dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add("dragover"); };
-dropZone.ondragleave = () => dropZone.classList.remove("dragover");
-dropZone.ondrop = e => { e.preventDefault(); dropZone.classList.remove("dragover"); if (e.dataTransfer.files[0]) processImportedFile(e.dataTransfer.files[0]); };
-fileInput.onchange = e => { if (e.target.files[0]) processImportedFile(e.target.files[0]); e.target.value = ""; };
+function switchTab(which){
+  const paste=which==="paste";
+  $("tabPasteBtn").classList.toggle("active",paste);
+  $("tabFileBtn").classList.toggle("active",!paste);
+  $("tabPasteBtn").setAttribute("aria-selected",paste);
+  $("tabFileBtn").setAttribute("aria-selected",!paste);
+  $("tabPaste").hidden=!paste;
+  $("tabFile").hidden=paste;
+}
+$("tabPasteBtn").onclick=()=>switchTab("paste");
+$("tabFileBtn").onclick=()=>switchTab("file");
+$("pasteArea").oninput=()=>{clearTimeout(previewTimer);previewTimer=setTimeout(updatePastePreview,120);};
+$("runPaste").onclick=()=>runBatch(parsePastedList($("pasteArea").value));
 
-$("exportValid").onclick = () => exportM3U("valid");
-$("exportAll").onclick = () => exportM3U("all");
-$("mergeList").onclick = mergeResults;
+const dropZone=$("dropZone"),fileInput=$("fileInput");
+dropZone.onclick=()=>{if(!working)fileInput.click();};
+dropZone.ondragover=e=>{e.preventDefault();dropZone.classList.add("dragover");};
+dropZone.ondragleave=()=>dropZone.classList.remove("dragover");
+dropZone.ondrop=e=>{e.preventDefault();dropZone.classList.remove("dragover");if(e.dataTransfer.files[0])importFile(e.dataTransfer.files[0]);};
+fileInput.onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value="";};
+async function importFile(file){
+  if(working)return;
+  const text=await file.text();
+  const items=parseFile(text,file.name);
+  if(!items.length){setStatus("⚠️ Aucune chaîne trouvée dans le fichier.","err");return;}
+  switchTab("file");
+  runBatch(items);
+}
+$("exportValid").onclick=()=>exportM3U("valid");
+$("exportAll").onclick=()=>exportM3U("all");
+$("mergeList").onclick=mergeResults;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("aliasModal").classList.remove("active");});
 
 load();
 renderList();
-if (channels.length) select(channels[0]);
+updatePastePreview();
+if(channels.length)select(channels[0]);
+else stopPlayback();
 </script>
 </body>
 </html>
