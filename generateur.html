@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie HLS — IDs uniques garantis</title>
+<title>Régie HLS — Ajout manuel, familles & IDs uniques</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
   :root{--bg0:#06090f;--bg1:#0a101b;--surface:#0f1725;--surface2:#141e30;--line:#1f2c44;--line2:#2a3b58;--ink:#e9eef6;--muted:#8b9bb2;--cyan:#2dd4ee;--blue:#4f8dff;--magenta:#ff5fa8;--green:#3ddc84;--amber:#ffb224;--red:#ff5c5c;--yellow:#ffd84d;--primary-ink:#03121c;--grad:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--magenta));--bars:linear-gradient(90deg,#c9d2dd 0 14.28%,var(--yellow) 0 28.57%,var(--cyan) 0 42.85%,var(--green) 0 57.14%,var(--magenta) 0 71.42%,var(--red) 0 85.71%,var(--blue) 0 100%);}
@@ -29,7 +29,7 @@
   .brand h1{font-size:17px;margin:0;letter-spacing:.14em;font-weight:800;}
   .brand h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
   .brand small{display:block;font-size:11px;color:var(--muted);}
-  .bars{position:relative;height:6px;border-radius:4px;overflow:hidden;flex:1;min-width:110px;max-width:230px;background:var(--bars);}
+  .bars{position:relative;height:6px;border-radius:4px;overflow:hidden;flex:1;min-width:100px;max-width:210px;background:var(--bars);}
   .bars::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sweep 4.5s linear infinite;}
   .hb-chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
   .hb{display:flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font-size:12px;color:var(--muted);}
@@ -39,7 +39,7 @@
   .hb.live .dot{background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite;}
   .hb.good{border-color:rgba(61,220,132,.45);color:var(--green);}
   .hb.bad{border-color:rgba(255,92,92,.6);color:var(--red);}
-  .app{display:grid;grid-template-columns:minmax(330px,440px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
+  .app{display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
   section.panel{background:linear-gradient(180deg,var(--surface),rgba(15,23,37,.86));border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:rise .6s ease both;}
   section.panel:nth-child(2){animation-delay:.08s}
   h2{font-size:12px;margin:18px 0 8px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:8px;}
@@ -48,8 +48,8 @@
   .panel-head h2{margin:0}
   .count-badge{font-size:12px;font-weight:700;color:var(--primary-ink);background:var(--grad);padding:3px 10px;border-radius:999px;}
   .toolbar{display:flex;gap:8px;margin-top:12px;}
-  .toolbar input{flex:1}.toolbar select{width:120px;flex:none}
-  ul#list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:280px;background:var(--bg1);}
+  .toolbar input{flex:1}.toolbar select{width:124px;flex:none}
+  ul#list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:270px;background:var(--bg1);}
   #list li{display:flex;align-items:center;border-bottom:1px solid var(--line);animation:itemIn .3s ease both;}
   #list li:last-child{border-bottom:0}
   #list li.dragover{box-shadow:inset 0 2px 0 var(--cyan);}
@@ -57,6 +57,7 @@
   #list .main:hover{background:rgba(45,212,238,.07)}
   #list .main[aria-current="true"]{background:rgba(45,212,238,.12);box-shadow:inset 3px 0 0 var(--cyan);}
   .idtag{flex:none;font:700 10.5px/1 ui-monospace,monospace;color:var(--primary-ink);background:var(--grad);padding:4px 6px;border-radius:6px;min-width:26px;text-align:center;}
+  .idtag.unv{background:linear-gradient(135deg,var(--amber),var(--red));}
   .lthumb{width:34px;height:24px;flex:none;border-radius:5px;background:var(--surface2) center/contain no-repeat;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:var(--muted);}
   .lthumb img{max-width:100%;max-height:100%;object-fit:contain;}
   #list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
@@ -70,6 +71,7 @@
   label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px;}
   input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--bg1);color:var(--ink);font:inherit;}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(45,212,238,.18);}
+  input[readonly]{color:var(--cyan);font-family:ui-monospace,monospace;font-weight:700;}
   textarea{font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical;word-break:break-all;}
   .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
   .row>*{flex:1;min-width:92px;}
@@ -78,6 +80,7 @@
   .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;}
   .btn.alt{background:transparent;color:var(--cyan);border-color:var(--line2);box-shadow:none;}
   .btn.alt:hover:not(:disabled){background:rgba(45,212,238,.09);}
+  .btn.warn{background:linear-gradient(135deg,var(--amber),var(--red));color:#1a0d00;box-shadow:0 4px 16px rgba(255,178,36,.25);}
   .btn.danger{background:transparent;color:var(--red);border-color:rgba(255,92,92,.4);box-shadow:none;}
   .btn.small{padding:5px 9px;font-size:12px;}
   :focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
@@ -91,7 +94,7 @@
   .fam-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border:1px solid rgba(45,212,238,.4);background:rgba(45,212,238,.09);border-radius:11px;font-size:12.5px;}
   .fam-banner .grow{flex:1;min-width:140px;}
   .fam-banner strong{color:var(--cyan);}
-  #famMembers{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:92px;overflow-y:auto;}
+  #famMembers{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:88px;overflow-y:auto;}
   #famMembers .pchip{cursor:pointer;}
   #famMembers .pchip:hover{border-color:var(--cyan);color:var(--ink);}
   .counter{margin-top:10px;border:1px solid var(--line2);border-radius:12px;background:var(--bg1);padding:12px;}
@@ -104,7 +107,7 @@
   .warnline{margin-top:8px;font-size:11.5px;color:var(--amber);}
   .hint{font-size:12px;color:var(--muted);margin-top:8px;}
   .hint code{color:var(--cyan);font-family:ui-monospace,monospace;}
-  .hint.ok{color:var(--green);} .hint.err{color:var(--red);}
+  .hint.ok{color:var(--green);} .hint.err{color:var(--red);} .hint.warn{color:var(--amber);}
   .player-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
   .player-head strong{font-size:19px;}
   .onair{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted);}
@@ -127,17 +130,17 @@
   .status{margin-top:10px;font-size:13.5px;color:var(--muted);min-height:1.5em;}
   .status.err{color:var(--red);}.status.ok{color:var(--green);}.status.info{color:var(--blue);}
   .tabs{display:flex;gap:5px;background:var(--bg1);padding:5px;border-radius:11px;border:1px solid var(--line);margin-top:16px;}
-  .tab{all:unset;flex:1;text-align:center;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted);}
+  .tab{all:unset;flex:1;text-align:center;padding:9px 8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;}
   .tab.active{background:var(--grad);color:var(--primary-ink);font-weight:800;}
   .tabpane{margin-top:12px;}
   .tabpane[hidden]{display:none;}
-  #pasteArea{min-height:130px;}
+  #pasteArea{min-height:120px;}
   .parse-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;}
   .parse-count{font-size:12px;font-weight:800;color:var(--cyan);background:rgba(45,212,238,.12);border:1px solid rgba(45,212,238,.35);padding:4px 11px;border-radius:999px;}
-  #parseChips{display:flex;flex-wrap:wrap;gap:5px;max-height:66px;overflow-y:auto;flex:1;}
+  #parseChips{display:flex;flex-wrap:wrap;gap:5px;max-height:60px;overflow-y:auto;flex:1;}
   .pchip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);font-family:ui-monospace,monospace;}
-  .opts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:11px;}
-  .switch{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;user-select:none;}
+  .opts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:11px;}
+  .switch{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;user-select:none;}
   .switch input{position:absolute;opacity:0;width:0;}
   .switch .track{width:38px;height:21px;border-radius:999px;background:var(--line2);position:relative;transition:background .2s;flex:none;}
   .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s;}
@@ -146,6 +149,14 @@
   .drop-zone{border:2px dashed var(--line2);border-radius:13px;padding:24px 18px;text-align:center;cursor:pointer;background:var(--bg1);}
   .drop-zone:hover,.drop-zone.dragover{border-color:var(--cyan);background:rgba(45,212,238,.06);}
   .drop-zone p{margin:5px 0 0;color:var(--muted);font-size:12.5px;}
+  .manual{border:1px solid var(--line2);border-radius:13px;background:var(--bg1);padding:14px;}
+  .manual .duo{display:flex;gap:10px;flex-wrap:wrap;}
+  .manual .duo>div{flex:1;min-width:130px;}
+  .detect{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;}
+  .dpill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--surface2);color:var(--muted);font-family:ui-monospace,monospace;}
+  .dpill.on{border-color:rgba(45,212,238,.45);color:var(--cyan);}
+  .dpill.warn{border-color:rgba(255,178,36,.45);color:var(--amber);}
+  .dpill.err{border-color:rgba(255,92,92,.45);color:var(--red);}
   .progress-container{margin-top:14px;display:none;}
   .progress-container.active{display:block;}
   .progress-text{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;align-items:center;}
@@ -158,7 +169,7 @@
   .stat{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px 6px;text-align:center;}
   .stat-value{font-size:21px;font-weight:800;display:block;}
   .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;}
-  .table-wrap{overflow:auto;max-height:300px;margin-top:12px;border:1px solid var(--line);border-radius:12px;}
+  .table-wrap{overflow:auto;max-height:290px;margin-top:12px;border:1px solid var(--line);border-radius:12px;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th{position:sticky;top:0;z-index:2;text-align:left;padding:9px 10px;background:var(--surface2);border-bottom:1px solid var(--line2);font-size:11px;color:var(--muted);text-transform:uppercase;}
   td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
@@ -169,6 +180,7 @@
   .badge.var{background:rgba(255,95,168,.16);color:var(--magenta);}
   .badge.err{background:rgba(255,92,92,.16);color:var(--red);}
   .badge.info{background:rgba(79,141,255,.16);color:var(--blue);}
+  .badge.warn{background:rgba(255,178,36,.16);color:var(--amber);}
   .slug-cell{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);word-break:break-all;}
   .alias-cell{font-size:11px;color:var(--muted);}
   .rowacts{display:flex;gap:5px;}
@@ -214,7 +226,7 @@
   .toast{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:11px;padding:11px 14px;font-size:13px;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:toastIn .3s ease both;}
   .toast.out{opacity:0;transform:translateY(8px);transition:all .3s;}
   .toast span{flex:1;}
-  @media (max-width:1020px){.app{grid-template-columns:1fr;}section.panel:nth-child(2){order:-1;}.bars{max-width:none;}#toasts{left:18px;right:18px;max-width:none;}.exp-controls select{flex:1;}.var-summary{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:1020px){.app{grid-template-columns:1fr;}section.panel:nth-child(2){order:-1;}.bars{max-width:none;}#toasts{left:18px;right:18px;max-width:none;}.exp-controls select{flex:1;}.var-summary{grid-template-columns:repeat(2,1fr);}.tab{font-size:12px;padding:9px 5px;}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}}
 </style>
 </head>
@@ -222,7 +234,7 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="2.4" fill="#2dd4ee"/><path d="M12 10.5V21M8.5 21h7" stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 3.4a6.8 6.8 0 0 0 0 9.2M16.8 3.4a6.8 6.8 0 0 1 0 9.2" stroke="#2dd4ee" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.6a10 10 0 0 0 0 12.8M19.6 1.6a10 10 0 0 1 0 12.8" stroke="#ff5fa8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></svg>
-    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>IDs uniques garantis · familles · variantes · export</small></div>
+    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Ajout manuel · familles · variantes · IDs uniques · export</small></div>
   </div>
   <div class="bars"></div>
   <div class="hb-chips">
@@ -236,29 +248,32 @@
   <section class="panel">
     <div class="panel-head"><h2>Mes chaînes</h2><span class="count-badge" id="count">0</span></div>
     <div class="toolbar">
-      <input id="filter" placeholder="Filtrer (nom, slug, id, catégorie)…" autocomplete="off">
+      <input id="filter" placeholder="Filtrer (nom, slug, #id, catégorie)…" autocomplete="off">
       <select id="sort"><option value="ajout">Ordre / id</option><option value="id">ID croissant</option><option value="nom">Nom A→Z</option><option value="cat">Catégorie</option></select>
     </div>
     <ul id="list"></ul>
-    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite tout · ✕ retire. Les IDs ne sont jamais réutilisés ni dupliqués.</p>
+    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite tout · ✕ retire. IDs jamais dupliqués.</p>
     <div class="row">
+      <button class="btn small" id="openManual">✍️ Ajouter un lien</button>
       <button class="btn alt small" id="recheck">🔄 Revérifier</button>
-      <button class="btn alt small" id="logosAuto">🖼️ Logos auto</button>
-      <button class="btn alt small" id="reindex">🔢 Réindexer 1…N</button>
+      <button class="btn alt small" id="logosAuto">🖼️ Logos</button>
     </div>
     <div class="row">
+      <button class="btn alt small" id="reindex">🔢 Réindexer</button>
       <button class="btn alt small" id="openSources">🗂️ Sources</button>
-      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 90px;min-width:90px;">
+      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 84px;min-width:84px;">
         <option value="france" selected>FR</option><option value="belgium">BE</option><option value="switzerland">CH</option><option value="canada">CA</option><option value="united-kingdom">UK</option><option value="united-states">US</option><option value="germany">DE</option><option value="spain">ES</option><option value="italy">IT</option><option value="international">INT</option>
       </select>
-      <button class="btn small" id="openExport">📤 Exporter</button>
-      <button class="btn small danger" id="clearList">🗑️</button>
+    </div>
+    <div class="row">
+      <button class="btn small" id="openExport">📤 Exporter / Copier</button>
+      <button class="btn small danger" id="clearList">🗑️ Vider</button>
     </div>
 
     <h2>Familles / groupes</h2>
     <div class="row">
       <select id="famSelect" aria-label="Famille"></select>
-      <select id="famDepth" aria-label="Profondeur" style="flex:0 0 132px;min-width:132px;">
+      <select id="famDepth" aria-label="Profondeur" style="flex:0 0 128px;min-width:128px;">
         <option value="16">Rapide · 16</option><option value="32" selected>Normal · 32</option><option value="64">Exhaustif · 64</option><option value="128">Massif · 128</option><option value="256">Maximum · 256</option>
       </select>
     </div>
@@ -274,8 +289,8 @@
       <p class="warnline" id="cWarn" hidden></p>
     </div>
     <div class="row">
-      <button class="btn" id="famRun">🧩 Chercher toute la famille</button>
-      <button class="btn alt" id="openVariants">🔢 Voir les variantes</button>
+      <button class="btn" id="famRun">🧩 Chercher la famille</button>
+      <button class="btn alt" id="openVariants">🔢 Variantes</button>
     </div>
     <p class="hint" id="famInfo"></p>
 
@@ -308,16 +323,18 @@
     <div class="screen">
       <video id="video" controls playsinline muted></video>
       <div class="mire" id="mire"><div class="mire-bars"></div><div class="mire-bottom"></div>
-        <div class="mire-center"><div class="mire-card"><div class="ico">📡</div><div id="mireLabel">AUCUN SIGNAL</div><div id="mireSub">Tape « canal plus » ou colle une liste</div></div></div>
+        <div class="mire-center"><div class="mire-card"><div class="ico">📡</div><div id="mireLabel">AUCUN SIGNAL</div><div id="mireSub">Ajoute un lien, tape « canal plus » ou colle une liste</div></div></div>
         <div class="scanlines"></div></div>
     </div>
-    <div class="status" id="status">Tape « canal plus » pour explorer la famille, ou colle une liste.</div>
+    <div class="status" id="status">Onglet « ✍️ Ajout manuel » pour coller directement le lien d'une chaîne.</div>
 
     <div class="tabs" role="tablist">
-      <button class="tab active" id="tabPasteBtn" role="tab" aria-selected="true">📋 Coller une liste</button>
-      <button class="tab" id="tabFileBtn" role="tab" aria-selected="false">📂 Importer un fichier</button>
+      <button class="tab" id="tabPasteBtn" role="tab" aria-selected="false">📋 Coller une liste</button>
+      <button class="tab" id="tabFileBtn" role="tab" aria-selected="false">📂 Fichier</button>
+      <button class="tab active" id="tabManualBtn" role="tab" aria-selected="true">✍️ Ajout manuel</button>
     </div>
-    <div class="tabpane" id="tabPaste">
+
+    <div class="tabpane" id="tabPaste" hidden>
       <label for="pasteArea">Liste (numérotée, puces, noms seuls, nom + URL, ou nom de famille)</label>
       <textarea id="pasteArea" rows="6" spellcheck="false">1 : TF1
 2 : France 2
@@ -332,12 +349,49 @@
       <div class="parse-preview"><span class="parse-count" id="parseCount">0</span><div id="parseChips"></div></div>
       <div class="opts"><label class="switch"><input type="checkbox" id="autoAdd" checked><span class="track"></span>Ajouter auto les valides</label></div>
       <div class="row"><button class="btn" id="runPaste">⚡ Analyser &amp; vérifier</button></div>
-      <p class="hint">Les numéros de ta liste sont des <b>numéros d'ordre</b>, pas des IDs : l'app attribue elle-même un ID libre et unique à chaque chaîne.</p>
+      <p class="hint">Une ligne « famille » (ex : <code>canal plus</code>) est développée en toutes ses chaînes. Les numéros ne deviennent pas des IDs.</p>
     </div>
+
     <div class="tabpane" id="tabFile" hidden>
       <div class="drop-zone" id="dropZone"><strong>📂 Dépose ou clique</strong>
-        <p>.json (channels.json) · .m3u · .txt · .csv — les IDs importés en conflit sont automatiquement remplacés par un ID libre.</p>
+        <p>.json (channels.json) · .m3u · .txt · .csv — IDs en conflit remplacés automatiquement.</p>
         <input type="file" id="fileInput" accept=".json,.m3u,.m3u8,.txt,.csv" style="display:none"></div>
+    </div>
+
+    <div class="tabpane" id="tabManual">
+      <div class="manual">
+        <label for="mUrl">URL du flux <span style="color:var(--magenta)">*</span></label>
+        <textarea id="mUrl" rows="2" spellcheck="false" placeholder="https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tf1/live.livx/playlist.m3u8"></textarea>
+        <div class="detect" id="mDetect"></div>
+        <div class="row">
+          <button class="btn alt small" id="mPaste">📥 Coller</button>
+          <button class="btn alt small" id="mTest">⚡ Tester le flux</button>
+          <button class="btn alt small" id="mReset">↺ Vider</button>
+        </div>
+        <p class="hint" id="mUrlInfo">Colle un lien : Redge, SFR ou n'importe quel autre CDN. Les URL encodées (https%3A…) sont décodées automatiquement.</p>
+
+        <label for="mName">Nom de la chaîne</label>
+        <input id="mName" placeholder="TF1, Canal+ Cinéma, BFM Alsace…" autocomplete="off">
+        <div class="duo">
+          <div><label for="mCategory">Catégorie</label><input id="mCategory" list="catOptions" placeholder="Généraliste"></div>
+          <div><label for="mId">ID attribué (libre)</label><input id="mId" readonly></div>
+        </div>
+        <label for="mLogo">URL du logo (optionnel)</label>
+        <input id="mLogo" placeholder="https://… (Imgur, wikimedia, tv-logos…)" autocomplete="off">
+        <div class="ed-preview">
+          <div class="lthumb"><img id="mPreview" alt="" style="display:none"><span id="mNoImg">📺</span></div>
+          <button class="btn alt small" id="mLogoAuto">🔍 Logo auto (toutes sources)</button>
+        </div>
+        <div class="opts">
+          <label class="switch"><input type="checkbox" id="mVerify" checked><span class="track"></span>Vérifier avant d'ajouter</label>
+          <label class="switch"><input type="checkbox" id="mPlay" checked><span class="track"></span>Lire après l'ajout</label>
+        </div>
+        <div class="row">
+          <button class="btn" id="mAdd">➕ Ajouter la chaîne</button>
+          <button class="btn warn" id="mForce" hidden>⚠️ Ajouter quand même</button>
+        </div>
+        <p class="hint" id="mStatus">Ctrl + Entrée dans le champ URL pour ajouter directement.</p>
+      </div>
     </div>
 
     <div class="progress-container" id="progressContainer">
@@ -382,7 +436,7 @@
 
 <div class="modal" id="editModal"><div class="modal-content">
   <div class="modal-header"><h2>✎ Éditer la chaîne</h2><button class="modal-close" id="edClose">×</button></div>
-  <div class="idline">ID <b id="edId">—</b><span id="edIdNote">verrouillé · unique · jamais dupliqué</span></div>
+  <div class="idline">ID <b id="edId">—</b><span>verrouillé · unique · jamais dupliqué</span></div>
   <label for="edName">Nom</label><input id="edName">
   <label for="edCategory">Catégorie</label><input id="edCategory" list="catOptions" placeholder="Généraliste">
   <datalist id="catOptions"></datalist>
@@ -424,7 +478,7 @@
   <div class="exp-meta" id="expMeta"></div>
   <div class="code-wrap"><pre id="expCode"></pre></div>
   <div class="row"><button class="btn" id="expCopy">📋 Copier le code</button><button class="btn alt" id="expSelect">🔍 Tout sélectionner</button><button class="btn alt" id="expDownload">💾 Télécharger</button></div>
-  <p class="hint">Contrôle d'intégrité appliqué à l'export : aucun ID en double ne peut sortir d'ici.</p>
+  <p class="hint">Contrôle d'intégrité à l'export : aucun ID en double ne peut sortir d'ici.</p>
 </div></div>
 
 <div class="modal" id="aliasModal"><div class="modal-content">
@@ -446,27 +500,27 @@ const providerOf=ch=>PROVIDERS.find(p=>p.id===(ch.provider||"redge"))||PROVIDERS
 const CH_URL="https://iptv-org.github.io/api/channels.json";
 const LOGO_URL="https://iptv-org.github.io/api/logos.json";
 const FEED_URL="https://iptv-org.github.io/api/feeds.json";
-const STORE_KEY="regieHlsLogos_v7";
-const SRC_KEY="regieLogoSources_v6";
+const STORE_KEY="regieHlsLogos_v8";
+const SRC_KEY="regieLogoSources_v7";
 const CATEGORIES=["Généraliste","Information","Sport","Cinéma et Divertissement","Découverte et Documentaires","Jeunesse","Musique","Movies","Autre"];
 const IPTV_CAT={news:"Information",sports:"Sport",kids:"Jeunesse",movies:"Cinéma et Divertissement",series:"Cinéma et Divertissement",entertainment:"Cinéma et Divertissement",comedy:"Cinéma et Divertissement",documentary:"Découverte et Documentaires",science:"Découverte et Documentaires",nature:"Découverte et Documentaires",history:"Découverte et Documentaires",culture:"Découverte et Documentaires",travel:"Découverte et Documentaires",music:"Musique",general:"Généraliste",auto:"Sport",lifestyle:"Cinéma et Divertissement"};
+const ACRONYMS=["tf1","tfx","tmc","m6","w9","6ter","bfm","rmc","lci","cnews","cstar","gulli","arte","mtv","ab1","rtl9","ocs","nt1","t18","nrj","rfm","mcm","tnt","hd","tv","fr","dici","pl","f1"];
 let channels=[],current=null,hls=null,importResults=[],working=false,cancelFlag=false,lastResolved=null,dragKey=null,editing=null;
-let iptvWebsiteMap={},expScope="list",expFormat="json",expText="",bannerFamily=null,varCache=null,idReassigned=0;
+let iptvWebsiteMap={},expScope="list",expFormat="json",expText="",bannerFamily=null,varCache=null,idReassigned=0,mLastTest=null;
 const $=id=>document.getElementById(id);
 const video=$("video");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const escCode=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const nf=n=>Number(n).toLocaleString("fr-FR");
 
-/* ============ IDs : UNIQUE TOUJOURS ============ */
+/* ============ IDs UNIQUES ============ */
 function usedIds(except){const s=new Set();channels.forEach(c=>{if(c!==except){const v=Math.trunc(Number(c.id));if(Number.isFinite(v)&&v>0)s.add(v);}});return s;}
 function maxId(except){return channels.reduce((m,c)=>c===except?m:Math.max(m,Math.trunc(Number(c.id))||0),0);}
 function assignId(preferred,except){
   const used=usedIds(except);
   const p=Math.trunc(Number(preferred));
   if(Number.isFinite(p)&&p>0&&!used.has(p))return p;
-  let n=maxId(except)+1;
-  while(used.has(n))n++;
+  let n=maxId(except)+1;while(used.has(n))n++;
   return n;
 }
 function ensureUniqueIds(){
@@ -483,11 +537,7 @@ function ensureUniqueIds(){
   if(fixed)save();
   return fixed;
 }
-function duplicateCount(){
-  const s=new Set();let d=0;
-  channels.forEach(c=>{const v=Math.trunc(Number(c.id));if(!Number.isFinite(v)||v<=0||s.has(v))d++;else s.add(v);});
-  return d;
-}
+function duplicateCount(){const s=new Set();let d=0;channels.forEach(c=>{const v=Math.trunc(Number(c.id));if(!Number.isFinite(v)||v<=0||s.has(v))d++;else s.add(v);});return d;}
 function refreshIdBadge(){
   const d=duplicateCount();const el=$("hbIds");
   el.classList.toggle("good",d===0);el.classList.toggle("bad",d>0);
@@ -519,6 +569,15 @@ function normalize(str){
 }
 function levenshtein(a,b){const m=[];for(let i=0;i<=b.length;i++)m[i]=[i];for(let j=0;j<=a.length;j++)m[0][j]=j;for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)m[i][j]=b[i-1]===a[j-1]?m[i-1][j-1]:Math.min(m[i-1][j-1]+1,m[i][j-1]+1,m[i-1][j]+1);return m[b.length][a.length];}
 const maxDist=n=>n<=3?1:n<=6?2:n<=10?3:4;
+function prettifyName(s){
+  const words=String(s||"").replace(/[_\-.]+/g," ").replace(/\s+/g," ").trim().split(" ").filter(Boolean);
+  return words.map(w=>{
+    const low=w.toLowerCase();
+    if(ACRONYMS.includes(low))return low.toUpperCase();
+    if(/^\d+$/.test(w))return w;
+    return w.charAt(0).toUpperCase()+w.slice(1);
+  }).join(" ");
+}
 
 /* ============ VARIANTES ============ */
 function mkPush(out,seen,upper){
@@ -802,7 +861,12 @@ function renderSuggestions(q){
   });
 }
 
-/* ============ PARSING ============ */
+/* ============ PARSING / URL ============ */
+function cleanUrl(v){
+  let s=String(v||"").trim().replace(/^["'<]+|["'>]+$/g,"");
+  if(/^https?%3A/i.test(s)){try{s=decodeURIComponent(s);}catch{}}
+  return s.trim();
+}
 function detectFromUrl(u){const s=String(u||"");let m=s.match(/^https?:\/\/([^.]+)\.eu\.cdn-redge\.media\/livehls\/oeu\/mt\/live\/([^/]+)\/live\.livx/);if(m)return{provider:"redge",host:m[1],slug:m[2]};m=s.match(/^https?:\/\/([^/]+)\/shls\/LIVE\$([^/?]+)\/index\.m3u8/);if(m)return{provider:"sfr",host:m[1],slug:m[2]};return null;}
 const slugFromUrl=u=>{const d=detectFromUrl(u);return d?d.slug:"";};
 const hostFromUrl=u=>{const d=detectFromUrl(u);return d?d.host:"";};
@@ -839,7 +903,7 @@ function expandFamilies(items,cap){
 }
 
 /* ============ TEST & SCAN ============ */
-async function testUrl(url,timeout=5000){
+async function testUrl(url,timeout=6000){
   if(!url)return{ok:false,reason:"pas d'URL"};
   const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);
   try{const r=await fetch(url,{signal:c.signal,cache:"no-store",redirect:"follow"});if(!r.ok)return{ok:false,reason:"HTTP "+r.status};const txt=await r.text();if(!/#EXTM3U/.test(txt))return{ok:false,reason:"pas une playlist HLS"};if(!/#EXT(-X-STREAM-INF|INF)/.test(txt))return{ok:false,reason:"playlist vide"};return{ok:true,reason:"playlist HLS valide"};}
@@ -1006,7 +1070,7 @@ $("srcModal").onclick=e=>{if(e.target===$("srcModal"))$("srcModal").classList.re
 $("logoCountry").onchange=()=>{const s=logoSources.find(x=>x.id==="tvlogos");if(s){s.loaded=false;s.index=[];s.exact=new Map();s.status="—";}};
 
 /* ============ LISTE ============ */
-function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,extraAliases})=>({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,extraAliases}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,unverified,extraAliases})=>({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,unverified,extraAliases}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
 function load(){
   try{const d=JSON.parse(localStorage.getItem(STORE_KEY)||"[]");
     channels=(Array.isArray(d)?d:[]).filter(c=>c&&(c.slug||c.url)).map(c=>({...c,logo:c.logo||"",category:c.category||guessCategory(c.name||""),aliases:[...new Set([...generateAliases(c.name||c.slug||"",c.slug||""),...(c.extraAliases||[])])]}));
@@ -1018,7 +1082,7 @@ function load(){
 const channelUrl=ch=>ch.url||providerOf(ch).build(ch.host||providerOf(ch).hosts[0],ch.slug);
 function urlOf(ch){if(ch.url)return ch.url;const ov=hostOverride();if(ov)return ov.p.build(ov.host,ch.slug);const p=providerOf(ch);return p.build(ch.host||p.hosts[0],ch.slug);}
 const keyOf=ch=>ch.url?ch.url:(ch.provider||"redge")+":"+(ch.slug||"")+"@"+(ch.host||"");
-function addChannel({name,slug,host,url,provider,logo,category,id,aliases}){
+function addChannel({name,slug,host,url,provider,logo,category,id,aliases,unverified}){
   const det=url?detectFromUrl(url):null;
   const entry=det?{name,slug:det.slug,host:det.host,provider:det.provider}:{name,slug,host,provider:provider||"redge"};
   if(!det&&url)entry.url=url;
@@ -1026,10 +1090,13 @@ function addChannel({name,slug,host,url,provider,logo,category,id,aliases}){
   entry.id=assignId(id);
   if(Number.isFinite(wanted)&&wanted>0&&wanted!==entry.id)idReassigned++;
   entry.logo=logo||"";entry.category=category||guessCategory(name);entry.verifiedAt=Date.now();
+  entry.unverified=!!unverified;
   entry.extraAliases=aliases||[];
   if(!entry.logo){const m=matchLoadedSync(normalize(name));if(m){entry.logo=m.url;entry.logoSource=m.source;const c=mapCats(m.cats);if(c&&entry.category==="Généraliste")entry.category=c;}}
   const ex=channels.find(c=>keyOf(c)===keyOf(entry));
-  if(ex){let chg=false;if(!ex.logo&&entry.logo){ex.logo=entry.logo;ex.logoSource=entry.logoSource;chg=true;}
+  if(ex){let chg=false;
+    if(!ex.logo&&entry.logo){ex.logo=entry.logo;ex.logoSource=entry.logoSource;chg=true;}
+    if(ex.unverified&&!entry.unverified){ex.unverified=false;chg=true;}
     if(entry.extraAliases.length){const before=ex.aliases.length;ex.extraAliases=[...new Set([...(ex.extraAliases||[]),...entry.extraAliases])];ex.aliases=[...new Set([...ex.aliases,...ex.extraAliases])];if(ex.aliases.length!==before)chg=true;}
     if(chg)save();return false;}
   entry.aliases=[...new Set([...generateAliases(name,entry.slug||""),...entry.extraAliases])];
@@ -1039,13 +1106,17 @@ function renderList(){
   const ul=$("list");ul.innerHTML="";
   const raw=($("filter").value||"").trim();
   const f=normalize(raw);const idq=/^#?\d+$/.test(raw)?parseInt(raw.replace("#",""),10):null;
-  let view=channels.filter(ch=>!f&&idq===null?true:(idq!==null?ch.id===idq:(normalize(ch.name).includes(f)||normalize(ch.slug||"").includes(f)||normalize(ch.category||"").includes(f)||ch.aliases.some(a=>normalize(a).includes(f)))));
+  let view=channels.filter(ch=>{
+    if(idq!==null)return ch.id===idq;
+    if(!f)return true;
+    return normalize(ch.name).includes(f)||normalize(ch.slug||"").includes(f)||normalize(ch.category||"").includes(f)||ch.aliases.some(a=>normalize(a).includes(f));
+  });
   const s=$("sort").value;
   if(s==="nom")view=[...view].sort((a,b)=>a.name.localeCompare(b.name,"fr"));
   else if(s==="id")view=[...view].sort((a,b)=>a.id-b.id);
   else if(s==="cat")view=[...view].sort((a,b)=>(a.category||"").localeCompare(b.category||"fr")||a.name.localeCompare(b.name,"fr"));
   $("dragHint").style.display=s==="ajout"&&channels.length>1?"":"none";
-  if(!channels.length)ul.innerHTML=`<li class="empty">Aucune chaîne.<br>Tape <b>canal plus</b> ou colle une liste.</li>`;
+  if(!channels.length)ul.innerHTML=`<li class="empty">Aucune chaîne.<br>Utilise <b>✍️ Ajout manuel</b>, tape <b>canal plus</b> ou colle une liste.</li>`;
   else if(!view.length)ul.innerHTML=`<li class="empty">Aucun résultat.</li>`;
   view.forEach(ch=>{
     const li=document.createElement("li");const dr=s==="ajout";li.draggable=dr;
@@ -1058,26 +1129,26 @@ function renderList(){
     }
     const b=document.createElement("button");b.className="main";
     const tag=ch.url?"URL directe":(ch.provider==="sfr"?ch.slug+"·SFR":ch.slug+"·"+(ch.host||"r"));
-    b.innerHTML=`<span class="idtag">${ch.id}</span><span class="lthumb">${ch.logo?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(ch.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='📺';">`:"📺"}</span><span class="nm">${esc(ch.name)}</span><small>${esc(tag)}</small>`;
+    b.innerHTML=`<span class="idtag${ch.unverified?" unv":""}" title="${ch.unverified?"Ajoutée sans vérification":"Vérifiée"}">${ch.id}</span><span class="lthumb">${ch.logo?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(ch.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='📺';">`:"📺"}</span><span class="nm">${esc(ch.name)}</span><small>${esc(tag)}</small>`;
     if(current&&keyOf(current)===keyOf(ch))b.setAttribute("aria-current","true");
     b.onclick=()=>select(ch);
     const ed=document.createElement("button");ed.className="iconbtn";ed.textContent="✎";ed.title="Éditer";
     ed.onclick=e=>{e.stopPropagation();openEdit(ch);};
     const del=document.createElement("button");del.className="iconbtn del";del.textContent="✕";del.title="Retirer";
-    del.onclick=e=>{e.stopPropagation();const prev=channels.slice();channels=channels.filter(c=>c!==ch);if(current&&keyOf(current)===keyOf(ch))stopPlayback();save();renderList();toast(`« ${ch.name} » retirée (ID ${ch.id} libéré, jamais réattribué).`,()=>{channels=prev;ensureUniqueIds();save();renderList();});};
+    del.onclick=e=>{e.stopPropagation();const prev=channels.slice();channels=channels.filter(c=>c!==ch);if(current&&keyOf(current)===keyOf(ch))stopPlayback();save();renderList();toast(`« ${ch.name} » retirée (ID ${ch.id} libéré).`,()=>{channels=prev;ensureUniqueIds();save();renderList();});};
     li.appendChild(b);li.appendChild(ed);li.appendChild(del);ul.appendChild(li);
   });
   $("count").textContent=channels.length;$("hbCount").textContent=channels.length;
-  refreshIdBadge();
+  refreshIdBadge();refreshManualId();
 }
 function setStatus(m,c){const s=$("status");s.textContent=m;s.className="status"+(c?" "+c:"");}
-function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport","famRun","famBannerRun","varScan","openVariants","reindex"].forEach(id=>{const e=$(id);if(e)e.disabled=b;});$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
+function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport","famRun","famBannerRun","varScan","openVariants","reindex","mAdd","mTest","mForce","mLogoAuto","mPaste","mReset"].forEach(id=>{const e=$(id);if(e)e.disabled=b;});$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
 function showProgress(l){$("progressContainer").classList.add("active");$("progressLabel").textContent=l;$("progressFill").style.width="0%";$("progressPercent").textContent="0%";}
 function setProgress(i,n,l){const p=n?Math.round(i/n*100):0;$("progressFill").style.width=p+"%";$("progressPercent").textContent=p+"%";if(l)$("progressLabel").textContent=l;}
 async function recheckList(){
   if(!channels.length||working)return;const prev=channels.slice();setWorking(true);cancelFlag=false;showProgress("Revérification…");
   const dead=[];
-  for(let i=0;i<channels.length;i++){if(cancelFlag)break;const ch=channels[i];setProgress(i,channels.length,`🔄 ${i+1}/${channels.length} : ${ch.name}`);const r=await testUrl(channelUrl(ch));if(!r.ok)dead.push(ch);}
+  for(let i=0;i<channels.length;i++){if(cancelFlag)break;const ch=channels[i];setProgress(i,channels.length,`🔄 ${i+1}/${channels.length} : ${ch.name}`);const r=await testUrl(channelUrl(ch));if(!r.ok)dead.push(ch);else if(ch.unverified){ch.unverified=false;}}
   channels=channels.filter(c=>!dead.includes(c));
   if(current&&!channels.find(c=>keyOf(c)===keyOf(current)))stopPlayback();
   ensureUniqueIds();save();renderList();setProgress(prev.length,prev.length,cancelFlag?"⚠️ Annulé":"✓ Terminé");setWorking(false);
@@ -1099,12 +1170,13 @@ async function autoLogos(){
 function setLive(b){$("hbLive").classList.toggle("live",b);$("hbLiveTxt").textContent=b?"ON AIR":"STANDBY";$("onair").classList.toggle("live",b);$("onairTxt").textContent=b?"ON AIR":"STANDBY";}
 function showMire(l,s,e){$("mireLabel").textContent=l;$("mireSub").textContent=s;$("mire").classList.toggle("err",!!e);$("mire").classList.remove("hidden");}
 function hideMire(){$("mire").classList.add("hidden");}
-function stopPlayback(l,s){if(hls){hls.destroy();hls=null;}video.pause();video.removeAttribute("src");video.load();current=null;$("title").textContent="Aperçu";$("url").value="";$("open").removeAttribute("href");showMire(l||"AUCUN SIGNAL",s||"Tape « canal plus » ou colle une liste");setLive(false);renderList();}
+function stopPlayback(l,s){if(hls){hls.destroy();hls=null;}video.pause();video.removeAttribute("src");video.load();current=null;$("title").textContent="Aperçu";$("url").value="";$("open").removeAttribute("href");showMire(l||"AUCUN SIGNAL",s||"Ajoute un lien ou tape « canal plus »");setLive(false);renderList();}
 function play(){
   if(hls){hls.destroy();hls=null;}if(!current)return;
   const src=urlOf(current);const ov=hostOverride();const pl=current.url?"URL directe":(ov?ov.p.label:providerOf(current).label);
   $("url").value=src;$("open").href=src;$("title").textContent=current.name;
   showMire("ACQUISITION…",current.name+" · "+pl);setStatus(`Chargement de « ${current.name} » (${pl})…`,"info");setLive(false);
+  if(/\.mpd(\?|$)/i.test(src)){showMire("FLUX DASH","Le lecteur HLS ne lit pas .mpd — lien conservé",true);setStatus("⚠️ Flux DASH (.mpd) : lien enregistré mais non lisible ici.","err");return;}
   if(window.Hls&&Hls.isSupported()){
     hls=new Hls();hls.loadSource(src);hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED,()=>{video.play().catch(()=>{});hideMire();setLive(true);setStatus(`✅ En lecture : ${current.name} · ${pl}`,"ok");});
@@ -1114,6 +1186,136 @@ function play(){
   }else{showMire("LECTURE IMPOSSIBLE","HLS non supporté",true);setStatus("❌ HLS non supporté.","err");}
 }
 function select(ch){current=ch;renderList();play();}
+
+/* ============ AJOUT MANUEL ============ */
+function manualUrl(){return cleanUrl($("mUrl").value);}
+function refreshManualId(){$("mId").value=assignId();}
+function updateManualPreview(){
+  const img=$("mPreview"),no=$("mNoImg");const u=$("mLogo").value.trim();
+  if(u){img.style.display="";no.style.display="none";img.src=u;img.onerror=()=>{img.style.display="none";no.style.display="";};}
+  else{img.style.display="none";no.style.display="";}
+}
+function manualProspective(){
+  const u=manualUrl();const det=detectFromUrl(u);
+  return det?{provider:det.provider,slug:det.slug,host:det.host}:{url:u};
+}
+function refreshManualDetect(){
+  const raw=$("mUrl").value;const u=manualUrl();const box=$("mDetect");box.innerHTML="";
+  $("mForce").hidden=true;
+  if(!u){box.innerHTML=`<span class="dpill">en attente d'un lien</span>`;$("mAdd").disabled=working;return;}
+  const pills=[];
+  if(raw.trim()!==u&&/^https?%3A/i.test(raw.trim()))pills.push(`<span class="dpill warn">URL décodée</span>`);
+  if(!/^https?:\/\//i.test(u)){pills.push(`<span class="dpill err">URL invalide</span>`);box.innerHTML=pills.join("");$("mAdd").disabled=true;return;}
+  const det=detectFromUrl(u);
+  if(det){
+    pills.push(`<span class="dpill on">${esc(det.provider.toUpperCase())}</span>`);
+    pills.push(`<span class="dpill">hôte ${esc(det.host)}</span>`);
+    pills.push(`<span class="dpill">slug ${esc(det.slug)}</span>`);
+  }else{
+    let host="";try{host=new URL(u).hostname;}catch{}
+    pills.push(`<span class="dpill on">URL directe</span>`);
+    if(host)pills.push(`<span class="dpill">${esc(host)}</span>`);
+  }
+  if(/\.mpd(\?|$)/i.test(u))pills.push(`<span class="dpill warn">DASH · non lisible ici</span>`);
+  else if(/\.m3u8?(\?|$)/i.test(u))pills.push(`<span class="dpill on">HLS</span>`);
+  else pills.push(`<span class="dpill warn">extension inconnue</span>`);
+  const dup=channels.find(c=>keyOf(c)===keyOf(manualProspective()));
+  if(dup)pills.push(`<span class="dpill err">déjà dans la liste · #${dup.id} ${esc(dup.name)}</span>`);
+  box.innerHTML=pills.join("");
+  $("mAdd").disabled=working||!!dup;
+  if(dup){
+    const el=$("mStatus");el.className="hint err";
+    el.innerHTML=`Ce flux est déjà enregistré (ID ${dup.id}). <button class="btn small alt" id="mOpenDup">✎ Ouvrir la fiche</button>`;
+    const b=$("mOpenDup");if(b)b.onclick=()=>openEdit(dup);
+  }
+  if(!$("mName").value.trim()){
+    const guess=prettifyName(det?det.slug:nameFromUrl(u));
+    if(guess)$("mName").value=guess;
+    if(!$("mCategory").value.trim())$("mCategory").value=guessCategory(guess||u);
+  }
+  refreshManualId();
+}
+function resetManual(){
+  $("mUrl").value="";$("mName").value="";$("mCategory").value="";$("mLogo").value="";
+  mLastTest=null;updateManualPreview();refreshManualDetect();refreshManualId();
+  const el=$("mStatus");el.className="hint";el.textContent="Ctrl + Entrée dans le champ URL pour ajouter directement.";
+  const i=$("mUrlInfo");i.className="hint";i.textContent="Colle un lien : Redge, SFR ou n'importe quel autre CDN. Les URL encodées (https%3A…) sont décodées automatiquement.";
+}
+async function manualTest(){
+  const u=manualUrl();
+  if(!u){toast("Colle d'abord une URL.");return;}
+  const el=$("mUrlInfo");el.className="hint";el.textContent="⏳ Test du flux en cours…";
+  const r=await testUrl(u);
+  mLastTest={url:u,ok:r.ok,reason:r.reason};
+  el.className="hint "+(r.ok?"ok":"err");
+  el.textContent=(r.ok?"✔ Flux valide : ":"✘ Flux non valide : ")+r.reason;
+  $("mForce").hidden=r.ok;
+  toast(r.ok?"Flux valide ✔":"Flux non valide : "+r.reason);
+  return r;
+}
+async function manualAdd(force){
+  if(working)return;
+  const u=manualUrl();
+  if(!u){toast("URL requise.");$("mUrl").focus();return;}
+  if(!/^https?:\/\//i.test(u)){toast("URL invalide (http/https attendu).");return;}
+  const dup=channels.find(c=>keyOf(c)===keyOf(manualProspective()));
+  if(dup){toast(`Déjà présente : #${dup.id} ${dup.name}.`);openEdit(dup);return;}
+  const name=($("mName").value.trim()||prettifyName(nameFromUrl(u))||"Chaîne "+assignId());
+  const category=$("mCategory").value.trim()||guessCategory(name);
+  const logo=$("mLogo").value.trim();
+  let unverified=false;
+  if($("mVerify").checked&&!force){
+    let r=(mLastTest&&mLastTest.url===u)?mLastTest:null;
+    if(!r){
+      const el=$("mUrlInfo");el.className="hint";el.textContent="⏳ Vérification avant ajout…";
+      const t=await testUrl(u);r={url:u,ok:t.ok,reason:t.reason};mLastTest=r;
+      el.className="hint "+(r.ok?"ok":"err");el.textContent=(r.ok?"✔ Flux valide : ":"✘ Flux non valide : ")+r.reason;
+    }
+    if(!r.ok){
+      const st=$("mStatus");st.className="hint err";
+      st.textContent=`Le flux ne répond pas (${r.reason}). Tu peux corriger l'URL, ou forcer l'ajout — la chaîne sera marquée « non vérifiée ».`;
+      $("mForce").hidden=false;
+      toast("Ajout bloqué : flux non vérifié.");
+      return;
+    }
+  }else unverified=true;
+  idReassigned=0;
+  const det=detectFromUrl(u);
+  const added=addChannel({name,slug:det?det.slug:"",host:det?det.host:"",provider:det?det.provider:"redge",url:u,logo,category,unverified});
+  const ch=channels.find(c=>keyOf(c)===keyOf(manualProspective()));
+  renderList();
+  if(added){
+    toast(`« ${name} » ajoutée · ID ${ch?ch.id:"—"}${unverified?" (non vérifiée)":""}.`);
+    setStatus(`✅ Ajout manuel : ${name}${ch?" · ID "+ch.id:""}${unverified?" · non vérifiée":""}.`,"ok");
+    if($("mPlay").checked&&ch)select(ch);
+    resetManual();
+  }else{
+    toast("Déjà présente — fiche ouverte.");
+    if(ch)openEdit(ch);
+  }
+}
+$("mUrl").oninput=()=>{mLastTest=null;refreshManualDetect();};
+$("mUrl").onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();manualAdd(false);}};
+$("mName").oninput=()=>{if(!$("mCategory").value.trim())$("mCategory").value=guessCategory($("mName").value);};
+$("mLogo").oninput=updateManualPreview;
+$("mPaste").onclick=async()=>{
+  try{const t=await navigator.clipboard.readText();if(t){$("mUrl").value=t.trim();mLastTest=null;refreshManualDetect();toast("Lien collé depuis le presse-papiers.");}else toast("Presse-papiers vide.");}
+  catch{toast("Autorise l'accès au presse-papiers, ou colle avec Ctrl+V.");$("mUrl").focus();}
+};
+$("mTest").onclick=manualTest;
+$("mReset").onclick=resetManual;
+$("mAdd").onclick=()=>manualAdd(false);
+$("mForce").onclick=()=>manualAdd(true);
+$("mLogoAuto").onclick=async()=>{
+  const name=$("mName").value.trim()||prettifyName(nameFromUrl(manualUrl()));
+  if(!name){toast("Renseigne d'abord le nom ou l'URL.");return;}
+  const b=$("mLogoAuto");b.disabled=true;
+  const r=await resolveLogo(name);
+  b.disabled=false;
+  if(r){$("mLogo").value=r.url;updateManualPreview();const c=mapCats(r.cats);if(c&&!$("mCategory").value.trim())$("mCategory").value=c;toast("Logo trouvé : "+r.source);}
+  else toast("Aucun logo sur toutes les sources.");
+};
+$("openManual").onclick=()=>{switchTab("manual");$("mUrl").focus();$("tabManual").scrollIntoView({behavior:"smooth",block:"nearest"});};
 
 /* ============ RECHERCHE UNITAIRE ============ */
 async function resolveDraft(){
@@ -1126,7 +1328,7 @@ async function resolveDraft(){
   setWorking(true);cancelFlag=false;
   const found=await findWorkingStream(name,slugHint,hintHost,(s,i,n,lab)=>setStatus(`🔍 « ${name} » — ${lab} ${i}/${n} : ${s}`,"info"),hintProvider,+$("famDepth").value||32);
   setWorking(false);
-  if(!found){setStatus(`❌ Aucune variante fonctionnelle pour « ${name} ».`,"err");return null;}
+  if(!found){setStatus(`❌ Aucune variante fonctionnelle pour « ${name} ». Essaie l'onglet « Ajout manuel » avec son lien.`,"err");return null;}
   lastResolved={name,hint:hintSlug,found};return found;
 }
 async function testDraft(){
@@ -1194,15 +1396,15 @@ async function runBatch(items,opts={}){
   const fixed=ensureUniqueIds();save();renderList();
   $("progressLabel").textContent=cancelFlag?"⚠️ Annulé":`✓ Terminé : ${importResults.length}`;
   setWorking(false);
-  setStatus(`✅ ${okD} valides, ${okS} trouvées, ${err} erreurs${added?` — ${added} ajoutée(s)`:""}${idReassigned?` · ${idReassigned} ID(s) réattribué(s) pour éviter les doublons`:""}${fixed?` · ${fixed} corrigé(s)`:""}.`,err&&!okD&&!okS?"err":"ok");
+  setStatus(`✅ ${okD} valides, ${okS} trouvées, ${err} erreurs${added?` — ${added} ajoutée(s)`:""}${idReassigned?` · ${idReassigned} ID(s) réattribué(s)`:""}${fixed?` · ${fixed} corrigé(s)`:""}.`,err&&!okD&&!okS?"err":"ok");
   if(added)toast(`${added} chaîne(s) ajoutée(s) · IDs uniques garantis.`);
-  if(idReassigned)toast(`${idReassigned} ID(s) importé(s) en conflit → remplacé(s) par un ID libre.`);
+  if(idReassigned)toast(`${idReassigned} ID(s) importé(s) en conflit → ID libre.`);
 }
 window.playResult=i=>{const r=importResults[i];if(!r||!r.verified)return;current={name:r.name,slug:r.slug,host:r.host,provider:r.provider,url:(r.url&&!detectFromUrl(r.url))?r.url:undefined};renderList();play();};
 window.copyResult=i=>{const r=importResults[i];if(!r)return;copyText(r.url||channelUrl(r)).then(ok=>setStatus(ok?"✅ URL copiée.":"Copie impossible.","ok"));};
 window.addResult=i=>{const r=importResults[i];if(!r||!r.verified)return;idReassigned=0;if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;renderList();refreshRow(i);toast(`« ${r.name} » ajoutée · ID unique.`);}else{r.added=true;refreshRow(i);toast("déjà présente.");}};
 
-/* ============ EXPORT (IDs uniques garantis) ============ */
+/* ============ EXPORT ============ */
 function exportItems(scope){
   const seen=new Set();
   const fix=it=>{let v=Math.trunc(Number(it.id));if(!Number.isFinite(v)||v<=0||seen.has(v)){let n=1;while(seen.has(n))n++;v=n;}seen.add(v);return {...it,id:v};};
@@ -1245,7 +1447,7 @@ $("expSelect").onclick=()=>{const r=document.createRange();r.selectNodeContents(
 $("expDownload").onclick=()=>{download(exportFilename(),expText,expFormat==="json"?"application/json":"audio/x-mpegurl");toast("Téléchargé : "+exportFilename());};
 $("expClose").onclick=()=>$("expModal").classList.remove("active");
 $("expModal").onclick=e=>{if(e.target===$("expModal"))$("expModal").classList.remove("active");};
-function mergeResults(){let added=0;idReassigned=0;importResults.forEach((r,idx)=>{if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;added++;refreshRow(idx);}});ensureUniqueIds();save();renderList();setStatus(added?`✅ ${added} ajoutée(s) · IDs uniques.`:"ℹ️ déjà présentes.","ok");if(added)toast(`${added} ajoutée(s).`);if(idReassigned)toast(`${idReassigned} ID(s) en conflit réattribué(s).`);}
+function mergeResults(){let added=0;idReassigned=0;importResults.forEach((r,idx)=>{if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;added++;refreshRow(idx);}});ensureUniqueIds();save();renderList();setStatus(added?`✅ ${added} ajoutée(s) · IDs uniques.`:"ℹ️ déjà présentes.","ok");if(added)toast(`${added} ajoutée(s).`);}
 
 /* ============ EDIT ============ */
 function openEdit(ch){
@@ -1255,20 +1457,20 @@ function openEdit(ch){
   $("edUrl").value=channelUrl(ch);updateEdUrlInfo();updateEdPreview();refreshEdInfo();
   $("editModal").classList.add("active");
 }
-function refreshEdInfo(){if(!editing)return;const src=editing.url?"URL directe":(editing.provider==="sfr"?"SFR":(editing.host||"Redge"));$("edInfo").textContent=`${src} · slug ${editing.slug||"—"} · ${(editing.aliases||[]).length} alias${editing.logoSource?" · logo: "+editing.logoSource:""}`;}
+function refreshEdInfo(){if(!editing)return;const src=editing.url?"URL directe":(editing.provider==="sfr"?"SFR":(editing.host||"Redge"));$("edInfo").textContent=`${src} · slug ${editing.slug||"—"} · ${(editing.aliases||[]).length} alias${editing.unverified?" · non vérifiée":""}${editing.logoSource?" · logo: "+editing.logoSource:""}`;}
 function updateEdPreview(){const u=$("edLogo").value.trim();const img=$("edPreview");const no=$("edNoImg");if(u){img.style.display="";no.style.display="none";img.src=u;img.onerror=()=>{img.style.display="none";no.style.display="";};}else{img.style.display="none";no.style.display="";}}
 function updateEdUrlInfo(){
-  const el=$("edUrlInfo");const v=$("edUrl").value.trim();el.className="hint";
+  const el=$("edUrlInfo");const v=cleanUrl($("edUrl").value);el.className="hint";
   if(!v){el.textContent=editing&&editing.slug?"Vide → reviendra au slug / hôte.":"Aucune URL.";return;}
   const d=detectFromUrl(v);
   el.textContent=d?`CDN détecté : ${d.provider} · hôte ${d.host} · slug ${d.slug}`:"URL directe (autre CDN) — conservée telle quelle.";
 }
 $("edLogo").oninput=updateEdPreview;
 $("edUrl").oninput=updateEdUrlInfo;
-$("edUrlCopy").onclick=async()=>{const ok=await copyText($("edUrl").value.trim());toast(ok?"URL copiée ✔":"Copie impossible.");};
+$("edUrlCopy").onclick=async()=>{const ok=await copyText(cleanUrl($("edUrl").value));toast(ok?"URL copiée ✔":"Copie impossible.");};
 $("edUrlAuto").onclick=()=>{if(!editing||!editing.slug){toast("Pas de slug.");return;}const p=providerOf(editing);$("edUrl").value=p.build(editing.host||p.hosts[0],editing.slug);updateEdUrlInfo();toast("URL reconstruite.");};
 $("edTestUrl").onclick=async()=>{
-  const v=$("edUrl").value.trim();if(!v){toast("URL vide.");return;}
+  const v=cleanUrl($("edUrl").value);if(!v){toast("URL vide.");return;}
   const b=$("edTestUrl");b.disabled=true;const r=await testUrl(v);b.disabled=false;
   const el=$("edUrlInfo");el.className="hint "+(r.ok?"ok":"err");el.textContent=(r.ok?"✔ URL valide : ":"✘ URL invalide : ")+r.reason;
   toast(r.ok?"URL valide ✔":"URL invalide : "+r.reason);
@@ -1281,7 +1483,7 @@ $("edAuto").onclick=async()=>{
 };
 $("edSave").onclick=()=>{
   if(!editing)return;const ch=editing;
-  const oldUrl=channelUrl(ch);const newUrlRaw=$("edUrl").value.trim();
+  const oldUrl=channelUrl(ch);const newUrlRaw=cleanUrl($("edUrl").value);
   let urlChanged=false,urlNote="";
   if(newUrlRaw!==oldUrl){
     if(!newUrlRaw){if(ch.slug){delete ch.url;urlChanged=true;urlNote="URL revenue au slug / hôte.";}else{toast("URL requise.");return;}}
@@ -1302,7 +1504,7 @@ $("edSave").onclick=()=>{
   if(current===ch)select(ch);
   $("editModal").classList.remove("active");
   toast(`Chaîne ${ch.id} mise à jour.`+(urlNote?" "+urlNote:""));
-  if(urlChanged)testUrl(channelUrl(ch)).then(r=>toast(r.ok?"URL vérifiée ✔":"URL non vérifiée : "+r.reason));
+  if(urlChanged)testUrl(channelUrl(ch)).then(r=>{if(r.ok&&ch.unverified){ch.unverified=false;save();renderList();}toast(r.ok?"URL vérifiée ✔":"URL non vérifiée : "+r.reason);});
 };
 $("edDelete").onclick=()=>{
   if(!editing)return;const ch=editing;const prev=channels.slice();
@@ -1359,8 +1561,19 @@ $("closeModal").onclick=()=>$("aliasModal").classList.remove("active");
 $("aliasModal").onclick=e=>{if(e.target===$("aliasModal"))$("aliasModal").classList.remove("active");};
 $("cancelScan").onclick=()=>{cancelFlag=true;};
 $("filter").oninput=renderList;$("sort").onchange=()=>{save();renderList();};
-function switchTab(w){const p=w==="paste";$("tabPasteBtn").classList.toggle("active",p);$("tabFileBtn").classList.toggle("active",!p);$("tabPaste").hidden=!p;$("tabFile").hidden=p;}
-$("tabPasteBtn").onclick=()=>switchTab("paste");$("tabFileBtn").onclick=()=>switchTab("file");
+function switchTab(w){
+  const map={paste:"tabPaste",file:"tabFile",manual:"tabManual"};
+  const btn={paste:"tabPasteBtn",file:"tabFileBtn",manual:"tabManualBtn"};
+  Object.keys(map).forEach(k=>{
+    $(map[k]).hidden=k!==w;
+    $(btn[k]).classList.toggle("active",k===w);
+    $(btn[k]).setAttribute("aria-selected",k===w);
+  });
+  if(w==="manual"){refreshManualId();refreshManualDetect();}
+}
+$("tabPasteBtn").onclick=()=>switchTab("paste");
+$("tabFileBtn").onclick=()=>switchTab("file");
+$("tabManualBtn").onclick=()=>switchTab("manual");
 $("pasteArea").oninput=()=>{clearTimeout(previewTimer);previewTimer=setTimeout(updatePastePreview,120);};
 $("runPaste").onclick=()=>{const cap=+$("famDepth").value||32;runBatch(expandFamilies(parsePastedList($("pasteArea").value),cap),{cap});};
 const dropZone=$("dropZone"),fileInput=$("fileInput");
@@ -1379,7 +1592,7 @@ $("catOptions").innerHTML=CATEGORIES.map(c=>`<option value="${esc(c)}">`).join("
 const famOpts=FAMILIES.map(f=>`<option value="${f.id}">${esc(f.label)} (${f.members.length})</option>`).join("");
 $("famSelect").innerHTML=famOpts;$("varFam").innerHTML=famOpts;
 $("famSelect").value="canalplus";$("varFam").value="canalplus";$("varDepth").value="32";
-buildSources();load();renderList();refreshCounter();updatePastePreview();
+buildSources();load();renderList();refreshCounter();updatePastePreview();resetManual();
 if(channels.length)select(channels[0]);else stopPlayback();
 </script>
 </body>
