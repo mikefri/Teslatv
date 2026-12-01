@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie HLS — Compteur de variantes & Familles</title>
+<title>Régie HLS — IDs uniques garantis</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <style>
   :root{--bg0:#06090f;--bg1:#0a101b;--surface:#0f1725;--surface2:#141e30;--line:#1f2c44;--line2:#2a3b58;--ink:#e9eef6;--muted:#8b9bb2;--cyan:#2dd4ee;--blue:#4f8dff;--magenta:#ff5fa8;--green:#3ddc84;--amber:#ffb224;--red:#ff5c5c;--yellow:#ffd84d;--primary-ink:#03121c;--grad:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--magenta));--bars:linear-gradient(90deg,#c9d2dd 0 14.28%,var(--yellow) 0 28.57%,var(--cyan) 0 42.85%,var(--green) 0 57.14%,var(--magenta) 0 71.42%,var(--red) 0 85.71%,var(--blue) 0 100%);}
@@ -29,7 +29,7 @@
   .brand h1{font-size:17px;margin:0;letter-spacing:.14em;font-weight:800;}
   .brand h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
   .brand small{display:block;font-size:11px;color:var(--muted);}
-  .bars{position:relative;height:6px;border-radius:4px;overflow:hidden;flex:1;min-width:120px;max-width:260px;background:var(--bars);}
+  .bars{position:relative;height:6px;border-radius:4px;overflow:hidden;flex:1;min-width:110px;max-width:230px;background:var(--bars);}
   .bars::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sweep 4.5s linear infinite;}
   .hb-chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
   .hb{display:flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font-size:12px;color:var(--muted);}
@@ -37,6 +37,8 @@
   .hb .dot{width:8px;height:8px;border-radius:50%;background:var(--line2);}
   .hb.live{border-color:rgba(255,92,92,.5);color:var(--red);}
   .hb.live .dot{background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite;}
+  .hb.good{border-color:rgba(61,220,132,.45);color:var(--green);}
+  .hb.bad{border-color:rgba(255,92,92,.6);color:var(--red);}
   .app{display:grid;grid-template-columns:minmax(330px,440px) 1fr;gap:16px;max-width:1440px;margin:0 auto;padding:16px;}
   section.panel{background:linear-gradient(180deg,var(--surface),rgba(15,23,37,.86));border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:rise .6s ease both;}
   section.panel:nth-child(2){animation-delay:.08s}
@@ -54,6 +56,7 @@
   #list .main{all:unset;flex:1;display:flex;align-items:center;gap:9px;padding:8px 10px;cursor:pointer;min-width:0;}
   #list .main:hover{background:rgba(45,212,238,.07)}
   #list .main[aria-current="true"]{background:rgba(45,212,238,.12);box-shadow:inset 3px 0 0 var(--cyan);}
+  .idtag{flex:none;font:700 10.5px/1 ui-monospace,monospace;color:var(--primary-ink);background:var(--grad);padding:4px 6px;border-radius:6px;min-width:26px;text-align:center;}
   .lthumb{width:34px;height:24px;flex:none;border-radius:5px;background:var(--surface2) center/contain no-repeat;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:var(--muted);}
   .lthumb img{max-width:100%;max-height:100%;object-fit:contain;}
   #list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
@@ -166,7 +169,6 @@
   .badge.var{background:rgba(255,95,168,.16);color:var(--magenta);}
   .badge.err{background:rgba(255,92,92,.16);color:var(--red);}
   .badge.info{background:rgba(79,141,255,.16);color:var(--blue);}
-  .badge.warn{background:rgba(255,178,36,.16);color:var(--amber);}
   .slug-cell{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);word-break:break-all;}
   .alias-cell{font-size:11px;color:var(--muted);}
   .rowacts{display:flex;gap:5px;}
@@ -187,6 +189,8 @@
   .ed-preview .lthumb{width:72px;height:48px;font-size:20px;}
   .ed-urlbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg1);}
   .ed-urlbox label{margin-top:0;}
+  .idline{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg1);font-size:12.5px;color:var(--muted);}
+  .idline b{color:var(--cyan);font-family:ui-monospace,monospace;font-size:15px;}
   .src-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--bg1);}
   .src-row .grow{flex:1;min-width:0;}
   .src-row .lbl{font-weight:600;font-size:13px;}
@@ -218,11 +222,12 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="2.4" fill="#2dd4ee"/><path d="M12 10.5V21M8.5 21h7" stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 3.4a6.8 6.8 0 0 0 0 9.2M16.8 3.4a6.8 6.8 0 0 1 0 9.2" stroke="#2dd4ee" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.6a10 10 0 0 0 0 12.8M19.6 1.6a10 10 0 0 1 0 12.8" stroke="#ff5fa8" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></svg>
-    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>Familles · compteur de variantes live · vérification · export</small></div>
+    <div><h1>RÉGIE <em>HLS+LOGOS</em></h1><small>IDs uniques garantis · familles · variantes · export</small></div>
   </div>
   <div class="bars"></div>
   <div class="hb-chips">
     <div class="hb"><strong id="hbCount">0</strong> chaînes</div>
+    <div class="hb good" id="hbIds">🔢 <span id="hbIdsTxt">IDs uniques ✔</span></div>
     <div class="hb" id="hbLive"><span class="dot"></span><span id="hbLiveTxt">STANDBY</span></div>
   </div>
 </header>
@@ -231,21 +236,22 @@
   <section class="panel">
     <div class="panel-head"><h2>Mes chaînes</h2><span class="count-badge" id="count">0</span></div>
     <div class="toolbar">
-      <input id="filter" placeholder="Filtrer…" autocomplete="off">
-      <select id="sort"><option value="ajout">Ordre / id</option><option value="nom">Nom A→Z</option><option value="cat">Catégorie</option></select>
+      <input id="filter" placeholder="Filtrer (nom, slug, id, catégorie)…" autocomplete="off">
+      <select id="sort"><option value="ajout">Ordre / id</option><option value="id">ID croissant</option><option value="nom">Nom A→Z</option><option value="cat">Catégorie</option></select>
     </div>
     <ul id="list"></ul>
-    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite tout · ✕ retire.</p>
+    <p class="hint" id="dragHint">Glisse pour réordonner · ✎ édite tout · ✕ retire. Les IDs ne sont jamais réutilisés ni dupliqués.</p>
     <div class="row">
       <button class="btn alt small" id="recheck">🔄 Revérifier</button>
       <button class="btn alt small" id="logosAuto">🖼️ Logos auto</button>
-      <button class="btn alt small" id="openSources">🗂️ Sources</button>
+      <button class="btn alt small" id="reindex">🔢 Réindexer 1…N</button>
     </div>
     <div class="row">
-      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 96px;min-width:96px;">
+      <button class="btn alt small" id="openSources">🗂️ Sources</button>
+      <select id="logoCountry" title="Pays tv-logos" style="flex:0 0 90px;min-width:90px;">
         <option value="france" selected>FR</option><option value="belgium">BE</option><option value="switzerland">CH</option><option value="canada">CA</option><option value="united-kingdom">UK</option><option value="united-states">US</option><option value="germany">DE</option><option value="spain">ES</option><option value="italy">IT</option><option value="international">INT</option>
       </select>
-      <button class="btn small" id="openExport">📤 Exporter / Copier</button>
+      <button class="btn small" id="openExport">📤 Exporter</button>
       <button class="btn small danger" id="clearList">🗑️</button>
     </div>
 
@@ -253,11 +259,7 @@
     <div class="row">
       <select id="famSelect" aria-label="Famille"></select>
       <select id="famDepth" aria-label="Profondeur" style="flex:0 0 132px;min-width:132px;">
-        <option value="16">Rapide · 16</option>
-        <option value="32" selected>Normal · 32</option>
-        <option value="64">Exhaustif · 64</option>
-        <option value="128">Massif · 128</option>
-        <option value="256">Maximum · 256</option>
+        <option value="16">Rapide · 16</option><option value="32" selected>Normal · 32</option><option value="64">Exhaustif · 64</option><option value="128">Massif · 128</option><option value="256">Maximum · 256</option>
       </select>
     </div>
     <div class="counter">
@@ -330,11 +332,11 @@
       <div class="parse-preview"><span class="parse-count" id="parseCount">0</span><div id="parseChips"></div></div>
       <div class="opts"><label class="switch"><input type="checkbox" id="autoAdd" checked><span class="track"></span>Ajouter auto les valides</label></div>
       <div class="row"><button class="btn" id="runPaste">⚡ Analyser &amp; vérifier</button></div>
-      <p class="hint">Une ligne « famille » (ex : <code>canal plus</code>) est développée en toutes ses chaînes, chacune avec ses variantes.</p>
+      <p class="hint">Les numéros de ta liste sont des <b>numéros d'ordre</b>, pas des IDs : l'app attribue elle-même un ID libre et unique à chaque chaîne.</p>
     </div>
     <div class="tabpane" id="tabFile" hidden>
       <div class="drop-zone" id="dropZone"><strong>📂 Dépose ou clique</strong>
-        <p>.json (channels.json) · .m3u · .txt · .csv — URLs, logos, catégories conservés.</p>
+        <p>.json (channels.json) · .m3u · .txt · .csv — les IDs importés en conflit sont automatiquement remplacés par un ID libre.</p>
         <input type="file" id="fileInput" accept=".json,.m3u,.m3u8,.txt,.csv" style="display:none"></div>
     </div>
 
@@ -359,7 +361,6 @@
   </section>
 </main>
 
-<!-- Modal VARIANTES -->
 <div class="modal" id="varModal"><div class="modal-content wide">
   <div class="modal-header"><h2>🔢 Variantes générées</h2><button class="modal-close" id="varClose">×</button></div>
   <div class="exp-controls">
@@ -381,6 +382,7 @@
 
 <div class="modal" id="editModal"><div class="modal-content">
   <div class="modal-header"><h2>✎ Éditer la chaîne</h2><button class="modal-close" id="edClose">×</button></div>
+  <div class="idline">ID <b id="edId">—</b><span id="edIdNote">verrouillé · unique · jamais dupliqué</span></div>
   <label for="edName">Nom</label><input id="edName">
   <label for="edCategory">Catégorie</label><input id="edCategory" list="catOptions" placeholder="Généraliste">
   <datalist id="catOptions"></datalist>
@@ -422,6 +424,7 @@
   <div class="exp-meta" id="expMeta"></div>
   <div class="code-wrap"><pre id="expCode"></pre></div>
   <div class="row"><button class="btn" id="expCopy">📋 Copier le code</button><button class="btn alt" id="expSelect">🔍 Tout sélectionner</button><button class="btn alt" id="expDownload">💾 Télécharger</button></div>
+  <p class="hint">Contrôle d'intégrité appliqué à l'export : aucun ID en double ne peut sortir d'ici.</p>
 </div></div>
 
 <div class="modal" id="aliasModal"><div class="modal-content">
@@ -443,17 +446,60 @@ const providerOf=ch=>PROVIDERS.find(p=>p.id===(ch.provider||"redge"))||PROVIDERS
 const CH_URL="https://iptv-org.github.io/api/channels.json";
 const LOGO_URL="https://iptv-org.github.io/api/logos.json";
 const FEED_URL="https://iptv-org.github.io/api/feeds.json";
-const STORE_KEY="regieHlsLogos_v6";
-const SRC_KEY="regieLogoSources_v5";
+const STORE_KEY="regieHlsLogos_v7";
+const SRC_KEY="regieLogoSources_v6";
 const CATEGORIES=["Généraliste","Information","Sport","Cinéma et Divertissement","Découverte et Documentaires","Jeunesse","Musique","Movies","Autre"];
 const IPTV_CAT={news:"Information",sports:"Sport",kids:"Jeunesse",movies:"Cinéma et Divertissement",series:"Cinéma et Divertissement",entertainment:"Cinéma et Divertissement",comedy:"Cinéma et Divertissement",documentary:"Découverte et Documentaires",science:"Découverte et Documentaires",nature:"Découverte et Documentaires",history:"Découverte et Documentaires",culture:"Découverte et Documentaires",travel:"Découverte et Documentaires",music:"Musique",general:"Généraliste",auto:"Sport",lifestyle:"Cinéma et Divertissement"};
 let channels=[],current=null,hls=null,importResults=[],working=false,cancelFlag=false,lastResolved=null,dragKey=null,editing=null;
-let iptvWebsiteMap={},expScope="list",expFormat="json",expText="",bannerFamily=null,varCache=null;
+let iptvWebsiteMap={},expScope="list",expFormat="json",expText="",bannerFamily=null,varCache=null,idReassigned=0;
 const $=id=>document.getElementById(id);
 const video=$("video");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const escCode=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const nf=n=>Number(n).toLocaleString("fr-FR");
+
+/* ============ IDs : UNIQUE TOUJOURS ============ */
+function usedIds(except){const s=new Set();channels.forEach(c=>{if(c!==except){const v=Math.trunc(Number(c.id));if(Number.isFinite(v)&&v>0)s.add(v);}});return s;}
+function maxId(except){return channels.reduce((m,c)=>c===except?m:Math.max(m,Math.trunc(Number(c.id))||0),0);}
+function assignId(preferred,except){
+  const used=usedIds(except);
+  const p=Math.trunc(Number(preferred));
+  if(Number.isFinite(p)&&p>0&&!used.has(p))return p;
+  let n=maxId(except)+1;
+  while(used.has(n))n++;
+  return n;
+}
+function ensureUniqueIds(){
+  const seen=new Set();let fixed=0;
+  channels.forEach(c=>{
+    let v=Math.trunc(Number(c.id));
+    if(!Number.isFinite(v)||v<=0||seen.has(v)){
+      let n=channels.reduce((m,x)=>Math.max(m,Math.trunc(Number(x.id))||0),0)+1;
+      while(seen.has(n))n++;
+      c.id=n;v=n;fixed++;
+    }
+    seen.add(v);
+  });
+  if(fixed)save();
+  return fixed;
+}
+function duplicateCount(){
+  const s=new Set();let d=0;
+  channels.forEach(c=>{const v=Math.trunc(Number(c.id));if(!Number.isFinite(v)||v<=0||s.has(v))d++;else s.add(v);});
+  return d;
+}
+function refreshIdBadge(){
+  const d=duplicateCount();const el=$("hbIds");
+  el.classList.toggle("good",d===0);el.classList.toggle("bad",d>0);
+  $("hbIdsTxt").textContent=d===0?"IDs uniques ✔":`${d} doublon(s) !`;
+}
+function reindexIds(){
+  if(!channels.length||working)return;
+  const prev=channels.map(c=>({ch:c,id:c.id}));
+  channels.forEach((c,i)=>c.id=i+1);
+  save();renderList();
+  toast(`IDs réindexés de 1 à ${channels.length}.`,()=>{prev.forEach(p=>p.ch.id=p.id);save();renderList();});
+}
 
 /* ============ NORMALISATION ============ */
 function deaccent(s){return String(s).toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
@@ -646,17 +692,14 @@ function detectFamily(q){
 }
 function memberPlans(fam,m,cap){
   const base=familySlugs(fam,m,cap);
-  const redge=generateSlugVariants(m.name,base,cap);
-  const sfr=generateSfrVariants(m.name,base,Math.min(cap,60));
-  return {name:m.name,base,redge,sfr,aliases:familyAliases(fam,m)};
+  return {name:m.name,base,redge:generateSlugVariants(m.name,base,cap),sfr:generateSfrVariants(m.name,base,Math.min(cap,60)),aliases:familyAliases(fam,m)};
 }
 function familyStats(fam,cap){
   const per=fam.members.map(m=>memberPlans(fam,m,cap));
   const redge=per.reduce((s,p)=>s+p.redge.length,0);
   const sfr=per.reduce((s,p)=>s+p.sfr.length,0);
   const aliases=per.reduce((s,p)=>s+p.aliases.length,0);
-  const tests=redge*REDGE_HOSTS.length+sfr*SFR_HOSTS.length;
-  return {fam,cap,per,members:per.length,redge,sfr,aliases,tests,hosts:REDGE_HOSTS.length+SFR_HOSTS.length};
+  return {fam,cap,per,members:per.length,redge,sfr,aliases,tests:redge*REDGE_HOSTS.length+sfr*SFR_HOSTS.length,hosts:REDGE_HOSTS.length+SFR_HOSTS.length};
 }
 function familyItems(fam,cap){
   return fam.members.map(m=>({name:m.name,slugs:familySlugs(fam,m,cap),aliases:familyAliases(fam,m),category:guessCategory(m.name),provider:fam.provider||""}));
@@ -672,26 +715,19 @@ function refreshCounter(){
   const fam=FAMILIES.find(x=>x.id===$("famSelect").value)||FAMILIES[0];
   const cap=+$("famDepth").value||32;
   const st=familyStats(fam,cap);
-  $("cMembers").textContent=nf(st.members);
-  $("cRedge").textContent=nf(st.redge);
-  $("cSfr").textContent=nf(st.sfr);
-  $("cTests").textContent=nf(st.tests);
-  $("cAlias").textContent=nf(st.aliases);
-  $("cHosts").textContent=nf(st.hosts);
-  $("famInfo").innerHTML=`<b style="color:var(--cyan)">${esc(fam.label)}</b> : ${st.members} chaînes × ${cap} variantes max par chaîne et par fournisseur → <b>${nf(st.redge+st.sfr)}</b> slugs testés sur <b>${nf(st.tests)}</b> URLs, plus <b>${nf(st.aliases)}</b> alias d'écriture reconnus à la recherche.`;
+  $("cMembers").textContent=nf(st.members);$("cRedge").textContent=nf(st.redge);$("cSfr").textContent=nf(st.sfr);
+  $("cTests").textContent=nf(st.tests);$("cAlias").textContent=nf(st.aliases);$("cHosts").textContent=nf(st.hosts);
+  $("famInfo").innerHTML=`<b style="color:var(--cyan)">${esc(fam.label)}</b> : ${st.members} chaînes × ${cap} variantes max par chaîne et par fournisseur → <b>${nf(st.redge+st.sfr)}</b> slugs testés sur <b>${nf(st.tests)}</b> URLs, plus <b>${nf(st.aliases)}</b> alias d'écriture.`;
   const w=$("cWarn");
-  if(st.tests>8000){w.hidden=false;w.textContent=`⚠️ ${nf(st.tests)} requêtes : le scan sera long (plusieurs minutes). Utilise « Rapide » ou le bouton Annuler pendant le scan.`;}
-  else w.hidden=true;
+  if(st.tests>8000){w.hidden=false;w.textContent=`⚠️ ${nf(st.tests)} requêtes : scan long. Utilise « Rapide » ou Annuler pendant le scan.`;}else w.hidden=true;
   if($("varModal").classList.contains("active"))renderVariants();
 }
 function updateFamilyBanner(q){
-  const det=detectFamily(q);
-  const banner=$("familyBanner"),members=$("famMembers");
+  const det=detectFamily(q);const banner=$("familyBanner"),members=$("famMembers");
   members.innerHTML="";
   if(!det||!GENERIC_REST.has(det.rest)){banner.hidden=true;bannerFamily=null;return;}
   bannerFamily=det.fam;banner.hidden=false;
-  const cap=+$("famDepth").value||32;
-  const st=familyStats(det.fam,cap);
+  const st=familyStats(det.fam,+$("famDepth").value||32);
   $("famBannerTxt").innerHTML=`🧩 <strong>${esc(det.fam.label)}</strong> — ${st.members} chaînes · ${nf(st.redge+st.sfr)} variantes`;
   det.fam.members.slice(0,18).forEach(m=>{
     const c=document.createElement("span");c.className="pchip";c.textContent=m.name;c.title="Tester cette chaîne seule";
@@ -701,7 +737,7 @@ function updateFamilyBanner(q){
   if(det.fam.members.length>18){const c=document.createElement("span");c.className="pchip";c.textContent="+"+(det.fam.members.length-18);members.appendChild(c);}
 }
 
-/* ============ INSPECTEUR DE VARIANTES ============ */
+/* ============ INSPECTEUR ============ */
 function renderVariants(){
   const fam=FAMILIES.find(x=>x.id===$("varFam").value)||FAMILIES[0];
   const cap=+$("varDepth").value||32;
@@ -712,26 +748,18 @@ function renderVariants(){
     <div class="cbox c2"><b>${nf(st.sfr)}</b><span>slugs SFR</span></div>
     <div class="cbox c3"><b>${nf(st.tests)}</b><span>tests URL</span></div>
     <div class="cbox c4"><b>${nf(st.aliases)}</b><span>alias</span></div>`;
-  $("varExplain").innerHTML=`Total <b style="color:var(--cyan)">${nf(st.redge+st.sfr)}</b> slugs = ${st.members} chaînes × ${cap} (plafond par chaîne et par fournisseur). Chaque slug Redge est testé sur ${REDGE_HOSTS.length} hôtes, chaque slug SFR sur ${SFR_HOSTS.length} → <b>${nf(st.tests)}</b> URLs. Profondeur actuelle : <b>${cap}</b>.`;
+  $("varExplain").innerHTML=`Total <b style="color:var(--cyan)">${nf(st.redge+st.sfr)}</b> slugs = ${st.members} chaînes × ${cap} (plafond par chaîne et par fournisseur). Redge testé sur ${REDGE_HOSTS.length} hôtes, SFR sur ${SFR_HOSTS.length} → <b>${nf(st.tests)}</b> URLs.`;
   const f=normalize($("varFilter").value||"");
   const box=$("varList");box.innerHTML="";
   st.per.filter(p=>!f||normalize(p.name).includes(f)).forEach(p=>{
     const row=document.createElement("div");row.className="var-row";
-    row.innerHTML=`<div class="var-head">
-        <strong>${esc(p.name)}</strong>
-        <span class="badge info">${p.redge.length} Redge</span>
-        <span class="badge var">${p.sfr.length} SFR</span>
-        <span class="badge ok">${p.aliases.length} alias</span>
-        <button class="btn small alt" data-toggle>👁 Voir</button>
-        <button class="btn small alt" data-copy>📋</button>
-      </div>
+    row.innerHTML=`<div class="var-head"><strong>${esc(p.name)}</strong>
+        <span class="badge info">${p.redge.length} Redge</span><span class="badge var">${p.sfr.length} SFR</span><span class="badge ok">${p.aliases.length} alias</span>
+        <button class="btn small alt" data-toggle>👁 Voir</button><button class="btn small alt" data-copy>📋</button></div>
       <div class="var-body" hidden>
-        <div class="var-label">Slugs Redge (${p.redge.length})</div>
-        <div class="alias-list">${p.redge.map(s=>`<span class="alias-tag r">${esc(s)}</span>`).join("")}</div>
-        <div class="var-label">Slugs SFR (${p.sfr.length})</div>
-        <div class="alias-list">${p.sfr.map(s=>`<span class="alias-tag s">${esc(s)}</span>`).join("")}</div>
-        <div class="var-label">Alias d'écriture (${p.aliases.length})</div>
-        <div class="alias-list">${p.aliases.map(s=>`<span class="alias-tag a">${esc(s)}</span>`).join("")}</div>
+        <div class="var-label">Slugs Redge (${p.redge.length})</div><div class="alias-list">${p.redge.map(s=>`<span class="alias-tag r">${esc(s)}</span>`).join("")}</div>
+        <div class="var-label">Slugs SFR (${p.sfr.length})</div><div class="alias-list">${p.sfr.map(s=>`<span class="alias-tag s">${esc(s)}</span>`).join("")}</div>
+        <div class="var-label">Alias d'écriture (${p.aliases.length})</div><div class="alias-list">${p.aliases.map(s=>`<span class="alias-tag a">${esc(s)}</span>`).join("")}</div>
       </div>`;
     const body=row.querySelector(".var-body");
     row.querySelector("[data-toggle]").onclick=e=>{body.hidden=!body.hidden;e.target.textContent=body.hidden?"👁 Voir":"🙈 Masquer";};
@@ -742,18 +770,14 @@ function renderVariants(){
 }
 function variantsPayload(){
   const st=varCache||familyStats(FAMILIES[0],32);
-  return {family:st.fam.label,depth:st.cap,members:st.members,totals:{redge:st.redge,sfr:st.sfr,urls:st.tests,aliases:st.aliases},
-    channels:st.per.map(p=>({name:p.name,redge:p.redge,sfr:p.sfr,aliases:p.aliases}))};
+  return {family:st.fam.label,depth:st.cap,members:st.members,totals:{redge:st.redge,sfr:st.sfr,urls:st.tests,aliases:st.aliases},channels:st.per.map(p=>({name:p.name,redge:p.redge,sfr:p.sfr,aliases:p.aliases}))};
 }
-$("openVariants").onclick=()=>{
-  $("varFam").value=$("famSelect").value;$("varDepth").value=$("famDepth").value;$("varFilter").value="";
-  renderVariants();$("varModal").classList.add("active");
-};
+$("openVariants").onclick=()=>{$("varFam").value=$("famSelect").value;$("varDepth").value=$("famDepth").value;$("varFilter").value="";renderVariants();$("varModal").classList.add("active");};
 $("varFam").onchange=renderVariants;
 $("varDepth").onchange=()=>{$("famDepth").value=$("varDepth").value;refreshCounter();renderVariants();};
 $("varFilter").oninput=renderVariants;
 $("varScan").onclick=()=>{const fam=FAMILIES.find(x=>x.id===$("varFam").value);$("famSelect").value=fam.id;$("famDepth").value=$("varDepth").value;refreshCounter();$("varModal").classList.remove("active");runFamily(fam);};
-$("varCopy").onclick=async()=>{const ok=await copyText(JSON.stringify(variantsPayload(),null,2));toast(ok?`${nf((varCache.redge+varCache.sfr))} variantes copiées ✔`:"Copie impossible.");};
+$("varCopy").onclick=async()=>{const ok=await copyText(JSON.stringify(variantsPayload(),null,2));toast(ok?`${nf(varCache.redge+varCache.sfr)} variantes copiées ✔`:"Copie impossible.");};
 $("varDownload").onclick=()=>{download("variantes_"+varCache.fam.id+".json",JSON.stringify(variantsPayload(),null,2),"application/json");toast("Variantes téléchargées.");};
 $("varClose").onclick=()=>$("varModal").classList.remove("active");
 $("varModal").onclick=e=>{if(e.target===$("varModal"))$("varModal").classList.remove("active");};
@@ -982,14 +1006,14 @@ $("srcModal").onclick=e=>{if(e.target===$("srcModal"))$("srcModal").classList.re
 $("logoCountry").onchange=()=>{const s=logoSources.find(x=>x.id==="tvlogos");if(s){s.loaded=false;s.index=[];s.exact=new Map();s.status="—";}};
 
 /* ============ LISTE ============ */
-function nextId(){return channels.reduce((m,c)=>Math.max(m,c.id||0),0)+1;}
 function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(channels.map(({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,extraAliases})=>({id,name,slug,host,url,provider,logo,category,logoSource,verifiedAt,extraAliases}))));localStorage.setItem(STORE_KEY+"_sort",$("sort").value);}catch{}}
 function load(){
   try{const d=JSON.parse(localStorage.getItem(STORE_KEY)||"[]");
     channels=(Array.isArray(d)?d:[]).filter(c=>c&&(c.slug||c.url)).map(c=>({...c,logo:c.logo||"",category:c.category||guessCategory(c.name||""),aliases:[...new Set([...generateAliases(c.name||c.slug||"",c.slug||""),...(c.extraAliases||[])])]}));
-    const used=new Set();let nx=1;channels.forEach(c=>{if(!c.id||used.has(c.id)){while(used.has(nx))nx++;c.id=nx;}used.add(c.id);nx=Math.max(nx,c.id)+1;});
     const s=localStorage.getItem(STORE_KEY+"_sort");if(s)$("sort").value=s;
   }catch{channels=[];}
+  const fixed=ensureUniqueIds();
+  if(fixed)toast(`${fixed} ID(s) en doublon corrigé(s) au chargement.`);
 }
 const channelUrl=ch=>ch.url||providerOf(ch).build(ch.host||providerOf(ch).hosts[0],ch.slug);
 function urlOf(ch){if(ch.url)return ch.url;const ov=hostOverride();if(ov)return ov.p.build(ov.host,ch.slug);const p=providerOf(ch);return p.build(ch.host||p.hosts[0],ch.slug);}
@@ -998,7 +1022,9 @@ function addChannel({name,slug,host,url,provider,logo,category,id,aliases}){
   const det=url?detectFromUrl(url):null;
   const entry=det?{name,slug:det.slug,host:det.host,provider:det.provider}:{name,slug,host,provider:provider||"redge"};
   if(!det&&url)entry.url=url;
-  entry.id=(Number.isFinite(+id)&&+id>0)?+id:nextId();
+  const wanted=Math.trunc(Number(id));
+  entry.id=assignId(id);
+  if(Number.isFinite(wanted)&&wanted>0&&wanted!==entry.id)idReassigned++;
   entry.logo=logo||"";entry.category=category||guessCategory(name);entry.verifiedAt=Date.now();
   entry.extraAliases=aliases||[];
   if(!entry.logo){const m=matchLoadedSync(normalize(name));if(m){entry.logo=m.url;entry.logoSource=m.source;const c=mapCats(m.cats);if(c&&entry.category==="Généraliste")entry.category=c;}}
@@ -1007,14 +1033,16 @@ function addChannel({name,slug,host,url,provider,logo,category,id,aliases}){
     if(entry.extraAliases.length){const before=ex.aliases.length;ex.extraAliases=[...new Set([...(ex.extraAliases||[]),...entry.extraAliases])];ex.aliases=[...new Set([...ex.aliases,...ex.extraAliases])];if(ex.aliases.length!==before)chg=true;}
     if(chg)save();return false;}
   entry.aliases=[...new Set([...generateAliases(name,entry.slug||""),...entry.extraAliases])];
-  channels.push(entry);save();return true;
+  channels.push(entry);ensureUniqueIds();save();return true;
 }
 function renderList(){
   const ul=$("list");ul.innerHTML="";
-  const f=normalize($("filter").value||"");
-  let view=channels.filter(ch=>!f||normalize(ch.name).includes(f)||normalize(ch.slug||"").includes(f)||normalize(ch.category||"").includes(f)||ch.aliases.some(a=>normalize(a).includes(f)));
+  const raw=($("filter").value||"").trim();
+  const f=normalize(raw);const idq=/^#?\d+$/.test(raw)?parseInt(raw.replace("#",""),10):null;
+  let view=channels.filter(ch=>!f&&idq===null?true:(idq!==null?ch.id===idq:(normalize(ch.name).includes(f)||normalize(ch.slug||"").includes(f)||normalize(ch.category||"").includes(f)||ch.aliases.some(a=>normalize(a).includes(f)))));
   const s=$("sort").value;
   if(s==="nom")view=[...view].sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+  else if(s==="id")view=[...view].sort((a,b)=>a.id-b.id);
   else if(s==="cat")view=[...view].sort((a,b)=>(a.category||"").localeCompare(b.category||"fr")||a.name.localeCompare(b.name,"fr"));
   $("dragHint").style.display=s==="ajout"&&channels.length>1?"":"none";
   if(!channels.length)ul.innerHTML=`<li class="empty">Aucune chaîne.<br>Tape <b>canal plus</b> ou colle une liste.</li>`;
@@ -1026,23 +1054,24 @@ function renderList(){
       li.addEventListener("dragend",()=>{dragKey=null;li.style.opacity="";renderList();});
       li.addEventListener("dragover",e=>{e.preventDefault();li.classList.add("dragover");});
       li.addEventListener("dragleave",()=>li.classList.remove("dragover"));
-      li.addEventListener("drop",e=>{e.preventDefault();li.classList.remove("dragover");if(!dragKey||dragKey===keyOf(ch))return;const from=channels.findIndex(c=>keyOf(c)===dragKey);const to=channels.findIndex(c=>keyOf(c)===keyOf(ch));if(from<0||to<0)return;const[mv]=channels.splice(from,1);channels.splice(to,0,mv);save();renderList();toast("Ordre mis à jour.");});
+      li.addEventListener("drop",e=>{e.preventDefault();li.classList.remove("dragover");if(!dragKey||dragKey===keyOf(ch))return;const from=channels.findIndex(c=>keyOf(c)===dragKey);const to=channels.findIndex(c=>keyOf(c)===keyOf(ch));if(from<0||to<0)return;const[mv]=channels.splice(from,1);channels.splice(to,0,mv);save();renderList();toast("Ordre mis à jour (IDs inchangés).");});
     }
     const b=document.createElement("button");b.className="main";
     const tag=ch.url?"URL directe":(ch.provider==="sfr"?ch.slug+"·SFR":ch.slug+"·"+(ch.host||"r"));
-    b.innerHTML=`<span class="lthumb">${ch.logo?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(ch.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='📺';">`:"📺"}</span><span class="nm">${esc(ch.name)}</span><small>${esc(tag)}</small>`;
+    b.innerHTML=`<span class="idtag">${ch.id}</span><span class="lthumb">${ch.logo?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(ch.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='📺';">`:"📺"}</span><span class="nm">${esc(ch.name)}</span><small>${esc(tag)}</small>`;
     if(current&&keyOf(current)===keyOf(ch))b.setAttribute("aria-current","true");
     b.onclick=()=>select(ch);
     const ed=document.createElement("button");ed.className="iconbtn";ed.textContent="✎";ed.title="Éditer";
     ed.onclick=e=>{e.stopPropagation();openEdit(ch);};
     const del=document.createElement("button");del.className="iconbtn del";del.textContent="✕";del.title="Retirer";
-    del.onclick=e=>{e.stopPropagation();const prev=channels.slice();channels=channels.filter(c=>c!==ch);if(current&&keyOf(current)===keyOf(ch))stopPlayback();save();renderList();toast(`« ${ch.name} » retirée.`,()=>{channels=prev;save();renderList();});};
+    del.onclick=e=>{e.stopPropagation();const prev=channels.slice();channels=channels.filter(c=>c!==ch);if(current&&keyOf(current)===keyOf(ch))stopPlayback();save();renderList();toast(`« ${ch.name} » retirée (ID ${ch.id} libéré, jamais réattribué).`,()=>{channels=prev;ensureUniqueIds();save();renderList();});};
     li.appendChild(b);li.appendChild(ed);li.appendChild(del);ul.appendChild(li);
   });
   $("count").textContent=channels.length;$("hbCount").textContent=channels.length;
+  refreshIdBadge();
 }
 function setStatus(m,c){const s=$("status");s.textContent=m;s.className="status"+(c?" "+c:"");}
-function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport","famRun","famBannerRun","varScan","openVariants"].forEach(id=>{const e=$(id);if(e)e.disabled=b;});$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
+function setWorking(b){working=b;["test","add","recheck","clearList","runPaste","mergeList","logosAuto","openExport","famRun","famBannerRun","varScan","openVariants","reindex"].forEach(id=>{const e=$(id);if(e)e.disabled=b;});$("dropZone").style.pointerEvents=b?"none":"";$("dropZone").style.opacity=b?".6":"";updatePastePreview();}
 function showProgress(l){$("progressContainer").classList.add("active");$("progressLabel").textContent=l;$("progressFill").style.width="0%";$("progressPercent").textContent="0%";}
 function setProgress(i,n,l){const p=n?Math.round(i/n*100):0;$("progressFill").style.width=p+"%";$("progressPercent").textContent=p+"%";if(l)$("progressLabel").textContent=l;}
 async function recheckList(){
@@ -1051,8 +1080,8 @@ async function recheckList(){
   for(let i=0;i<channels.length;i++){if(cancelFlag)break;const ch=channels[i];setProgress(i,channels.length,`🔄 ${i+1}/${channels.length} : ${ch.name}`);const r=await testUrl(channelUrl(ch));if(!r.ok)dead.push(ch);}
   channels=channels.filter(c=>!dead.includes(c));
   if(current&&!channels.find(c=>keyOf(c)===keyOf(current)))stopPlayback();
-  save();renderList();setProgress(prev.length,prev.length,cancelFlag?"⚠️ Annulé":"✓ Terminé");setWorking(false);
-  if(dead.length){setStatus(`🧹 ${dead.length} morte(s) retirée(s).`,"err");toast(`${dead.length} retirée(s).`,()=>{channels=prev;save();renderList();});}
+  ensureUniqueIds();save();renderList();setProgress(prev.length,prev.length,cancelFlag?"⚠️ Annulé":"✓ Terminé");setWorking(false);
+  if(dead.length){setStatus(`🧹 ${dead.length} morte(s) retirée(s).`,"err");toast(`${dead.length} retirée(s).`,()=>{channels=prev;ensureUniqueIds();save();renderList();});}
   else setStatus("✅ Toutes fonctionnent.","ok");
 }
 async function autoLogos(){
@@ -1113,10 +1142,12 @@ async function addDraft(){
   const det=detectFamily(name);
   if(det&&GENERIC_REST.has(det.rest)){runFamily(det.fam);return;}
   const f=await resolveDraft();if(!f)return;
+  idReassigned=0;
   const added=addChannel({name,slug:f.slug,host:f.host,url:f.url,provider:f.provider});
   $("newName").value="";$("newSlug").value="";$("suggestions").innerHTML="";updateFamilyBanner("");renderList();
   const ch=channels.find(c=>c.slug===f.slug&&c.host===f.host&&(c.provider||"redge")===f.provider);if(ch)select(ch);
-  setStatus(added?`✅ « ${name} » ajoutée.`:"ℹ️ déjà présente.","ok");if(added)toast(`« ${name} » ajoutée.`);
+  setStatus(added?`✅ « ${name} » ajoutée (ID ${ch?ch.id:"—"}).`:"ℹ️ déjà présente.","ok");
+  if(added)toast(`« ${name} » ajoutée · ID unique ${ch?ch.id:""}.`);
 }
 
 /* ============ BATCH ============ */
@@ -1134,7 +1165,7 @@ function refreshRow(idx){const r=importResults[idx];const tr=$("row-"+idx);if(!t
 async function runBatch(items,opts={}){
   if(working)return;if(!items.length){setStatus("⚠️ Aucune chaîne détectée.","err");return;}
   const cap=opts.cap||48;
-  importResults=[];cancelFlag=false;setWorking(true);
+  importResults=[];cancelFlag=false;idReassigned=0;setWorking(true);
   $("tableWrap").hidden=false;$("exportRow").hidden=false;$("stats").hidden=false;$("resultsBody").innerHTML="";
   showProgress(opts.label?`Famille ${opts.label}…`:"Vérification…");
   let okD=0,okS=0,err=0,added=0;const auto=$("autoAdd").checked;
@@ -1160,26 +1191,30 @@ async function runBatch(items,opts={}){
     $("statTotal").textContent=importResults.length;$("statOk").textContent=okD;$("statWarn").textContent=okS;$("statErr").textContent=err;
     setProgress(i+1,items.length,`${opts.label?opts.label+" · ":""}${i+1}/${items.length}`);
   }
+  const fixed=ensureUniqueIds();save();renderList();
   $("progressLabel").textContent=cancelFlag?"⚠️ Annulé":`✓ Terminé : ${importResults.length}`;
   setWorking(false);
-  setStatus(`✅ ${okD} valides, ${okS} trouvées, ${err} erreurs${added?` — ${added} ajoutée(s)`:""}.`,err&&!okD&&!okS?"err":"ok");
-  if(added)toast(`${added} chaîne(s) ajoutée(s).`);
+  setStatus(`✅ ${okD} valides, ${okS} trouvées, ${err} erreurs${added?` — ${added} ajoutée(s)`:""}${idReassigned?` · ${idReassigned} ID(s) réattribué(s) pour éviter les doublons`:""}${fixed?` · ${fixed} corrigé(s)`:""}.`,err&&!okD&&!okS?"err":"ok");
+  if(added)toast(`${added} chaîne(s) ajoutée(s) · IDs uniques garantis.`);
+  if(idReassigned)toast(`${idReassigned} ID(s) importé(s) en conflit → remplacé(s) par un ID libre.`);
 }
 window.playResult=i=>{const r=importResults[i];if(!r||!r.verified)return;current={name:r.name,slug:r.slug,host:r.host,provider:r.provider,url:(r.url&&!detectFromUrl(r.url))?r.url:undefined};renderList();play();};
 window.copyResult=i=>{const r=importResults[i];if(!r)return;copyText(r.url||channelUrl(r)).then(ok=>setStatus(ok?"✅ URL copiée.":"Copie impossible.","ok"));};
-window.addResult=i=>{const r=importResults[i];if(!r||!r.verified)return;if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;renderList();refreshRow(i);toast(`« ${r.name} » ajoutée.`);}else{r.added=true;refreshRow(i);toast("déjà présente.");}};
+window.addResult=i=>{const r=importResults[i];if(!r||!r.verified)return;idReassigned=0;if(addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;renderList();refreshRow(i);toast(`« ${r.name} » ajoutée · ID unique.`);}else{r.added=true;refreshRow(i);toast("déjà présente.");}};
 
-/* ============ EXPORT ============ */
+/* ============ EXPORT (IDs uniques garantis) ============ */
 function exportItems(scope){
-  if(scope==="list")return channels.map(ch=>({id:ch.id,name:ch.name,url:channelUrl(ch),logo:ch.logo||"",category:ch.category||"Généraliste"}));
+  const seen=new Set();
+  const fix=it=>{let v=Math.trunc(Number(it.id));if(!Number.isFinite(v)||v<=0||seen.has(v)){let n=1;while(seen.has(n))n++;v=n;}seen.add(v);return {...it,id:v};};
+  if(scope==="list")return channels.map(ch=>fix({id:ch.id,name:ch.name,url:channelUrl(ch),logo:ch.logo||"",category:ch.category||"Généraliste"}));
   const list=scope==="valid"?importResults.filter(r=>r.verified):importResults;
-  return list.map((r,i)=>({id:(Number.isFinite(+r.id)&&+r.id>0)?+r.id:i+1,name:r.name,url:r.url||channelUrl(r),logo:r.logo||"",category:r.category||guessCategory(r.name)}));
+  return list.map(r=>fix({id:r.id,name:r.name,url:r.url||channelUrl(r),logo:r.logo||"",category:r.category||guessCategory(r.name)}));
 }
 function buildExport(scope,format){
   const items=exportItems(scope);
   if(format==="json")return{items,text:JSON.stringify(items,null,2)};
   const lines=["#EXTM3U"];
-  items.forEach(it=>{lines.push(`#EXTINF:-1 tvg-logo="${(it.logo||"").replace(/"/g,"'")}" group-title="${(it.category||"Généraliste").replace(/"/g,"'")}",${it.name}`);lines.push(it.url);});
+  items.forEach(it=>{lines.push(`#EXTINF:-1 tvg-id="${it.id}" tvg-logo="${(it.logo||"").replace(/"/g,"'")}" group-title="${(it.category||"Généraliste").replace(/"/g,"'")}",${it.name}`);lines.push(it.url);});
   return{items,text:lines.join("\n")+"\n"};
 }
 function hlJSON(t){return escCode(t).replace(/("(?:[^"\\]|\\.)*")(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?\b/g,(m,str,colon,bool)=>{if(str)return colon?`<span class="tok-k">${str}</span>${colon}`:`<span class="tok-s">${str}</span>`;if(bool)return `<span class="tok-b">${bool}</span>`;return `<span class="tok-n">${m}</span>`;});}
@@ -1188,8 +1223,9 @@ function renderExport(){
   const{items,text}=buildExport(expScope,expFormat);expText=text;
   $("expCode").innerHTML=expFormat==="json"?hlJSON(text):hlM3U(text);
   const bytes=new Blob([text]).size;
+  const ids=items.map(i=>i.id);const uniq=new Set(ids).size===ids.length;
   const lbl=expScope==="list"?"Ma liste":expScope==="valid"?"Résultats valides":"Résultats (tous)";
-  $("expMeta").innerHTML=`<span><strong>${items.length}</strong> chaîne(s)</span><span>${(bytes/1024).toFixed(1)} Ko</span><span>${lbl}</span><span>${expFormat==="json"?"channels.json":"playlist.m3u"}</span>`;
+  $("expMeta").innerHTML=`<span><strong>${items.length}</strong> chaîne(s)</span><span>${(bytes/1024).toFixed(1)} Ko</span><span>${lbl}</span><span>${expFormat==="json"?"channels.json":"playlist.m3u"}</span><span style="color:${uniq?"var(--green)":"var(--red)"}">${uniq?"IDs uniques ✔":"DOUBLONS !"}</span>`;
   $("expTabJson").classList.toggle("active",expFormat==="json");$("expTabM3u").classList.toggle("active",expFormat==="m3u");
   $("expScope").value=expScope;
   const empty=items.length===0;$("expCopy").disabled=empty;$("expDownload").disabled=empty;$("expSelect").disabled=empty;
@@ -1204,21 +1240,22 @@ $("expPreviewAll").onclick=()=>openExport("all","m3u");
 $("expTabJson").onclick=()=>{expFormat="json";renderExport();};
 $("expTabM3u").onclick=()=>{expFormat="m3u";renderExport();};
 $("expScope").onchange=e=>{expScope=e.target.value;renderExport();};
-$("expCopy").onclick=async()=>{const ok=await copyText(expText);toast(ok?"Code copié ✔":"Copie impossible — « Tout sélectionner ».");};
+$("expCopy").onclick=async()=>{const ok=await copyText(expText);toast(ok?"Code copié ✔ (IDs uniques)":"Copie impossible — « Tout sélectionner ».");};
 $("expSelect").onclick=()=>{const r=document.createRange();r.selectNodeContents($("expCode"));const s=getSelection();s.removeAllRanges();s.addRange(r);};
 $("expDownload").onclick=()=>{download(exportFilename(),expText,expFormat==="json"?"application/json":"audio/x-mpegurl");toast("Téléchargé : "+exportFilename());};
 $("expClose").onclick=()=>$("expModal").classList.remove("active");
 $("expModal").onclick=e=>{if(e.target===$("expModal"))$("expModal").classList.remove("active");};
-function mergeResults(){let added=0;importResults.forEach((r,idx)=>{if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;added++;refreshRow(idx);}});renderList();setStatus(added?`✅ ${added} ajoutée(s).`:"ℹ️ déjà présentes.","ok");if(added)toast(`${added} ajoutée(s).`);}
+function mergeResults(){let added=0;idReassigned=0;importResults.forEach((r,idx)=>{if(r.verified&&!r.added&&addChannel({name:r.name,slug:r.slug,host:r.host,url:r.url,provider:r.provider,logo:r.logo,category:r.category,id:r.id,aliases:r.aliases})){r.added=true;added++;refreshRow(idx);}});ensureUniqueIds();save();renderList();setStatus(added?`✅ ${added} ajoutée(s) · IDs uniques.`:"ℹ️ déjà présentes.","ok");if(added)toast(`${added} ajoutée(s).`);if(idReassigned)toast(`${idReassigned} ID(s) en conflit réattribué(s).`);}
 
 /* ============ EDIT ============ */
 function openEdit(ch){
   editing=ch;
+  $("edId").textContent=ch.id;
   $("edName").value=ch.name;$("edCategory").value=ch.category||"Généraliste";$("edLogo").value=ch.logo||"";
   $("edUrl").value=channelUrl(ch);updateEdUrlInfo();updateEdPreview();refreshEdInfo();
   $("editModal").classList.add("active");
 }
-function refreshEdInfo(){if(!editing)return;const src=editing.url?"URL directe":(editing.provider==="sfr"?"SFR":(editing.host||"Redge"));$("edInfo").textContent=`id ${editing.id} · ${src} · slug ${editing.slug||"—"} · ${(editing.aliases||[]).length} alias${editing.logoSource?" · logo: "+editing.logoSource:""}`;}
+function refreshEdInfo(){if(!editing)return;const src=editing.url?"URL directe":(editing.provider==="sfr"?"SFR":(editing.host||"Redge"));$("edInfo").textContent=`${src} · slug ${editing.slug||"—"} · ${(editing.aliases||[]).length} alias${editing.logoSource?" · logo: "+editing.logoSource:""}`;}
 function updateEdPreview(){const u=$("edLogo").value.trim();const img=$("edPreview");const no=$("edNoImg");if(u){img.style.display="";no.style.display="none";img.src=u;img.onerror=()=>{img.style.display="none";no.style.display="";};}else{img.style.display="none";no.style.display="";}}
 function updateEdUrlInfo(){
   const el=$("edUrlInfo");const v=$("edUrl").value.trim();el.className="hint";
@@ -1261,17 +1298,17 @@ $("edSave").onclick=()=>{
   ch.logo=$("edLogo").value.trim();
   ch.aliases=[...new Set([...generateAliases(ch.name,ch.slug||""),...(ch.extraAliases||[])])];
   if(urlChanged)ch.verifiedAt=Date.now();
-  save();renderList();refreshEdInfo();
+  ensureUniqueIds();save();renderList();refreshEdInfo();
   if(current===ch)select(ch);
   $("editModal").classList.remove("active");
-  toast("Chaîne mise à jour."+(urlNote?" "+urlNote:""));
+  toast(`Chaîne ${ch.id} mise à jour.`+(urlNote?" "+urlNote:""));
   if(urlChanged)testUrl(channelUrl(ch)).then(r=>toast(r.ok?"URL vérifiée ✔":"URL non vérifiée : "+r.reason));
 };
 $("edDelete").onclick=()=>{
   if(!editing)return;const ch=editing;const prev=channels.slice();
   channels=channels.filter(c=>c!==ch);if(current&&keyOf(current)===keyOf(ch))stopPlayback();
   save();renderList();$("editModal").classList.remove("active");
-  toast(`« ${ch.name} » retirée.`,()=>{channels=prev;save();renderList();});
+  toast(`« ${ch.name} » retirée.`,()=>{channels=prev;ensureUniqueIds();save();renderList();});
 };
 $("edClose").onclick=()=>$("editModal").classList.remove("active");
 $("editModal").onclick=e=>{if(e.target===$("editModal"))$("editModal").classList.remove("active");};
@@ -1283,7 +1320,7 @@ function showAllAliases(){
   else{const total=channels.reduce((s,c)=>s+c.aliases.length,0);
     body.innerHTML=`<p style="color:var(--muted);font-size:13px;">${channels.length} chaînes, <strong style="color:var(--cyan)">${nf(total)}</strong> alias.</p>`;
     channels.forEach(ch=>{const d=document.createElement("div");d.style.cssText="padding:12px 0;border-bottom:1px solid var(--line);";
-      d.innerHTML=`<strong style="display:block;margin-bottom:6px;">${esc(ch.name)}</strong><span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · ${esc(ch.category||"")}</span><div class="alias-list">${ch.aliases.slice(0,60).map(a=>`<span class="alias-tag">${esc(a)}</span>`).join("")}${ch.aliases.length>60?`<span class="alias-tag">+ ${ch.aliases.length-60}…</span>`:""}</div>`;
+      d.innerHTML=`<strong style="display:block;margin-bottom:6px;">#${ch.id} ${esc(ch.name)}</strong><span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);">slug : ${esc(ch.slug||"—")} · ${esc(ch.category||"")}</span><div class="alias-list">${ch.aliases.slice(0,60).map(a=>`<span class="alias-tag">${esc(a)}</span>`).join("")}${ch.aliases.length>60?`<span class="alias-tag">+ ${ch.aliases.length-60}…</span>`:""}</div>`;
       body.appendChild(d);});}
   $("aliasModal").classList.add("active");
 }
@@ -1310,12 +1347,12 @@ function updatePastePreview(){
 $("host").onchange=()=>{if(current)play();};
 $("newName").oninput=e=>{renderSuggestions(e.target.value);updateFamilyBanner(e.target.value);};
 $("test").onclick=testDraft;$("add").onclick=addDraft;
-$("recheck").onclick=recheckList;$("logosAuto").onclick=autoLogos;
+$("recheck").onclick=recheckList;$("logosAuto").onclick=autoLogos;$("reindex").onclick=reindexIds;
 $("famRun").onclick=()=>{const f=FAMILIES.find(x=>x.id===$("famSelect").value);if(f)runFamily(f);};
 $("famBannerRun").onclick=()=>{if(bannerFamily)runFamily(bannerFamily);};
 $("famSelect").onchange=refreshCounter;
 $("famDepth").onchange=()=>{refreshCounter();updatePastePreview();updateFamilyBanner($("newName").value);};
-$("clearList").onclick=()=>{if(!channels.length||working)return;const prev=channels.slice();channels=[];stopPlayback();save();renderList();toast("Liste vidée.",()=>{channels=prev;save();renderList();});};
+$("clearList").onclick=()=>{if(!channels.length||working)return;const prev=channels.slice();channels=[];stopPlayback();save();renderList();toast("Liste vidée.",()=>{channels=prev;ensureUniqueIds();save();renderList();});};
 $("copy").onclick=async()=>{if(!$("url").value)return;const ok=await copyText($("url").value);setStatus(ok?"✅ URL copiée.":"Copie impossible.","ok");};
 $("showAliases").onclick=showAllAliases;
 $("closeModal").onclick=()=>$("aliasModal").classList.remove("active");
@@ -1335,6 +1372,7 @@ fileInput.onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.targ
 async function importFile(file){if(working)return;const text=await file.text();const items=parseFile(text,file.name);if(!items.length){setStatus("⚠️ Aucune chaîne dans le fichier.","err");return;}switchTab("file");const cap=+$("famDepth").value||32;runBatch(expandFamilies(items,cap),{cap});}
 $("mergeList").onclick=mergeResults;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["aliasModal","editModal","srcModal","expModal","varModal"].forEach(id=>$(id).classList.remove("active"));});
+window.addEventListener("storage",e=>{if(e.key===STORE_KEY){load();renderList();}});
 
 /* init */
 $("catOptions").innerHTML=CATEGORIES.map(c=>`<option value="${esc(c)}">`).join("");
