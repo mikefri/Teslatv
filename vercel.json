@@ -9,5 +9,8 @@
       "source": "/live/:a/:b.m3u8",
       "destination": "/api/live?src=:a/:b"
     }
-  ]
+  ],
+  "functions": {
+    "api/epg.js": { "maxDuration": 30 }
+  }
 }
