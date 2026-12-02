@@ -411,7 +411,8 @@ if (location.hostname.endsWith('github.io')) {
         .toast {
             position:fixed; bottom:calc(1.5rem + var(--safe-bottom)); left:50%;
             transform:translateX(-50%) translateY(20px);
-            z-index:9999; background:var(--bg-tertiary); border:1px solid var(--border);
+            z-index:10001; /* ✅ FIX : au-dessus du guide (9999) et des fiches (10000) */
+            background:var(--bg-tertiary); border:1px solid var(--border);
             border-radius:12px; padding:0.75rem 1.2rem; font-size:0.88rem;
             pointer-events:none; opacity:0; transition:all 0.3s;
             white-space:nowrap; max-width:90vw; text-align:center;
@@ -585,7 +586,7 @@ if (location.hostname.endsWith('github.io')) {
                     <svg id="favIcon" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                 </button>
                 <button class="ctrl-btn" onclick="togglePiP()" title="PiP">
-                    <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
+                    <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c1.1 0 2 .88 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
                 </button>
                 <button class="ctrl-btn" onclick="toggleFullscreen()" title="Plein Écran">
                     <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
@@ -620,7 +621,7 @@ if (location.hostname.endsWith('github.io')) {
                     <svg id="mFavIcon" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                 </button>
                 <button class="ctrl-btn" onclick="togglePiP()" title="PiP">
-                    <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
+                    <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c1.1 0 2 .88 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
                 </button>
                 <button class="ctrl-btn" onclick="toggleFullscreen()" title="Plein Écran">
                     <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
@@ -1308,9 +1309,12 @@ function togglePiP() {
     if(document.pictureInPictureElement) document.exitPictureInPicture();
     else if(video.readyState>=2) video.requestPictureInPicture().catch(()=>{});
 }
+/* ✅ FIX : un seul minuteur → un toast rapide n'efface plus le suivant */
+let toastTimer=null;
 function toast(msg,ms=2500) {
     const t=$('toast'); t.textContent=msg; t.classList.add('show');
-    setTimeout(()=>t.classList.remove('show'),ms);
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>t.classList.remove('show'),ms);
 }
 let sc=0;
 function unlockSecret() {
@@ -1468,19 +1472,31 @@ if ('serviceWorker' in navigator) {
 .pb-card video{width:100%;max-height:62vh;background:#000;border-radius:10px;display:block}
 .pb-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .pb-title{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ✅ FIX : nouveaux états cloud + bouton limité + ligne limite 5h30 */
+.st-sending{background:rgba(0,217,255,.15);color:var(--accent)}
+.st-warn{background:rgba(255,183,0,.16);color:var(--fav-gold)}
+.epg-rec.limited{opacity:.6;border-style:dashed;border-color:var(--fav-gold);color:var(--fav-gold)}
+.epg-limitline{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,183,0,.5);z-index:2;pointer-events:none}
+.epg-limitline em{position:absolute;top:2px;left:4px;font-style:normal;font-size:10px;color:var(--fav-gold);white-space:nowrap;background:var(--bg-primary);padding:1px 5px;border-radius:4px}
 </style>
 <script>
 (function () {
   'use strict';
   var API='/api/epg', SCHED='/api/schedule', PPM=4, WIN_H=6, TTL=30*60*1000;
   var LKEY='teslatv_pvr_jobs', CKEY='teslatv_cloud_jobs', LEAD=5000;
-  var data=null, chans=[], view='now', q='', lJobs=[], cJobs=[], activeRec=null, wakeLock=null, askCtx=null, pbUrl=null;
+  /* ✅ FIX : limites alignées sur api/schedule.js + lien GitHub de secours */
+  var MIN_DUR=30000, MAX_DUR=4*3600000, MAX_SPAN=5.5*3600000;
+  var ACTIONS_URL='https://github.com/mikefri/Teslatv/actions';
+  /* ✅ FIX : qRec séparé de q → le filtre chaînes ne masque plus les enregistrements */
+  var data=null, chans=[], view='now', q='', qRec='', lJobs=[], cJobs=[], activeRec=null, wakeLock=null, askCtx=null, pbUrl=null;
   function el(i){return document.getElementById(i);}
+  function uid(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
   function dayLabel(t){var d=new Date(t),n=new Date();var same=d.toDateString()===n.toDateString();var tom=new Date(n.getTime()+86400000).toDateString()===d.toDateString();return (same?"aujourd'hui":(tom?'demain':d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})))+' · '+hhmm(t);}
   function fmtSize(b){return b>1048576?(b/1048576).toFixed(1)+' Mo':Math.round(b/1024)+' Ko';}
-  function toast(m){try{if(typeof window.toast==='function')window.toast(m);}catch(e){}}
+  /* ✅ FIX : les erreurs restent affichées plus longtemps */
+  function toast(m){try{if(typeof window.toast==='function')window.toast(m,(/❌|⚠️/.test(m)?6500:2500));}catch(e){}}
   function logoHtml(c,s){var ini=(c.name||'?').replace(/[^A-Za-zÀ-ÿ0-9+]/g,'').slice(0,2).toUpperCase()||'TV';return '<span class="epg-logo" style="width:'+s+'px;height:'+s+'px"><img src="'+esc(c.logo)+'" alt="" onerror="this.parentNode.classList.add(&quot;noimg&quot;);this.remove();"><i>'+esc(ini)+'</i></span>';}
   function chanByName(n){for(var i=0;i<chans.length;i++){if(chans[i].name===n)return chans[i];}return null;}
   function progOf(n,st){var d=data&&data.channels[n];if(!d)return null;for(var i=0;i<d.programmes.length;i++){if(d.programmes[i].start===st)return d.programmes[i];}return null;}
@@ -1490,34 +1506,59 @@ if ('serviceWorker' in navigator) {
   /* ---------- stockage ---------- */
   function idb(){return new Promise(function(res,rej){var r=indexedDB.open('teslatv_pvr',1);r.onupgradeneeded=function(){r.result.createObjectStore('blobs');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
   function putBlob(k,b){return idb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction('blobs','readwrite');tx.objectStore('blobs').put(b,k);tx.oncomplete=function(){res();};tx.onerror=function(){rej(tx.error);};});});}
-  function getBlob(k){return idb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction('blobs','readonly');var q2=tx.objectStore('blobs').get(k);q2.onsuccess=function(){res(q2.result||null);};q2.onerror=function(){rej(q2.error);};});});}
+  function getBlob(k){return idb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction('blobs','readonly');var q2=tx.objectStore('blobs').get(k);q2.onsuccess=function(){res(q2.result||null);};q2.onerror=function(){rej(tx.error);};});});}
   function delBlob(k){return idb().then(function(db){return new Promise(function(res){var tx=db.transaction('blobs','readwrite');tx.objectStore('blobs').delete(k);tx.oncomplete=function(){res();};tx.onerror=function(){res();};});});}
   function loadL(){try{var j=JSON.parse(localStorage.getItem(LKEY)||'[]');return Array.isArray(j)?j:[];}catch(e){return [];}}
   function loadC(){try{var j=JSON.parse(localStorage.getItem(CKEY)||'[]');return Array.isArray(j)?j:[];}catch(e){return [];}}
   function saveL(){try{localStorage.setItem(LKEY,JSON.stringify(lJobs));}catch(e){}updateBadge();}
   function saveC(){try{localStorage.setItem(CKEY,JSON.stringify(cJobs));}catch(e){}updateBadge();}
   function findLocal(n,ps){for(var i=0;i<lJobs.length;i++){if(lJobs[i].name===n&&lJobs[i].pstart===ps)return lJobs[i];}return null;}
-  function findCloud(n,ps){for(var i=0;i<cJobs.length;i++){if(cJobs[i].name===n&&cJobs[i].pstart===ps)return cJobs[i];}return null;}
-  function updateBadge(){var n=0,i;for(i=0;i<lJobs.length;i++){if(lJobs[i].status==='scheduled'||lJobs[i].status==='recording')n++;}for(i=0;i<cJobs.length;i++){if(!cJobs[i].conclusion)n++;}var b=el('epgBadge');if(b){b.textContent=n;b.classList.toggle('on',n>0);}}
+  /* ✅ FIX : un job en erreur / perdu ne bloque plus une nouvelle programmation */
+  function findCloud(n,ps){for(var i=0;i<cJobs.length;i++){var j=cJobs[i];if(j.name===n&&j.pstart===ps&&j.status!=='error'&&j.status!=='lost')return j;}return null;}
+  function updateBadge(){var n=0,i;for(i=0;i<lJobs.length;i++){if(lJobs[i].status==='scheduled'||lJobs[i].status==='recording')n++;}for(i=0;i<cJobs.length;i++){var cj=cJobs[i];if(!cj.conclusion&&cj.status!=='error'&&cj.status!=='lost')n++;}var b=el('epgBadge');if(b){b.textContent=n;b.classList.toggle('on',n>0);}}
 
   /* ---------- cloud ---------- */
+  /* ✅ FIX : validation côté app, message clair avant d'appeler GitHub */
+  function cloudBlockReason(p){
+    var now=Date.now(),sStart=Math.max(p.start,now);
+    if(p.stop-sStart<MIN_DUR)return 'Programme déjà terminé (moins de 30 s restantes).';
+    if(p.stop-p.start>MAX_DUR)return 'Durée supérieure à 4 h : non supportée par GitHub.';
+    if(p.stop-now>MAX_SPAN)return 'Trop loin dans le futur : GitHub accepte 5 h 30 maximum. Reprogramme cette émission plus tard.';
+    return null;
+  }
+  /* ✅ FIX : la ligne « Envoi… » apparaît IMMÉDIATEMENT, puis se met à jour */
   async function sendCloud(ch,p){
-    if(!ch||!p)return;
+    if(!ch||!p){toast('❌ Programme introuvable — rafraîchis le guide ↻');return;}
     if(findCloud(ch.name,p.start)){toast('☁️ Déjà au cloud : '+p.title);return;}
+    var reason=cloudBlockReason(p);
+    if(reason){toast('⚠️ '+reason);return;}
     var sStart=Math.max(p.start,Date.now());
-    if(p.stop-sStart<30000){toast('Programme déjà terminé.');return;}
-    toast('⏳ Envoi à GitHub…');
+    var job={uid:uid(),id:null,url:null,srcUrl:ch.url,name:ch.name,pstart:p.start,title:p.title,start:sStart,stop:p.stop,status:'sending',conclusion:null,error:null};
+    cJobs.push(job);saveC();if(isOpen())render();
+    toast('⏳ Envoi à GitHub… '+p.title);
+    await cloudPost(job);
+  }
+  /* ✅ FIX : timeout + lecture texte/JSON sûre + états error/lost + réessai */
+  async function cloudPost(job){
+    job.status='sending';job.error=null;saveC();if(isOpen())render();
+    var ctrl=new AbortController(),to=setTimeout(function(){ctrl.abort();},30000);
     try{
-      var r=await fetch(SCHED,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:ch.url,title:p.title,channel:ch.name,start:sStart,stop:p.stop})});
-      var j=await r.json();
-      if(!r.ok||!j.ok){toast('❌ '+(j.error||'échec cloud'));return;}
-      cJobs.push({id:j.run_id,url:j.run_url,name:ch.name,pstart:p.start,title:p.title,start:sStart,stop:p.stop,status:'queued',conclusion:null});
-      saveC();
-      var dur=Math.round((p.stop-sStart)/60000);
-      var when=dayLabel(sStart);
-      toast('✅ Programmé · '+ch.name+' · '+p.title+' · '+when+' ('+dur+' min)');
-      if(isOpen())render();
-    }catch(e){toast('❌ '+e.message);}
+      var r=await fetch(SCHED,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({url:job.srcUrl,title:job.title,channel:job.name,start:job.start,stop:job.stop})});
+      var txt=await r.text(),j=null;try{j=JSON.parse(txt);}catch(e){}
+      if(r.ok&&j&&j.ok){
+        job.id=j.run_id||null;job.url=j.run_url||ACTIONS_URL;job.status='queued';job.conclusion=null;job.error=null;
+        saveC();if(isOpen())render();
+        toast('✅ Programmé · '+job.name+' · '+job.title+' · '+dayLabel(job.start)+' ('+Math.round((job.stop-job.start)/60000)+' min)');
+      }else{
+        job.status='error';job.error=(j&&j.error)||('Réponse serveur '+(r.status||'?'));
+        saveC();if(isOpen())render();
+        toast('❌ Cloud refusé : '+job.error);
+      }
+    }catch(e){
+      job.status='lost';job.error=(e&&e.name==='AbortError')?'Délai dépassé — l’ordre est peut-être parti, vérifie GitHub.':'Réseau : '+((e&&e.message)||'erreur')+' — vérifie GitHub.';
+      saveC();if(isOpen())render();
+      toast('⚠️ Réponse perdue — voir la ligne « À vérifier » dans 📅 Enreg.');
+    }finally{clearTimeout(to);}
   }
   async function cancelCloud(job){
     try{ if(job.id){ await fetch(SCHED+'?run='+job.id,{method:'DELETE'}); } }catch(e){}
@@ -1587,53 +1628,34 @@ if ('serviceWorker' in navigator) {
     useHls(j.url);
     rec.timer=setTimeout(function(){stopRec(j);},Math.max(1000,j.stop-Date.now())+15000);
   }
-function scheduleLocal(ch, p, watchNow) {
-  if (findLocal(ch.name, p.start)) {
-    toast('⏺ Déjà programmé : ' + p.title);
-    return;
-  }
-  var now = Date.now();
-  var live = p.start <= now && now < p.stop;
-  var start = live ? now : p.start;
-  var remaining = p.stop - start;
-  if (remaining < 30000) {
-    toast('⚠️ Programme déjà terminé (il restait moins de 30 s).');
-    return;
-  }
-
-  // Vérifier les conflits avec d'autres enregistrements locaux (programmés ou en cours)
-  var conflict = null;
-  for (var i = 0; i < lJobs.length; i++) {
-    var j = lJobs[i];
-    if (j.status === 'done' || j.status === 'missed' || j.status === 'error') continue;
-    // Chevauchement ?
-    if (!(p.stop <= j.start || p.start >= j.stop)) {
-      conflict = j;
-      break;
+  function scheduleLocal(ch, p, watchNow) {
+    if (findLocal(ch.name, p.start)) { toast('⏺ Déjà programmé : ' + p.title); return; }
+    var now = Date.now();
+    var live = p.start <= now && now < p.stop;
+    var start = live ? now : p.start;
+    var remaining = p.stop - start;
+    if (remaining < 30000) { toast('⚠️ Programme déjà terminé (il restait moins de 30 s).'); return; }
+    var conflict = null;
+    for (var i = 0; i < lJobs.length; i++) {
+      var j = lJobs[i];
+      if (j.status === 'done' || j.status === 'missed' || j.status === 'error') continue;
+      if (!(p.stop <= j.start || p.start >= j.stop)) { conflict = j; break; }
     }
+    if (conflict) { toast('⚠️ Conflit : « ' + p.title + ' » chevauche « ' + conflict.title + ' ». Un seul enregistrement local à la fois — utilise ☁️ cloud pour l\'autre.'); return; }
+    var job = {
+      id: 'j' + Date.now() + Math.random().toString(36).slice(2, 6),
+      name: ch.name, pstart: p.start, mode: ch.mode, chId: ch.id,
+      url: ch.url || '', title: p.title, start: start, stop: p.stop,
+      status: 'scheduled'
+    };
+    lJobs.push(job);
+    saveL();
+    var durMin = Math.round(remaining / 60000);
+    toast('⏺ ' + p.title + ' · ' + (live ? 'en cours' : dayLabel(start)) + ' · ' + durMin + ' min · app ouverte');
+    if (isOpen()) render();
+    tick();
+    if (watchNow) tune(ch);
   }
-  if (conflict) {
-    toast('⚠️ Conflit : « ' + p.title + ' » chevauche « ' + conflict.title + ' ». Un seul enregistrement local à la fois — utilise ☁️ cloud pour l\'autre.');
-    return;
-  }
-
-  var job = {
-    id: 'j' + Date.now() + Math.random().toString(36).slice(2, 6),
-    name: ch.name, pstart: p.start, mode: ch.mode, chId: ch.id,
-    url: ch.url || '', title: p.title, start: start, stop: p.stop,
-    status: 'scheduled'
-  };
-  lJobs.push(job);
-  saveL();
-
-  var durMin = Math.round(remaining / 60000);
-  toast('⏺ ' + p.title + ' · ' + (live ? 'en cours' : dayLabel(start)) + ' · ' + durMin + ' min · app ouverte');
-
-  if (isOpen()) render();
-  tick();
-
-  if (watchNow) tune(ch);
-}
   function removeLocal(id){
     var j=null;for(var i=0;i<lJobs.length;i++){if(lJobs[i].id===id){j=lJobs[i];break;}}if(!j)return;
     if(j.status==='recording'){stopRec(j);return;}
@@ -1664,9 +1686,12 @@ function scheduleLocal(ch, p, watchNow) {
     var l=findLocal(n,ps),c=findCloud(n,ps);
     if(l)return '<button class="epg-rec loc on" data-name="'+esc(n)+'" data-pstart="'+ps+'" title="Annuler l\'enregistrement local">⏺</button>';
     if(c)return '<button class="epg-rec cld on" data-name="'+esc(n)+'" data-pstart="'+ps+'" title="Annuler le cloud">☁</button>';
-    return '<button class="epg-rec cld" data-name="'+esc(n)+'" data-pstart="'+ps+'" title="Enregistrer dans le cloud (app fermée OK)">☁</button>';
+    /* ✅ FIX : au-delà de 5h30, le bouton est marqué « limité » (mais cliquable → message clair) */
+    var p=progOf(n,ps),lim=p?cloudBlockReason(p):null;
+    return '<button class="epg-rec cld'+(lim?' limited':'')+'" data-name="'+esc(n)+'" data-pstart="'+ps+'" title="'+(lim?esc(lim):'Enregistrer dans le cloud (app fermée OK)')+'">☁</button>';
   }
-  function setTabs(){el('epgTabNow').classList.toggle('active',view==='now');el('epgTabGrid').classList.toggle('active',view==='grid');el('epgTabRec').classList.toggle('active',view==='rec');el('epgSearch').style.display=view==='rec'?'none':'';}
+  /* ✅ FIX : le champ filtre reste visible dans Enreg. avec son propre texte (qRec) */
+  function setTabs(){el('epgTabNow').classList.toggle('active',view==='now');el('epgTabGrid').classList.toggle('active',view==='grid');el('epgTabRec').classList.toggle('active',view==='rec');var s=el('epgSearch');s.style.display='';s.placeholder=view==='rec'?'Filtrer les enregistrements…':'Filtrer les chaînes…';s.value=view==='rec'?qRec:q;}
   async function load(force){el('epgStatus').textContent='Chargement du guide…';
     try{if(!chans.length||force)chans=await loadChans();
       if(!chans.length){el('epgStatus').textContent='Aucune chaîne TV trouvée.';return;}
@@ -1696,26 +1721,50 @@ function scheduleLocal(ch, p, watchNow) {
         rows+='<div class="epg-prog'+(live?' live':'')+(cl?' cloud':'')+(lo?' sched':'')+'" data-name="'+esc(c.name)+'" data-pstart="'+p.start+'" style="left:'+l+'px;width:'+w+'px" title="'+esc(p.title)+'"><b>'+hhmm(p.start)+'</b> '+esc(p.title)+(w>60?recBtn(c.name,p.start):'')+'</div>';});
       rows+='</div></div>';});
     var nowX=(n-start)/60000*PPM;
-    el('epgBody').innerHTML='<div class="epg-grid-wrap">'+axis+'<div class="epg-rows">'+rows+'<div class="epg-nowline" style="left:calc(160px + '+nowX+'px)"></div></div></div>';
+    /* ✅ FIX : repère visuel de la limite cloud 5h30 dans la grille */
+    var limX=(n+MAX_SPAN-start)/60000*PPM;
+    el('epgBody').innerHTML='<div class="epg-grid-wrap">'+axis+'<div class="epg-rows">'+rows+'<div class="epg-nowline" style="left:calc(160px + '+nowX+'px)"></div><div class="epg-limitline" style="left:calc(160px + '+limX+'px)"><em>limite cloud 5h30</em></div></div></div>';
     var wrap=el('epgBody').querySelector('.epg-grid-wrap');if(wrap)wrap.scrollLeft=Math.max(0,nowX-120);}
-  function cloudStatus(j){if(j.conclusion==='success')return['st-done','Terminé'];if(j.conclusion)return['st-bad','Échec'];if(j.status==='in_progress')return['st-recording','● REC'];return['st-queued','En file'];}
+  /* ✅ FIX : statuts cloud enrichis (envoi / refusé / à vérifier) */
+  function cloudStatus(j){
+    if(j.status==='sending')return['st-sending','Envoi…'];
+    if(j.status==='error')return['st-bad','Refusé'];
+    if(j.status==='lost')return['st-warn','À vérifier'];
+    if(j.conclusion==='success')return['st-done','Terminé'];
+    if(j.conclusion)return['st-bad','Échec'];
+    if(j.status==='in_progress')return['st-recording','● REC'];
+    return['st-queued','En file'];
+  }
   function localStatus(j){return{scheduled:['st-scheduled','Programmé'],recording:['st-recording','● REC'],done:['st-done','Terminé'],missed:['st-bad','Manqué'],conflict:['st-bad','Conflit'],error:['st-bad','Erreur']}[j.status]||['st-bad',j.status];}
   function renderRec(){
     var rows=[];
     cJobs.forEach(function(j){rows.push({kind:'cloud',j:j,t:j.start});});
     lJobs.forEach(function(j){rows.push({kind:'local',j:j,t:j.start});});
     rows.sort(function(a,b){return b.t-a.t;});
-    if(q)rows=rows.filter(function(r){return (r.j.title+' '+r.j.name).toLowerCase().indexOf(q)>=0;});
-    var h='<div class="rec-note">☁️ = enregistré par GitHub (app fermée OK, fichier sur Drive / artifact GitHub) · ⏺ = enregistré par cet appareil (app ouverte, lecture + téléchargement ici).</div>';
-    if(!rows.length){el('epgBody').innerHTML=h+'<div class="rec-empty">Aucun enregistrement.<br>Dans la grille, clique ☁ sur une émission.</div>';return;}
+    /* ✅ FIX : filtre dédié aux enregistrements (qRec), plus de fuite du filtre chaînes */
+    if(qRec)rows=rows.filter(function(r){return (r.j.title+' '+r.j.name).toLowerCase().indexOf(qRec)>=0;});
+    var h='<div class="rec-note">☁️ = enregistré par GitHub (app fermée OK, fichier sur Drive / artifact GitHub) · ⏺ = enregistré par cet appareil (app ouverte, lecture + téléchargement ici). La ligne apparaît dès le clic (« Envoi… »), puis passe « En file » quand GitHub confirme.</div>';
+    if(!rows.length){el('epgBody').innerHTML=h+'<div class="rec-empty">Aucun enregistrement'+(qRec?' pour ce filtre':'')+'.<br>Dans la grille, clique ☁ sur une émission.</div>';return;}
     h+='<div class="rec-list">';
     rows.forEach(function(r){var j=r.j,st=r.kind==='cloud'?cloudStatus(j):localStatus(j);
       h+='<div class="rec-row'+(st[1]==='● REC'?' rec':'')+'"><span class="rec-kind">'+(r.kind==='cloud'?'☁️':'⏺')+'</span><div class="rec-info"><div class="rec-title">'+esc(j.title)+'</div><div class="rec-meta">'+esc(j.name)+' · '+dayLabel(j.start)+' → '+hhmm(j.stop)+(j.size?' · '+fmtSize(j.size):'')+(j.error?' · '+esc(j.error):'')+'</div></div><span class="rec-st '+st[0]+'">'+st[1]+'</span><div class="rec-acts">';
-        if(r.kind==='cloud'){
-        if(!j.conclusion)h+='<button class="rec-act danger" data-kind="cloud" data-act="cancel" data-id="'+esc(String(j.id))+'">Annuler</button>';
-        if(j.assetUrl){h+='<button class="rec-act" data-kind="cloud" data-act="playc" data-id="'+esc(String(j.id))+'">▶ Lire</button><a class="rec-act" href="'+esc(j.assetUrl)+'" download>⬇ mp4</a>';}
-        if(j.url)h+='<a class="rec-act" href="'+esc(j.url)+'" target="_blank" rel="noopener">GitHub ↗</a>';
-        h+='<button class="rec-act danger" data-kind="cloud" data-act="del" data-id="'+esc(String(j.id))+'">✕</button>';
+      if(r.kind==='cloud'){
+        /* ✅ FIX : actions par uid + réessai / lien GitHub selon l'état */
+        var u='data-kind="cloud" data-uid="'+esc(j.uid)+'"';
+        if(j.status==='sending'){/* envoi en cours : aucune action */}
+        else if(j.status==='error'){
+          if(j.srcUrl)h+='<button class="rec-act" data-act="retry" '+u+'>↻ Réessayer</button>';
+          h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+        }else if(j.status==='lost'){
+          h+='<a class="rec-act" href="'+ACTIONS_URL+'" target="_blank" rel="noopener">GitHub ↗</a>';
+          h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+        }else{
+          if(!j.conclusion)h+='<button class="rec-act danger" data-act="cancel" '+u+'>Annuler</button>';
+          if(j.assetUrl){h+='<button class="rec-act" data-act="playc" '+u+'>▶ Lire</button><a class="rec-act" href="'+esc(j.assetUrl)+'" download>⬇ mp4</a>';}
+          else if(j.conclusion==='success'){h+='<span class="rec-act" style="opacity:.6;cursor:default">fichier en préparation…</span>';}
+          if(j.url)h+='<a class="rec-act" href="'+esc(j.url)+'" target="_blank" rel="noopener">GitHub ↗</a>';
+          h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+        }
       }else{
         if(j.status==='scheduled')h+='<button class="rec-act danger" data-kind="local" data-act="del" data-id="'+j.id+'">Annuler</button>';
         if(j.status==='recording')h+='<button class="rec-act danger" data-kind="local" data-act="stop" data-id="'+j.id+'">Arrêter</button>';
@@ -1738,24 +1787,28 @@ function scheduleLocal(ch, p, watchNow) {
     if(!p){tune(c);return;}
     var now=Date.now(),live=p.start<=now&&now<p.stop,past=p.stop<=now;
     var cl=findCloud(c.name,p.start),lo=findLocal(c.name,p.start);
+    var reason=cloudBlockReason(p); /* ✅ FIX */
     var h='<div class="ask-top">'+logoHtml(c,44)+'<div><div class="ask-ch">'+esc(c.name)+'</div><div class="ask-title">'+esc(p.title)+'</div></div></div>';
     h+='<div class="ask-time">'+dayLabel(p.start)+' → '+hhmm(p.stop)+' · '+Math.round((p.stop-p.start)/60000)+' min'+(live?' · <span style="color:var(--rec-red)">EN DIRECT</span>':'')+'</div>';
     if(p.category)h+='<span class="ask-cat">'+esc(p.category)+'</span>';
     if(p.desc)h+='<div class="ask-desc">'+esc(p.desc)+'</div>';
     h+='<div class="ask-acts"><button class="ask-btn primary" id="askWatch">▶ Regarder'+(live?' maintenant':' la chaîne')+'<small>Lecture directe, sans enregistrement</small></button>';
     if(!past){
-      h+='<button class="ask-btn cld'+(cl?' on':'')+'" id="askCloud">'+(cl?'☁️ Déjà au cloud · annuler':'☁️ Enregistrer dans le cloud')+'<small>'+(cl?'Clique pour annuler l\'ordre GitHub':'GitHub enregistre — tu peux fermer l\'app')+'</small></button>';
+      /* ✅ FIX : si hors limite, on l'explique au lieu d'un échec silencieux */
+      if(cl)h+='<button class="ask-btn cld on" id="askCloud">☁️ Déjà au cloud · annuler<small>Clique pour annuler l\'ordre GitHub</small></button>';
+      else if(reason)h+='<button class="ask-btn cld" id="askCloud" style="opacity:.65;border-style:dashed">☁️ Cloud indisponible pour l\'instant<small>'+esc(reason)+'</small></button>';
+      else h+='<button class="ask-btn cld" id="askCloud">☁️ Enregistrer dans le cloud<small>GitHub enregistre — tu peux fermer l\'app</small></button>';
       h+='<button class="ask-btn loc'+(lo?' on':'')+'" id="askLocal">'+(lo?'⏺ Déjà en local · annuler':(live?'⏺ Regarder + enregistrer ici':'⏺ Enregistrer sur cet appareil'))+'<small>'+(lo?'Clique pour annuler':'Fichier lisible / téléchargeable dans l\'app — app ouverte nécessaire')+'</small></button>';
     }
     h+='</div>';
     el('askCard').innerHTML=h;
     el('askWatch').onclick=function(){tune(c);};
-    var cb=el('askCloud');if(cb)cb.onclick=function(){if(cl)cancelCloud(cl);else sendCloud(c,p);closeAsk();};
+    var cb=el('askCloud');if(cb)cb.onclick=function(){if(cl)cancelCloud(cl);else if(reason)toast('⚠️ '+reason);else sendCloud(c,p);closeAsk();};
     var lb=el('askLocal');if(lb)lb.onclick=function(){if(lo)removeLocal(lo.id);else scheduleLocal(c,p,live);closeAsk();};
   }
 
   /* ---------- lecture locale ---------- */
-    function playUrl(url,title){if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=null;}el('pbTitle').textContent=title;el('pbVideo').src=url;el('pbDl').onclick=function(){var a=document.createElement('a');a.href=url;a.download=(title||'video').replace(/[^A-Za-zÀ-ÿ0-9]+/g,'_')+'.mp4';a.click();};el('pbOverlay').classList.add('open');el('pbVideo').play().catch(function(){});}  
+  function playUrl(url,title){if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=null;}el('pbTitle').textContent=title;el('pbVideo').src=url;el('pbDl').onclick=function(){var a=document.createElement('a');a.href=url;a.download=(title||'video').replace(/[^A-Za-zÀ-ÿ0-9]+/g,'_')+'.mp4';a.click();};el('pbOverlay').classList.add('open');el('pbVideo').play().catch(function(){});}
   function playLocal(j){getBlob(j.id).then(function(b){if(!b){toast('Fichier introuvable.');return;}if(pbUrl)URL.revokeObjectURL(pbUrl);pbUrl=URL.createObjectURL(b);el('pbTitle').textContent=j.title+' · '+j.name;el('pbVideo').src=pbUrl;el('pbDl').onclick=function(){downloadLocal(j);};el('pbOverlay').classList.add('open');el('pbVideo').play().catch(function(){});}).catch(function(){toast('Lecture impossible.');});}
   function closePb(){if(el('pbOverlay'))el('pbOverlay').classList.remove('open');try{el('pbVideo').pause();}catch(e){}if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=null;}}
   function downloadLocal(j){getBlob(j.id).then(function(b){if(!b){toast('Fichier introuvable.');return;}var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=(j.name+'_'+j.title).replace(/[^A-Za-zÀ-ÿ0-9]+/g,'_')+'.webm';a.click();setTimeout(function(){URL.revokeObjectURL(u);},4000);}).catch(function(){toast('Téléchargement impossible.');});}
@@ -1768,13 +1821,14 @@ function scheduleLocal(ch, p, watchNow) {
     b.onclick=openEPG;
     var ms=document.querySelector('.mode-switcher');if(ms)ms.appendChild(b);else document.body.appendChild(b);
     var ov=document.createElement('div');ov.id='epgOverlay';
-    ov.innerHTML='<div class="epg-head"><div class="epg-title">Guide TV</div><div class="epg-tabs"><button id="epgTabNow" class="epg-tab active">En ce moment</button><button id="epgTabGrid" class="epg-tab">Grille</button><button id="epgTabRec" class="epg-tab">📅 Enreg.</button></div><input id="epgSearch" class="epg-search" placeholder="Filtrer…"><button id="epgRefresh" class="epg-icon" title="Rafraîchir">↻</button><button id="epgClose" class="epg-icon" title="Fermer">✕</button></div><div id="epgStatus" class="epg-status"></div><div id="epgBody" class="epg-body"></div>';
+    ov.innerHTML='<div class="epg-head"><div class="epg-title">Guide TV</div><div class="epg-tabs"><button id="epgTabNow" class="epg-tab active">En ce moment</button><button id="epgTabGrid" class="epg-tab">Grille</button><button id="epgTabRec" class="epg-tab">📅 Enreg.</button></div><input id="epgSearch" class="epg-search" placeholder="Filtrer les chaînes…"><button id="epgRefresh" class="epg-icon" title="Rafraîchir">↻</button><button id="epgClose" class="epg-icon" title="Fermer">✕</button></div><div id="epgStatus" class="epg-status"></div><div id="epgBody" class="epg-body"></div>';
     document.body.appendChild(ov);
     el('epgClose').onclick=closeEPG;el('epgRefresh').onclick=function(){load(true);pollCloud();};
     el('epgTabNow').onclick=function(){view='now';setTabs();render();};
     el('epgTabGrid').onclick=function(){view='grid';setTabs();render();};
     el('epgTabRec').onclick=function(){view='rec';setTabs();pollCloud();render();};
-    el('epgSearch').oninput=function(e){q=e.target.value.toLowerCase();render();};
+    /* ✅ FIX : le filtre est routé vers q (chaînes) ou qRec (enregistrements) */
+    el('epgSearch').oninput=function(e){var v=e.target.value.toLowerCase();if(view==='rec')qRec=v;else q=v;render();};
     el('epgBody').onclick=function(e){
       var t=e.target;
       var rb=t.closest?t.closest('.epg-rec'):null;
@@ -1782,9 +1836,10 @@ function scheduleLocal(ch, p, watchNow) {
         var lo=findLocal(n,ps),cl=findCloud(n,ps);
         if(lo)removeLocal(lo.id);else if(cl)cancelCloud(cl);else sendCloud(chanByName(n),progOf(n,ps));return;}
       var ab=t.closest?t.closest('[data-act]'):null;
-      if(ab){var kind=ab.getAttribute('data-kind'),act=ab.getAttribute('data-act'),id=ab.getAttribute('data-id');
-        if(kind==='cloud'){var cj=null;for(var i=0;i<cJobs.length;i++){if(String(cJobs[i].id)===id){cj=cJobs[i];break;}}if(!cj)return;
+      if(ab){var kind=ab.getAttribute('data-kind'),act=ab.getAttribute('data-act'),id=ab.getAttribute('data-id'),uidA=ab.getAttribute('data-uid');
+        if(kind==='cloud'){var cj=null;for(var i=0;i<cJobs.length;i++){if(cJobs[i].uid===uidA){cj=cJobs[i];break;}}if(!cj)return;
           if(act==='cancel')cancelCloud(cj);
+          else if(act==='retry')cloudPost(cj);
           else if(act==='playc')playUrl(cj.assetUrl,cj.title+' · '+cj.name);
           else if(act==='del'){cJobs=cJobs.filter(function(x){return x!==cj;});saveC();render();}
         }else{var lj=null;for(var k=0;k<lJobs.length;k++){if(lJobs[k].id===id){lj=lJobs[k];break;}}if(!lj)return;
@@ -1813,7 +1868,11 @@ function scheduleLocal(ch, p, watchNow) {
 
   /* ---------- init ---------- */
   lJobs=loadL();cJobs=loadC();
-  (function(){var now=Date.now(),ch=false;for(var i=0;i<lJobs.length;i++){var j=lJobs[i];if(j.status==='recording'){j.status='missed';j.error='Interrompu (rechargement)';ch=true;}else if(j.status==='scheduled'&&now>=j.stop){j.status='missed';j.error='App fermée à l\'heure prévue';ch=true;}}if(ch)saveL();})();
+  (function(){var now=Date.now(),ch=false;
+    for(var i=0;i<lJobs.length;i++){var j=lJobs[i];if(j.status==='recording'){j.status='missed';j.error='Interrompu (rechargement)';ch=true;}else if(j.status==='scheduled'&&now>=j.stop){j.status='missed';j.error='App fermée à l\'heure prévue';ch=true;}}
+    /* ✅ FIX : migration des anciens jobs cloud (uid) + envoi interrompu au rechargement */
+    for(var k=0;k<cJobs.length;k++){var cj=cJobs[k];if(!cj.uid){cj.uid=uid();ch=true;}if(cj.status==='sending'){cj.status='lost';cj.error='Envoi interrompu (rechargement) — vérifie GitHub.';ch=true;}}
+    if(ch){saveL();saveC();}})();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
   setInterval(tick,15000);
   setInterval(pollCloud,30000);
