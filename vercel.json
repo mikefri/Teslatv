@@ -11,6 +11,7 @@
     }
   ],
   "functions": {
-    "api/epg.js": { "maxDuration": 30 }
+    "api/epg.js": { "maxDuration": 30 },
+    "api/schedule.js": { "maxDuration": 30 }
   }
 }
