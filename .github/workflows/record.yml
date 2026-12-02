@@ -9,6 +9,9 @@ on:
       start:    { description: 'Début (epoch ms)',  required: true,  type: string }
       stop:     { description: 'Fin (epoch ms)',    required: true,  type: string }
 
+permissions:
+  contents: write
+
 concurrency:
   group: rec-${{ github.event.inputs.channel }}-${{ github.event.inputs.start }}
   cancel-in-progress: false
@@ -39,8 +42,7 @@ jobs:
       - name: Attendre l'heure de début
         run: |
           TARGET=$(( START / 1000 - 10 ))
-          NOW=$(date +%s)
-          WAIT=$(( TARGET - NOW ))
+          WAIT=$(( TARGET - $(date +%s) ))
           echo "Dans ${WAIT}s avant le début de « ${TITLE} » sur ${CHANNEL}"
           if [ "$WAIT" -gt 0 ]; then
             while [ "$(date +%s)" -lt "$TARGET" ]; do sleep 5; done
@@ -66,11 +68,20 @@ jobs:
 
       - name: Envoyer vers Google Drive
         if: env.GDRIVE_SA_JSON != ''
-        run: |
-          rclone copy "$OUT" gdrive: --progress
-          echo "✅ Poussé sur Google Drive (dossier $GDRIVE_FOLDER_ID)"
+        run: rclone copy "$OUT" gdrive: --progress
 
-      - name: Artifact de secours / défaut
+      - name: Publier le mp4 (GitHub Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="rec-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" "$OUT" \
+            --title "$CHANNEL — $TITLE" \
+            --notes "run=${{ github.run_id }} · $CHANNEL · $TITLE · $(date -u '+%F %R') UTC" \
+            --repo "$GITHUB_REPOSITORY"
+
+      - name: Artifact de secours
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.OUT }}
