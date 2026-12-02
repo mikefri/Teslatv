@@ -1425,8 +1425,11 @@ if ('serviceWorker' in navigator) {
 <script src="decor.js"></script>
 <style>
 .epg-btn{display:inline-flex;align-items:center;color:var(--accent)}
-#epgOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg-primary);display:none;flex-direction:column;color:var(--text-primary)}
-#epgOverlay.open{display:flex}
+.pvr-btn{display:inline-flex;align-items:center;position:relative}
+.pvr-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--rec-red);color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center}
+.pvr-badge.on{display:inline-flex}
+#epgOverlay,#pvrOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg-primary);display:none;flex-direction:column;color:var(--text-primary)}
+#epgOverlay.open,#pvrOverlay.open{display:flex}
 .epg-head{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + var(--safe-top));border-bottom:1px solid var(--border);background:var(--bg-secondary);flex-wrap:wrap}
 .epg-title{font-weight:700;font-size:18px;color:var(--accent)}
 .epg-tabs{display:flex;gap:6px}
@@ -1442,7 +1445,7 @@ if ('serviceWorker' in navigator) {
 .epg-logo i{display:none;font-style:normal;font-weight:700;font-size:12px;color:var(--accent)}
 .epg-logo.noimg i{display:block}
 .epg-now-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:16px}
-.epg-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:border-color .15s}
+.epg-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:border-color .15s;position:relative}
 .epg-card:hover{border-color:var(--accent)}
 .epg-card-top{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .epg-card-name{font-weight:600}
@@ -1453,6 +1456,9 @@ if ('serviceWorker' in navigator) {
 .epg-bar i{display:block;height:100%;background:var(--accent)}
 .epg-time{font-size:11px;color:var(--text-secondary)}
 .epg-next{font-size:12px;color:var(--text-secondary);margin-top:6px;border-top:1px solid var(--border);padding-top:6px}
+.epg-rec{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:var(--bg-tertiary);color:var(--text-secondary);cursor:pointer;font-size:12px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.epg-rec:hover{border-color:var(--rec-red);color:var(--rec-red)}
+.epg-rec.on{background:var(--rec-red);border-color:var(--rec-red);color:#fff}
 .epg-grid-wrap{overflow:auto;height:100%;position:relative}
 .epg-axis{display:flex;position:sticky;top:0;z-index:4;background:var(--bg-secondary);border-bottom:1px solid var(--border);height:30px}
 .epg-ch-spacer{width:160px;flex:none;position:sticky;left:0;background:var(--bg-secondary);z-index:5}
@@ -1463,97 +1469,290 @@ if ('serviceWorker' in navigator) {
 .epg-ch{width:160px;flex:none;position:sticky;left:0;z-index:3;background:var(--bg-secondary);display:flex;align-items:center;gap:8px;padding:0 10px;cursor:pointer;border-right:1px solid var(--border)}
 .epg-ch-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .epg-track{position:relative;height:60px}
-.epg-prog{position:absolute;top:6px;height:48px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:12px;overflow:hidden;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
+.epg-prog{position:absolute;top:6px;height:48px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:7px;padding:5px 26px 5px 8px;font-size:12px;overflow:hidden;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
 .epg-prog:hover{border-color:var(--accent)}
 .epg-prog.live{border-color:var(--accent);background:rgba(0,217,255,.14)}
+.epg-prog.sched{border-color:var(--rec-red);box-shadow:inset 0 0 0 1px var(--rec-red)}
 .epg-prog b{color:var(--accent);font-weight:600}
+.epg-prog .epg-rec{top:50%;right:4px;transform:translateY(-50%);width:20px;height:20px;font-size:10px}
 .epg-nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--rec-red);z-index:2;pointer-events:none}
+.pvr-note{margin:12px 16px 0;padding:10px 12px;border:1px solid rgba(255,178,36,.4);background:rgba(255,178,36,.08);border-radius:10px;font-size:12px;color:#ffb224}
+.pvr-list{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.pvr-row{display:flex;align-items:center;gap:12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:12px}
+.pvr-row.rec{border-color:var(--rec-red)}
+.pvr-info{flex:1;min-width:0}
+.pvr-title{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvr-meta{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.pvr-status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.st-scheduled{background:rgba(0,217,255,.15);color:var(--accent)}
+.st-recording{background:var(--rec-red);color:#fff;animation:pvrblink 1.2s infinite}
+.st-done{background:rgba(61,220,132,.16);color:#3ddc84}
+.st-missed,.st-conflict,.st-error{background:rgba(255,92,92,.16);color:#ff5c5c}
+@keyframes pvrblink{0%,100%{opacity:1}50%{opacity:.5}}
+.pvr-acts{display:flex;gap:6px;flex-wrap:wrap}
+.pvr-act{padding:6px 10px;border:1px solid var(--border);background:var(--bg-tertiary);color:var(--text-primary);border-radius:8px;cursor:pointer;font:inherit;font-size:12px}
+.pvr-act:hover{border-color:var(--accent);color:var(--accent)}
+.pvr-act.danger:hover{border-color:var(--rec-red);color:var(--rec-red)}
+.pvr-empty{padding:40px 16px;text-align:center;color:var(--text-secondary);font-size:13px}
+#dtOverlay,#pbOverlay{position:fixed;inset:0;z-index:10000;background:rgba(4,8,15,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+#dtOverlay.open,#pbOverlay.open{display:flex}
+.dt-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:16px;max-width:520px;width:100%;padding:20px;max-height:84vh;overflow:auto}
+.dt-top{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.dt-title{font-size:18px;font-weight:700}
+.dt-ch{font-size:13px;color:var(--accent);font-weight:600}
+.dt-time{font-size:13px;color:var(--text-secondary);margin:6px 0}
+.dt-cat{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--bg-tertiary);color:var(--text-secondary);margin-bottom:10px}
+.dt-desc{font-size:13px;line-height:1.55;color:var(--text-secondary);white-space:pre-line;margin-bottom:16px}
+.dt-acts{display:flex;gap:8px;flex-wrap:wrap}
+.dt-btn{flex:1;min-width:140px;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-tertiary);color:var(--text-primary);cursor:pointer;font:inherit;font-weight:600;font-size:14px}
+.dt-btn.primary{background:var(--accent);color:#04121a;border-color:var(--accent)}
+.dt-btn.rec{background:var(--rec-red);color:#fff;border-color:var(--rec-red)}
+.dt-btn.rec.on{background:var(--bg-tertiary);color:var(--rec-red);border-color:var(--rec-red)}
+.pb-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:16px;max-width:860px;width:100%;padding:16px}
+.pb-card video{width:100%;max-height:62vh;background:#000;border-radius:10px;display:block}
+.pb-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pb-title{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <script>
 (function () {
   'use strict';
-  var API='/api/epg', PPM=4, WIN_H=6, TTL=30*60*1000;
-  var data=null, chans=[], view='now', q='';
+  var API='/api/epg', PPM=4, WIN_H=6, TTL=30*60*1000, JKEY='teslatv_pvr_jobs', LEAD=5000;
+  var data=null, chans=[], view='now', q='', jobs=[], activeRec=null, wakeLock=null;
+  var pvrOpen=false, pvrTab='next', dtCtx=null, pbUrl=null;
   function el(id){return document.getElementById(id);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
-  function logoHtml(c,size){
-    var ini=(c.name||'?').replace(/[^A-Za-zÀ-ÿ0-9+]/g,'').slice(0,2).toUpperCase()||'TV';
-    return '<span class="epg-logo" style="width:'+size+'px;height:'+size+'px">'+
-      '<img src="'+esc(c.logo)+'" alt="" onerror="this.parentNode.classList.add(&quot;noimg&quot;);this.remove();">'+
-      '<i>'+esc(ini)+'</i></span>';
+  function dayLabel(t){var d=new Date(t),n=new Date();var same=d.toDateString()===n.toDateString();var tom=new Date(n.getTime()+86400000).toDateString()===d.toDateString();var day=same?"aujourd'hui":(tom?'demain':d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}));return day+' · '+hhmm(t);}
+  function fmtSize(b){return b>1048576?(b/1048576).toFixed(1)+' Mo':Math.round(b/1024)+' Ko';}
+  function toast(m){ try{ if(typeof window.toast==='function') window.toast(m); }catch(e){} }
+  function logoHtml(c,size){var ini=(c.name||'?').replace(/[^A-Za-zÀ-ÿ0-9+]/g,'').slice(0,2).toUpperCase()||'TV';return '<span class="epg-logo" style="width:'+size+'px;height:'+size+'px"><img src="'+esc(c.logo)+'" alt="" onerror="this.parentNode.classList.add(&quot;noimg&quot;);this.remove();"><i>'+esc(ini)+'</i></span>';}
+  function chanByName(n){for(var i=0;i<chans.length;i++){if(chans[i].name===n)return chans[i];}return null;}
+  function progOf(n,start){var d=data&&data.channels[n];if(!d)return null;for(var i=0;i<d.programmes.length;i++){if(d.programmes[i].start===start)return d.programmes[i];}return null;}
+
+  /* ---- IndexedDB (fichiers enregistrés) ---- */
+  function idb(){return new Promise(function(res,rej){var r=indexedDB.open('teslatv_pvr',1);r.onupgradeneeded=function(){r.result.createObjectStore('blobs');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+  function putBlob(k,b){return idb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction('blobs','readwrite');tx.objectStore('blobs').put(b,k);tx.oncomplete=function(){res();};tx.onerror=function(){rej(tx.error);};});});}
+  function getBlob(k){return idb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction('blobs','readonly');var q=tx.objectStore('blobs').get(k);q.onsuccess=function(){res(q.result||null);};q.onerror=function(){rej(q.error);};});});}
+  function delBlob(k){return idb().then(function(db){return new Promise(function(res){var tx=db.transaction('blobs','readwrite');tx.objectStore('blobs').delete(k);tx.oncomplete=function(){res();};tx.onerror=function(){res();};});});}
+
+  /* ---- planning ---- */
+  function loadJobs(){try{var j=JSON.parse(localStorage.getItem(JKEY)||'[]');return Array.isArray(j)?j:[];}catch(e){return [];}}
+  function saveJobs(){try{localStorage.setItem(JKEY,JSON.stringify(jobs));}catch(e){}updateBadge();}
+  function findJob(n,start){for(var i=0;i<jobs.length;i++){if(jobs[i].name===n&&jobs[i].start===start)return jobs[i];}return null;}
+  function updateBadge(){var n=0;for(var i=0;i<jobs.length;i++){if(jobs[i].status==='scheduled'||jobs[i].status==='recording')n++;}var b=el('pvrBadge');if(b){b.textContent=n;b.classList.toggle('on',n>0);}}
+  function schedule(ch,p){
+    if(!ch||!p)return;
+    if(findJob(ch.name,p.start)){toast('Déjà programmé : '+p.title);return;}
+    if(p.stop<=Date.now()){toast('Ce programme est déjà terminé.');return;}
+    jobs.push({id:'j'+Date.now()+Math.random().toString(36).slice(2,6),name:ch.name,mode:ch.mode,chId:ch.id,url:ch.url||'',title:p.title,start:p.start,stop:p.stop,status:'scheduled',created:Date.now()});
+    saveJobs();toast('⏺ Programmé : '+p.title+' · '+dayLabel(p.start));
+    if(el('epgOverlay').classList.contains('open'))render();
+    if(pvrOpen)renderPVR();
+    if(dtCtx)renderDetail();
   }
-  function srcs(){ try{ if(typeof GISTS!=='undefined') return [['tv',GISTS.tv],['tvbis',GISTS.tvbis]]; }catch(e){} return []; }
-  async function loadChans(){ var s=srcs(), out=[], seen={};
-    for(var i=0;i<s.length;i++){ try{ var r=await fetch(s[i][1]+'?t='+Date.now()); var j=await r.json(); var arr=Array.isArray(j)?j:(j.channels||[]);
-      arr.forEach(function(c){ if(c&&c.name&&!seen[c.name]){seen[c.name]=1;out.push({id:c.id,name:c.name,logo:c.logo||'',category:c.category||'',mode:s[i][0]});} }); }catch(e){} }
-    return out; }
-  async function fetchEPG(names){ var key='epg_'+names.join('|').length+'_'+names.slice(0,5).join(',');
-    try{ var c=JSON.parse(localStorage.getItem('teslatv_epg')||'null'); if(c&&c.ts>Date.now()-TTL&&c.key===key){return c.data;} }catch(e){}
-    var r=await fetch(API+'?names='+encodeURIComponent(names.join(','))); if(!r.ok) throw new Error('HTTP '+r.status);
-    var d=await r.json(); try{localStorage.setItem('teslatv_epg',JSON.stringify({ts:Date.now(),key:key,data:d}));}catch(e){} return d; }
-  function nowProg(list){ var n=Date.now(); for(var i=0;i<list.length;i++){ if(list[i].start<=n&&n<list[i].stop) return {cur:list[i],next:list[i+1]||null}; } return {cur:null,next:list[0]||null}; }
-  async function tune(ch){ closeEPG(); var id=Number(ch.id); if(isNaN(id)) id=ch.id;
-    try{
-      if(typeof state!=='undefined'&&typeof switchMode==='function'){
-        if(state.mode!==ch.mode||state._lastLoadedMode!==ch.mode||!state.list||!state.list.length){ await switchMode(ch.mode); }
-      }
-      if(typeof play==='function') play(id);
-    }catch(e){} }
-  function build(){ if(el('epgOverlay')) return;
-    var b=document.createElement('button'); b.id='epgBtn'; b.className='mode-btn epg-btn'; b.title='Guide TV';
+  function removeJob(id){var j=null;for(var i=0;i<jobs.length;i++){if(jobs[i].id===id){j=jobs[i];break;}}if(!j)return;
+    if(j.status==='recording'){stopRec(j);return;}
+    jobs=jobs.filter(function(x){return x.id!==id;});delBlob(id);saveJobs();
+    if(pvrOpen)renderPVR();if(el('epgOverlay').classList.contains('open'))render();if(dtCtx)renderDetail();
+    toast('Programmation supprimée.');}
+
+  /* ---- moteur d'enregistrement ---- */
+  function pickMime(){var c=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i];}return '';}
+  function requestWake(){try{if('wakeLock' in navigator&&!wakeLock){navigator.wakeLock.request('screen').then(function(w){wakeLock=w;w.addEventListener('release',function(){wakeLock=null;});}).catch(function(){});}}catch(e){}}
+  function releaseWake(){try{if(wakeLock)wakeLock.release();}catch(e){}wakeLock=null;}
+  function cleanup(rec){clearTimeout(rec.timer);try{if(rec.hls)rec.hls.destroy();}catch(e){}try{rec.video.remove();}catch(e){}if(activeRec===rec){activeRec=null;releaseWake();}}
+  function failRec(rec,msg){if(rec.finished)return;rec.finished=true;cleanup(rec);rec.job.status='error';rec.job.error=msg;rec.job.stoppedAt=Date.now();saveJobs();toast('⚠️ Enregistrement échoué : '+rec.job.title);if(pvrOpen)renderPVR();}
+  function finishRec(rec){
+    if(rec.finished)return;rec.finished=true;cleanup(rec);
+    var j=rec.job,blob=new Blob(rec.chunks,{type:(rec.mr&&rec.mr.mimeType)||'video/webm'});
+    j.stoppedAt=Date.now();
+    if(blob.size>0){putBlob(j.id,blob).then(function(){j.size=blob.size;j.mime=blob.type;j.status='done';saveJobs();toast('✅ Enregistré : '+j.title+' ('+fmtSize(blob.size)+')');if(pvrOpen)renderPVR();}).catch(function(e){j.status='error';j.error='Stockage : '+e.message;saveJobs();if(pvrOpen)renderPVR();});}
+    else{j.status='error';j.error='Aucune donnée capturée';saveJobs();if(pvrOpen)renderPVR();}
+  }
+  function stopRec(j){if(activeRec&&activeRec.job.id===j.id){var rec=activeRec;clearTimeout(rec.timer);if(rec.mr&&rec.mr.state!=='inactive'){try{rec.mr.stop();}catch(e){finishRec(rec);}}else finishRec(rec);}}
+  function startRec(j){
+    j.status='recording';j.startedAt=Date.now();saveJobs();toast('⏺ Enregistrement démarré : '+j.title);if(pvrOpen)renderPVR();
+    var v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.style.display='none';document.body.appendChild(v);
+    var rec={job:j,video:v,hls:null,mr:null,chunks:[],finished:false,retried:false,timer:null};
+    activeRec=rec;requestWake();
+    function begin(){
+      try{
+        v.play().catch(function(){});
+        var stream=v.captureStream?v.captureStream():v.mozCaptureStream();
+        var mime=pickMime();
+        rec.mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+        rec.chunks=[];
+        rec.mr.ondataavailable=function(e){if(e.data&&e.data.size)rec.chunks.push(e.data);};
+        rec.mr.onstop=function(){finishRec(rec);};
+        rec.mr.start(1000);
+      }catch(e){failRec(rec,'Capture impossible : '+e.message);}
+    }
+    function useHls(src){
+      if(typeof Hls!=='undefined'&&Hls.isSupported()){
+        var h=new Hls({});rec.hls=h;h.loadSource(src);h.attachMedia(v);
+        h.on(Hls.Events.MANIFEST_PARSED,begin);
+        h.on(Hls.Events.ERROR,function(e,d){if(d.fatal){if(!rec.retried&&src.indexOf('/api/proxy')!==0){rec.retried=true;try{h.destroy();}catch(_){ }useHls('/api/proxy?url='+encodeURIComponent(j.url));}else failRec(rec,'Flux illisible');}});
+      }else if(v.canPlayType('application/vnd.apple.mpegurl')){
+        v.src=src;v.addEventListener('loadeddata',begin,{once:true});v.addEventListener('error',function(){failRec(rec,'Flux illisible');},{once:true});
+      }else failRec(rec,'HLS non supporté');
+    }
+    useHls(j.url);
+    rec.timer=setTimeout(function(){stopRec(j);},Math.max(1000,j.stop-Date.now())+15000);
+  }
+  function tick(){
+    var now=Date.now(),changed=false;
+    for(var i=0;i<jobs.length;i++){var j=jobs[i];
+      if(j.status==='scheduled'){
+        if(now>=j.stop){j.status='missed';j.error="App fermée à l'heure prévue";changed=true;continue;}
+        if(now>=j.start-LEAD){
+          if(activeRec){j.status='conflict';j.error='Un autre enregistrement est en cours';changed=true;continue;}
+          startRec(j);changed=true;
+        }else if(!j.reminded&&now>=j.start-60000){j.reminded=true;toast('⏰ Dans 1 min : '+j.title+' ('+j.name+')');changed=true;}
+      }else if(j.status==='recording'){ if(now>=j.stop){stopRec(j);changed=true;} }
+    }
+    if(changed)saveJobs();
+    if(pvrOpen)renderPVR();
+  }
+
+  /* ---- guide ---- */
+  function srcs(){try{if(typeof GISTS!=='undefined')return [['tv',GISTS.tv],['tvbis',GISTS.tvbis]];}catch(e){}return [];}
+  async function loadChans(){var s=srcs(),out=[],seen={};for(var i=0;i<s.length;i++){try{var r=await fetch(s[i][1]+'?t='+Date.now());var j=await r.json();var arr=Array.isArray(j)?j:(j.channels||[]);arr.forEach(function(c){if(c&&c.name&&!seen[c.name]){seen[c.name]=1;out.push({id:c.id,name:c.name,logo:c.logo||'',category:c.category||'',mode:s[i][0],url:c.url||''});}});}catch(e){}}return out;}
+  async function fetchEPG(names){var key='epg_'+names.join('|').length+'_'+names.slice(0,5).join(',');try{var c=JSON.parse(localStorage.getItem('teslatv_epg')||'null');if(c&&c.ts>Date.now()-TTL&&c.key===key)return c.data;}catch(e){}var r=await fetch(API+'?names='+encodeURIComponent(names.join(',')));if(!r.ok)throw new Error('HTTP '+r.status);var d=await r.json();try{localStorage.setItem('teslatv_epg',JSON.stringify({ts:Date.now(),key:key,data:d}));}catch(e){}return d;}
+  function nowProg(list){var n=Date.now();for(var i=0;i<list.length;i++){if(list[i].start<=n&&n<list[i].stop)return{cur:list[i],next:list[i+1]||null};}return{cur:null,next:list[0]||null};}
+  async function tune(ch){closeEPG();closeDetail();var id=Number(ch.id);if(isNaN(id))id=ch.id;try{if(typeof state!=='undefined'&&typeof switchMode==='function'){if(state.mode!==ch.mode||state._lastLoadedMode!==ch.mode||!state.list||!state.list.length)await switchMode(ch.mode);}if(typeof play==='function')play(id);}catch(e){}}
+  function recBtn(n,start,small){var on=findJob(n,start);return '<button class="epg-rec'+(on?' on':'')+'" data-name="'+esc(n)+'" data-start="'+start+'" title="'+(on?'Annuler la programmation':'Programmer l\'enregistrement')+'">⏺</button>';}
+  function build(){
+    if(el('epgOverlay'))return;
+    var ms=document.querySelector('.mode-switcher'),hdr=document.querySelector('.sidebar-header');
+    var b=document.createElement('button');b.id='epgBtn';b.className='mode-btn epg-btn';b.title='Guide TV';
     b.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" style="fill:currentColor;vertical-align:-1px;margin-right:3px"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>Guide';
-    b.onclick=openEPG; var ms=document.querySelector('.mode-switcher'); var hdr=document.querySelector('.sidebar-header');
-    if(ms) ms.appendChild(b); else if(hdr) hdr.appendChild(b); else document.body.appendChild(b);
-    var ov=document.createElement('div'); ov.id='epgOverlay';
-    ov.innerHTML='<div class="epg-head"><div class="epg-title">Guide TV</div><div class="epg-tabs"><button id="epgTabNow" class="epg-tab active">En ce moment</button><button id="epgTabGrid" class="epg-tab">Grille</button></div><input id="epgSearch" class="epg-search" placeholder="Filtrer une chaîne…"><button id="epgRefresh" class="epg-icon" title="Rafraîchir">↻</button><button id="epgClose" class="epg-icon" title="Fermer">✕</button></div><div id="epgStatus" class="epg-status"></div><div id="epgBody" class="epg-body"></div>';
+    b.onclick=openEPG;
+    var p=document.createElement('button');p.id='pvrBtn';p.className='mode-btn pvr-btn';p.title='Mes enregistrements';
+    p.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" style="fill:currentColor;vertical-align:-1px;margin-right:3px"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm3-8a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"/></svg>Enreg.<span class="pvr-badge" id="pvrBadge">0</span>';
+    p.onclick=openPVR;
+    if(ms){ms.appendChild(b);ms.appendChild(p);}else if(hdr){hdr.appendChild(b);hdr.appendChild(p);}else{document.body.appendChild(b);document.body.appendChild(p);}
+    var ov=document.createElement('div');ov.id='epgOverlay';
+    ov.innerHTML='<div class="epg-head"><div class="epg-title">Guide TV</div><div class="epg-tabs"><button id="epgTabNow" class="epg-tab active">En ce moment</button><button id="epgTabGrid" class="epg-tab">Grille</button></div><input id="epgSearch" class="epg-search" placeholder="Filtrer une chaîne…"><button id="epgRefresh" class="epg-icon" title="Rafraîchir">↻</button><button id="epgToPvr" class="epg-icon" title="Mes enregistrements">📅</button><button id="epgClose" class="epg-icon" title="Fermer">✕</button></div><div id="epgStatus" class="epg-status"></div><div id="epgBody" class="epg-body"></div>';
     document.body.appendChild(ov);
-    el('epgClose').onclick=closeEPG; el('epgRefresh').onclick=function(){load(true);};
+    el('epgClose').onclick=closeEPG;el('epgRefresh').onclick=function(){load(true);};el('epgToPvr').onclick=function(){closeEPG();openPVR();};
     el('epgTabNow').onclick=function(){view='now';setTabs();render();};
     el('epgTabGrid').onclick=function(){view='grid';setTabs();render();};
     el('epgSearch').oninput=function(e){q=e.target.value.toLowerCase();render();};
-    el('epgBody').onclick=function(e){ var t=e.target.closest?e.target.closest('[data-name]'):null; if(!t) return;
-      var nm=t.getAttribute('data-name'); var ch=null; for(var i=0;i<chans.length;i++){ if(chans[i].name===nm){ch=chans[i];break;} } if(ch) tune(ch); };
+    el('epgBody').onclick=function(e){
+      var rb=e.target.closest?e.target.closest('.epg-rec'):null;
+      if(rb){e.stopPropagation();var n=rb.getAttribute('data-name'),st=+rb.getAttribute('data-start');var ex=findJob(n,st);if(ex)removeJob(ex.id);else schedule(chanByName(n),progOf(n,st));return;}
+      var pr=e.target.closest?e.target.closest('.epg-prog'):null;
+      if(pr){openDetail(pr.getAttribute('data-name'),+pr.getAttribute('data-start'));return;}
+      var ch=e.target.closest?e.target.closest('.epg-ch'):null;
+      if(ch){var c=chanByName(ch.getAttribute('data-name'));if(c)tune(c);return;}
+      var card=e.target.closest?e.target.closest('.epg-card'):null;
+      if(card){var c2=chanByName(card.getAttribute('data-name'));if(c2)tune(c2);}
+    };
     ov.addEventListener('click',function(e){if(e.target===ov)closeEPG();});
-    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('epgOverlay').classList.contains('open'))closeEPG();}); }
-  function setTabs(){ el('epgTabNow').classList.toggle('active',view==='now'); el('epgTabGrid').classList.toggle('active',view==='grid'); }
-  async function load(force){ el('epgStatus').textContent='Chargement du guide…';
-    try{ if(!chans.length||force) chans=await loadChans();
+    buildPVR();buildDetail();buildPlayback();
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(el('pbOverlay').classList.contains('open'))closePlayback();else if(el('dtOverlay').classList.contains('open'))closeDetail();else if(el('pvrOverlay').classList.contains('open'))closePVR();else if(el('epgOverlay').classList.contains('open'))closeEPG();}});
+    updateBadge();
+  }
+  function setTabs(){el('epgTabNow').classList.toggle('active',view==='now');el('epgTabGrid').classList.toggle('active',view==='grid');}
+  async function load(force){el('epgStatus').textContent='Chargement du guide…';
+    try{if(!chans.length||force)chans=await loadChans();
       if(!chans.length){el('epgStatus').textContent='Aucune chaîne TV trouvée.';return;}
       data=await fetchEPG(chans.map(function(c){return c.name;}));
-      var n=0; chans.forEach(function(c){var d=data.channels[c.name]; if(d&&d.programmes&&d.programmes.length)n++;});
-      el('epgStatus').textContent=n+' chaînes avec guide · MàJ '+hhmm(data.updated); render();
-    }catch(e){ el('epgStatus').textContent='Erreur guide : '+e.message+' (api/epg.js déployé ?)'; } }
-  function filtered(){ return chans.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0;}); }
-  function render(){ if(view==='now') renderNow(); else renderGrid(); }
-  function renderNow(){ var list=filtered(), html='<div class="epg-now-grid">';
-    list.forEach(function(c){ var d=(data&&data.channels[c.name])||{programmes:[]}, np=nowProg(d.programmes), cur=np.cur, next=np.next;
+      var n=0;chans.forEach(function(c){var d=data.channels[c.name];if(d&&d.programmes&&d.programmes.length)n++;});
+      el('epgStatus').textContent=n+' chaînes avec guide · MàJ '+hhmm(data.updated);render();
+    }catch(e){el('epgStatus').textContent='Erreur guide : '+e.message+' (api/epg.js déployé ?)';}}
+  function filtered(){return chans.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0;});}
+  function render(){if(view==='now')renderNow();else renderGrid();}
+  function renderNow(){var list=filtered(),html='<div class="epg-now-grid">';
+    list.forEach(function(c){var d=(data&&data.channels[c.name])||{programmes:[]},np=nowProg(d.programmes),cur=np.cur,next=np.next;
       var pct=cur?Math.round((Date.now()-cur.start)/(cur.stop-cur.start)*100):0;
-      html+='<div class="epg-card" data-name="'+esc(c.name)+'"><div class="epg-card-top">'+logoHtml(c,40)+'<div><div class="epg-card-name">'+esc(c.name)+'</div><div class="epg-card-cat">'+esc(c.category)+'</div></div></div>';
-      if(cur){ html+='<div class="epg-cur">'+esc(cur.title)+'</div><div class="epg-bar"><i style="width:'+pct+'%"></i></div><div class="epg-time">'+hhmm(cur.start)+' – '+hhmm(cur.stop)+'</div>'; if(next) html+='<div class="epg-next">À suivre · '+hhmm(next.start)+' · '+esc(next.title)+'</div>'; }
-      else if(d.epg){ html+='<div class="epg-cur epg-muted">Pas de programme en cours</div>'; }
-      else { html+='<div class="epg-cur epg-muted">Guide indisponible</div>'; }
-      html+='</div>'; });
-    html+='</div>'; el('epgBody').innerHTML=html; }
-  function renderGrid(){ var list=filtered(), n=Date.now(), start=n-30*60000, end=n+WIN_H*3600000, W=(end-start)/60000*PPM;
+      html+='<div class="epg-card" data-name="'+esc(c.name)+'">'+(cur?recBtn(c.name,cur.start):'')+'<div class="epg-card-top">'+logoHtml(c,40)+'<div><div class="epg-card-name">'+esc(c.name)+'</div><div class="epg-card-cat">'+esc(c.category)+'</div></div></div>';
+      if(cur){html+='<div class="epg-cur">'+esc(cur.title)+'</div><div class="epg-bar"><i style="width:'+pct+'%"></i></div><div class="epg-time">'+hhmm(cur.start)+' – '+hhmm(cur.stop)+'</div>';if(next)html+='<div class="epg-next">À suivre · '+hhmm(next.start)+' · '+esc(next.title)+'</div>';}
+      else if(d.epg){html+='<div class="epg-cur epg-muted">Pas de programme en cours</div>';}
+      else{html+='<div class="epg-cur epg-muted">Guide indisponible</div>';}
+      html+='</div>';});
+    html+='</div>';el('epgBody').innerHTML=html;}
+  function renderGrid(){var list=filtered(),n=Date.now(),start=n-30*60000,end=n+WIN_H*3600000,W=(end-start)/60000*PPM;
     var axis='<div class="epg-axis"><div class="epg-ch-spacer"></div><div class="epg-axis-track" style="width:'+W+'px">';
-    for(var t=Math.ceil(start/1800000)*1800000;t<end;t+=1800000){ axis+='<span style="left:'+((t-start)/60000*PPM)+'px">'+hhmm(t)+'</span>'; }
-    axis+='</div></div>'; var rows='';
-    list.forEach(function(c){ var d=(data&&data.channels[c.name])||{programmes:[]};
+    for(var t=Math.ceil(start/1800000)*1800000;t<end;t+=1800000){axis+='<span style="left:'+((t-start)/60000*PPM)+'px">'+hhmm(t)+'</span>';}
+    axis+='</div></div>';var rows='';
+    list.forEach(function(c){var d=(data&&data.channels[c.name])||{programmes:[]};
       rows+='<div class="epg-row"><div class="epg-ch" data-name="'+esc(c.name)+'">'+logoHtml(c,30)+'<span class="epg-ch-name">'+esc(c.name)+'</span></div><div class="epg-track" style="width:'+W+'px">';
-      d.programmes.forEach(function(p){ if(p.stop<start||p.start>end) return;
-        var l=Math.max(0,(p.start-start)/60000*PPM), w=Math.max(8,(Math.min(p.stop,end)-Math.max(p.start,start))/60000*PPM);
-        var live=p.start<=n&&n<p.stop;
-        rows+='<div class="epg-prog'+(live?' live':'')+'" data-name="'+esc(c.name)+'" style="left:'+l+'px;width:'+w+'px" title="'+esc(p.title)+'"><b>'+hhmm(p.start)+'</b> '+esc(p.title)+'</div>'; });
-      rows+='</div></div>'; });
+      d.programmes.forEach(function(p){if(p.stop<start||p.start>end)return;
+        var l=Math.max(0,(p.start-start)/60000*PPM),w=Math.max(8,(Math.min(p.stop,end)-Math.max(p.start,start))/60000*PPM);
+        var live=p.start<=n&&n<p.stop,sch=findJob(c.name,p.start);
+        rows+='<div class="epg-prog'+(live?' live':'')+(sch?' sched':'')+'" data-name="'+esc(c.name)+'" data-start="'+p.start+'" style="left:'+l+'px;width:'+w+'px" title="'+esc(p.title)+'"><b>'+hhmm(p.start)+'</b> '+esc(p.title)+(w>60?recBtn(c.name,p.start):'')+'</div>';});
+      rows+='</div></div>';});
     var nowX=(n-start)/60000*PPM;
     el('epgBody').innerHTML='<div class="epg-grid-wrap">'+axis+'<div class="epg-rows">'+rows+'<div class="epg-nowline" style="left:calc(160px + '+nowX+'px)"></div></div></div>';
-    var wrap=el('epgBody').querySelector('.epg-grid-wrap'); if(wrap) wrap.scrollLeft=Math.max(0,nowX-120); }
-  function openEPG(){ build(); el('epgOverlay').classList.add('open'); document.body.style.overflow='hidden'; load(false); }
-  function closeEPG(){ el('epgOverlay').classList.remove('open'); document.body.style.overflow=''; }
-  window.openEPG=openEPG; window.closeEPG=closeEPG;
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',build); else build();
-  setInterval(function(){ if(el('epgOverlay')&&el('epgOverlay').classList.contains('open')) load(true); }, 15*60*1000);
+    var wrap=el('epgBody').querySelector('.epg-grid-wrap');if(wrap)wrap.scrollLeft=Math.max(0,nowX-120);}
+  function openEPG(){build();el('epgOverlay').classList.add('open');document.body.style.overflow='hidden';load(false);}
+  function closeEPG(){el('epgOverlay').classList.remove('open');document.body.style.overflow='';}
+
+  /* ---- fiche programme ---- */
+  function buildDetail(){if(el('dtOverlay'))return;var o=document.createElement('div');o.id='dtOverlay';o.innerHTML='<div class="dt-card" id="dtCard"></div>';document.body.appendChild(o);o.addEventListener('click',function(e){if(e.target===o)closeDetail();});}
+  function openDetail(n,start){dtCtx={name:n,start:start};buildDetail();renderDetail();el('dtOverlay').classList.add('open');}
+  function closeDetail(){dtCtx=null;if(el('dtOverlay'))el('dtOverlay').classList.remove('open');}
+  function renderDetail(){
+    if(!dtCtx)return;var c=chanByName(dtCtx.name),p=progOf(dtCtx.name,dtCtx.start);if(!c||!p){closeDetail();return;}
+    var j=findJob(c.name,p.start),past=p.stop<=Date.now(),live=p.start<=Date.now()&&Date.now()<p.stop;
+    var h='<div class="dt-top">'+logoHtml(c,44)+'<div><div class="dt-ch">'+esc(c.name)+'</div><div class="dt-title">'+esc(p.title)+'</div></div></div>';
+    h+='<div class="dt-time">'+dayLabel(p.start)+' → '+hhmm(p.stop)+' · '+Math.round((p.stop-p.start)/60000)+' min'+(live?' · <span style="color:var(--rec-red)">EN DIRECT</span>':'')+'</div>';
+    if(p.category)h+='<span class="dt-cat">'+esc(p.category)+'</span>';
+    h+='<div class="dt-desc">'+esc(p.desc||'Pas de description.')+'</div><div class="dt-acts">';
+    h+='<button class="dt-btn primary" id="dtWatch">▶ Regarder'+(live?' maintenant':' (chaîne)')+'</button>';
+    if(!past){h+='<button class="dt-btn rec'+(j?' on':'')+'" id="dtRec">'+(j?'✓ Programmé · annuler':'⏺ Programmer l\'enregistrement')+'</button>';}
+    h+='</div>';
+    if(!past&&!j)h+='<div class="dt-time" style="margin-top:10px">L\'app doit rester ouverte à l\'heure prévue pour enregistrer.</div>';
+    el('dtCard').innerHTML=h;
+    el('dtWatch').onclick=function(){tune(c);};
+    var rb=el('dtRec');if(rb)rb.onclick=function(){if(j)removeJob(j.id);else schedule(c,p);};
+  }
+
+  /* ---- gestionnaire d'enregistrements ---- */
+  function buildPVR(){if(el('pvrOverlay'))return;var o=document.createElement('div');o.id='pvrOverlay';
+    o.innerHTML='<div class="epg-head"><div class="epg-title">Mes enregistrements</div><div class="epg-tabs"><button id="pvrTabNext" class="epg-tab active">À venir / En cours</button><button id="pvrTabDone" class="epg-tab">Terminés</button></div><button id="pvrToGuide" class="epg-icon" title="Guide">📺</button><button id="pvrClose" class="epg-icon" title="Fermer">✕</button></div><div class="pvr-note">⚠️ L\'application doit rester ouverte (écran allumé) aux heures programmées. Un seul enregistrement à la fois ; en cas de chevauchement le second est marqué « Conflit ».</div><div id="pvrBody" class="epg-body"></div>';
+    document.body.appendChild(o);
+    el('pvrClose').onclick=closePVR;el('pvrToGuide').onclick=function(){closePVR();openEPG();};
+    el('pvrTabNext').onclick=function(){pvrTab='next';pvrTabs();renderPVR();};
+    el('pvrTabDone').onclick=function(){pvrTab='done';pvrTabs();renderPVR();};
+    o.addEventListener('click',function(e){if(e.target===o)closePVR();});}
+  function pvrTabs(){el('pvrTabNext').classList.toggle('active',pvrTab==='next');el('pvrTabDone').classList.toggle('active',pvrTab==='done');}
+  function statusLabel(s){return {scheduled:'Programmé',recording:'● REC',done:'Terminé',missed:'Manqué',conflict:'Conflit',error:'Erreur'}[s]||s;}
+  function renderPVR(){
+    var list=jobs.slice().sort(function(a,b){return a.start-b.start;});
+    list=pvrTab==='next'?list.filter(function(j){return j.status==='scheduled'||j.status==='recording'||j.status==='conflict';}):list.filter(function(j){return j.status==='done'||j.status==='missed'||j.status==='error';});
+    if(!list.length){el('pvrBody').innerHTML='<div class="pvr-empty">'+(pvrTab==='next'?'Aucun enregistrement programmé.<br>Ouvre le Guide et clique ⏺ sur un programme.':'Aucun enregistrement terminé pour le moment.')+'</div>';return;}
+    var h='<div class="pvr-list">';
+    list.forEach(function(j){
+      h+='<div class="pvr-row'+(j.status==='recording'?' rec':'')+'"><div class="pvr-info"><div class="pvr-title">'+esc(j.title)+'</div><div class="pvr-meta">'+esc(j.name)+' · '+dayLabel(j.start)+' → '+hhmm(j.stop)+(j.size?' · '+fmtSize(j.size):'')+(j.error?' · '+esc(j.error):'')+'</div></div><span class="pvr-status st-'+j.status+'">'+statusLabel(j.status)+'</span><div class="pvr-acts">';
+      if(j.status==='scheduled')h+='<button class="pvr-act danger" data-act="cancel" data-id="'+j.id+'">Annuler</button>';
+      if(j.status==='recording')h+='<button class="pvr-act danger" data-act="stop" data-id="'+j.id+'">Arrêter</button>';
+      if(j.status==='done'){h+='<button class="pvr-act" data-act="play" data-id="'+j.id+'">▶ Lire</button><button class="pvr-act" data-act="dl" data-id="'+j.id+'">⬇ Télécharger</button>';}
+      h+='<button class="pvr-act danger" data-act="del" data-id="'+j.id+'">✕</button></div></div>';
+    });
+    h+='</div>';el('pvrBody').innerHTML=h;
+    el('pvrBody').onclick=function(e){var b=e.target.closest?e.target.closest('[data-act]'):null;if(!b)return;var id=b.getAttribute('data-id'),act=b.getAttribute('data-act');var j=null;for(var i=0;i<jobs.length;i++){if(jobs[i].id===id){j=jobs[i];break;}}if(!j)return;
+      if(act==='cancel'||act==='del')removeJob(id);
+      else if(act==='stop')stopRec(j);
+      else if(act==='play')playRecording(j);
+      else if(act==='dl')downloadRecording(j);};
+  }
+  function openPVR(){build();pvrOpen=true;el('pvrOverlay').classList.add('open');document.body.style.overflow='hidden';pvrTabs();renderPVR();}
+  function closePVR(){pvrOpen=false;el('pvrOverlay').classList.remove('open');document.body.style.overflow='';}
+  function buildPlayback(){if(el('pbOverlay'))return;var o=document.createElement('div');o.id='pbOverlay';o.innerHTML='<div class="pb-card"><div class="pb-head"><div class="pb-title" id="pbTitle"></div><button class="epg-icon" id="pbDl" title="Télécharger">⬇</button><button class="epg-icon" id="pbClose" title="Fermer">✕</button></div><video id="pbVideo" controls playsinline></video></div>';document.body.appendChild(o);el('pbClose').onclick=closePlayback;o.addEventListener('click',function(e){if(e.target===o)closePlayback();});}
+  function playRecording(j){getBlob(j.id).then(function(b){if(!b){toast('Fichier introuvable.');return;}buildPlayback();if(pbUrl)URL.revokeObjectURL(pbUrl);pbUrl=URL.createObjectURL(b);el('pbTitle').textContent=j.title+' · '+j.name;el('pbVideo').src=pbUrl;el('pbDl').onclick=function(){downloadRecording(j);};el('pbOverlay').classList.add('open');el('pbVideo').play().catch(function(){});}).catch(function(){toast('Lecture impossible.');});}
+  function closePlayback(){if(el('pbOverlay'))el('pbOverlay').classList.remove('open');try{el('pbVideo').pause();}catch(e){}if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=null;}}
+  function downloadRecording(j){getBlob(j.id).then(function(b){if(!b){toast('Fichier introuvable.');return;}var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=(j.name+'_'+j.title).replace(/[^A-Za-zÀ-ÿ0-9]+/g,'_')+'.webm';a.click();setTimeout(function(){URL.revokeObjectURL(u);},4000);}).catch(function(){toast('Téléchargement impossible.');});}
+
+  /* ---- init ---- */
+  jobs=loadJobs();
+  (function(){var now=Date.now(),ch=false;for(var i=0;i<jobs.length;i++){var j=jobs[i];if(j.status==='recording'){j.status='missed';j.error='Interrompu (rechargement)';ch=true;}else if(j.status==='scheduled'&&now>=j.stop){j.status='missed';j.error="App fermée à l'heure prévue";ch=true;}}if(ch)saveJobs();})();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+  setInterval(tick,15000);
+  setInterval(function(){if(el('epgOverlay')&&el('epgOverlay').classList.contains('open'))load(true);},15*60*1000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&activeRec)requestWake();});
+  window.openEPG=openEPG;window.closeEPG=closeEPG;window.openPVR=openPVR;
 })();
 </script>
 
