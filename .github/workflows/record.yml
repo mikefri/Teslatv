@@ -1,0 +1,72 @@
+name: Record TV
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:      { description: 'URL du flux m3u8', required: true,  type: string }
+      title:    { description: 'Titre du programme', required: true, type: string }
+      channel:  { description: 'Nom de la chaîne',  required: true, type: string }
+      start:    { description: 'Début (epoch ms)',  required: true,  type: string }
+      stop:     { description: 'Fin (epoch ms)',    required: true,  type: string }
+
+concurrency:
+  group: rec-${{ github.event.inputs.channel }}-${{ github.event.inputs.start }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      URL:     ${{ github.event.inputs.url }}
+      TITLE:   ${{ github.event.inputs.title }}
+      CHANNEL: ${{ github.event.inputs.channel }}
+      START:   ${{ github.event.inputs.start }}
+      STOP:    ${{ github.event.inputs.stop }}
+      GDRIVE_SA_JSON:   ${{ secrets.GDRIVE_SA_JSON }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+      RCLONE_CONFIG_GDRIVE_TYPE: drive
+      RCLONE_CONFIG_GDRIVE_SCOPE: drive
+      RCLONE_CONFIG_GDRIVE_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GDRIVE_SA_JSON }}
+      RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+    steps:
+      - name: Attendre l'heure de début
+        run: |
+          TARGET=$(( START / 1000 - 10 ))
+          NOW=$(date +%s)
+          WAIT=$(( TARGET - NOW ))
+          echo "Dans ${WAIT}s avant le début de « ${TITLE} » sur ${CHANNEL}"
+          if [ "$WAIT" -gt 0 ]; then
+            while [ "$(date +%s)" -lt "$TARGET" ]; do sleep 5; done
+          fi
+
+      - name: Enregistrer le flux (ffmpeg)
+        run: |
+          DUR=$(( (STOP - START) / 1000 + 20 ))
+          SAFE=$(echo "${CHANNEL}_${TITLE}" | tr -cs 'A-Za-z0-9' '_' | cut -c1-80)
+          OUT="${SAFE}_$(date -u +%Y%m%d-%H%M).mp4"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          timeout "$(( DUR + 180 ))" ffmpeg -hide_banner -loglevel warning \
+            -user_agent "Mozilla/5.0" \
+            -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 \
+            -i "$URL" -map 0 -c copy -t "$DUR" \
+            -fflags +genpts -avoid_negative_ts make_zero -movflags +faststart \
+            "$OUT"
+          ls -lh "$OUT"
+
+      - name: Installer rclone
+        if: env.GDRIVE_SA_JSON != ''
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Envoyer vers Google Drive
+        if: env.GDRIVE_SA_JSON != ''
+        run: |
+          rclone copy "$OUT" gdrive: --progress
+          echo "✅ Poussé sur Google Drive (dossier $GDRIVE_FOLDER_ID)"
+
+      - name: Artifact de secours / défaut
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.OUT }}
+          path: ${{ env.OUT }}
+          retention-days: 7
