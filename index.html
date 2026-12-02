@@ -1503,16 +1503,19 @@ if ('serviceWorker' in navigator) {
   /* ---------- cloud ---------- */
   async function sendCloud(ch,p){
     if(!ch||!p)return;
-    if(findCloud(ch.name,p.start)){toast('Déjà au cloud : '+p.title);return;}
+    if(findCloud(ch.name,p.start)){toast('☁️ Déjà au cloud : '+p.title);return;}
     var sStart=Math.max(p.start,Date.now());
     if(p.stop-sStart<30000){toast('Programme déjà terminé.');return;}
-    toast('☁️ Envoi à GitHub…');
+    toast('⏳ Envoi à GitHub…');
     try{
       var r=await fetch(SCHED,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:ch.url,title:p.title,channel:ch.name,start:sStart,stop:p.stop})});
       var j=await r.json();
       if(!r.ok||!j.ok){toast('❌ '+(j.error||'échec cloud'));return;}
       cJobs.push({id:j.run_id,url:j.run_url,name:ch.name,pstart:p.start,title:p.title,start:sStart,stop:p.stop,status:'queued',conclusion:null});
-      saveC();toast('☁️ Programmé — tu peux fermer l\'app.');
+      saveC();
+      var dur=Math.round((p.stop-sStart)/60000);
+      var when=dayLabel(sStart);
+      toast('✅ Programmé · '+ch.name+' · '+p.title+' · '+when+' ('+dur+' min)');
       if(isOpen())render();
     }catch(e){toast('❌ '+e.message);}
   }
@@ -1584,17 +1587,53 @@ if ('serviceWorker' in navigator) {
     useHls(j.url);
     rec.timer=setTimeout(function(){stopRec(j);},Math.max(1000,j.stop-Date.now())+15000);
   }
-  function scheduleLocal(ch,p,watchNow){
-    if(findLocal(ch.name,p.start)){toast('Déjà en local : '+p.title);return;}
-    var live=p.start<=Date.now()&&Date.now()<p.stop;
-    var start=live?Date.now():p.start;
-    if(p.stop-start<30000){toast('Programme déjà terminé.');return;}
-    lJobs.push({id:'j'+Date.now()+Math.random().toString(36).slice(2,6),name:ch.name,pstart:p.start,mode:ch.mode,chId:ch.id,url:ch.url||'',title:p.title,start:start,stop:p.stop,status:'scheduled'});
-    saveL();toast('⏺ Programmé sur cet appareil (app ouverte).');
-    if(watchNow)tune(ch);
-    tick();
-    if(isOpen())render();
+function scheduleLocal(ch, p, watchNow) {
+  if (findLocal(ch.name, p.start)) {
+    toast('⏺ Déjà programmé : ' + p.title);
+    return;
   }
+  var now = Date.now();
+  var live = p.start <= now && now < p.stop;
+  var start = live ? now : p.start;
+  var remaining = p.stop - start;
+  if (remaining < 30000) {
+    toast('⚠️ Programme déjà terminé (il restait moins de 30 s).');
+    return;
+  }
+
+  // Vérifier les conflits avec d'autres enregistrements locaux (programmés ou en cours)
+  var conflict = null;
+  for (var i = 0; i < lJobs.length; i++) {
+    var j = lJobs[i];
+    if (j.status === 'done' || j.status === 'missed' || j.status === 'error') continue;
+    // Chevauchement ?
+    if (!(p.stop <= j.start || p.start >= j.stop)) {
+      conflict = j;
+      break;
+    }
+  }
+  if (conflict) {
+    toast('⚠️ Conflit : « ' + p.title + ' » chevauche « ' + conflict.title + ' ». Un seul enregistrement local à la fois — utilise ☁️ cloud pour l\'autre.');
+    return;
+  }
+
+  var job = {
+    id: 'j' + Date.now() + Math.random().toString(36).slice(2, 6),
+    name: ch.name, pstart: p.start, mode: ch.mode, chId: ch.id,
+    url: ch.url || '', title: p.title, start: start, stop: p.stop,
+    status: 'scheduled'
+  };
+  lJobs.push(job);
+  saveL();
+
+  var durMin = Math.round(remaining / 60000);
+  toast('⏺ ' + p.title + ' · ' + (live ? 'en cours' : dayLabel(start)) + ' · ' + durMin + ' min · app ouverte');
+
+  if (isOpen()) render();
+  tick();
+
+  if (watchNow) tune(ch);
+}
   function removeLocal(id){
     var j=null;for(var i=0;i<lJobs.length;i++){if(lJobs[i].id===id){j=lJobs[i];break;}}if(!j)return;
     if(j.status==='recording'){stopRec(j);return;}
