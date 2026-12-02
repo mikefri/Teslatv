@@ -68,7 +68,8 @@ jobs:
 
       - name: Envoyer vers Google Drive
         if: env.GDRIVE_SA_JSON != ''
-        run: rclone copy "$OUT" gdrive: --progress
+        run: |
+          rclone copy "$OUT" gdrive: --progress
 
       - name: Publier le mp4 (GitHub Releases)
         env:
