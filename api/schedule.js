@@ -1,11 +1,12 @@
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
   const REPO = process.env.GH_REPO || 'mikefri/Teslatv';
   const PAT = process.env.GH_PAT;
   const H = { Authorization: 'Bearer ' + PAT, Accept: 'application/vnd.github+json', 'User-Agent': 'teslatv' };
+  if (!PAT) return res.status(500).json({ error: 'Secret GH_PAT manquant sur Vercel' });
 
   if (req.method === 'GET') {
     const id = req.query.status;
@@ -15,8 +16,14 @@ export default async function handler(req, res) {
     return res.status(200).json({ status: j.status, conclusion: j.conclusion, url: j.html_url });
   }
 
+  if (req.method === 'DELETE') {
+    const id = req.query.run;
+    if (!id) return res.status(400).json({ error: 'run requis' });
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${id}/cancel`, { method: 'POST', headers: H });
+    return res.status(200).json({ ok: r.status === 202 || r.status === 409 });
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST requis' });
-  if (!PAT) return res.status(500).json({ error: 'Secret GH_PAT manquant sur Vercel' });
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   const { url, title, channel, start, stop } = b || {};
   if (!url || !start || !stop) return res.status(400).json({ error: 'url/start/stop requis' });
@@ -30,7 +37,6 @@ export default async function handler(req, res) {
     body: JSON.stringify({ ref: 'main', inputs: { url, title: title || 'Sans titre', channel: channel || 'TV', start: String(start), stop: String(stop) } })
   });
   if (d.status !== 204) return res.status(502).json({ error: 'Dispatch GitHub refusé (' + d.status + ')' });
-
   await new Promise(r => setTimeout(r, 2500));
   const runs = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?event=workflow_dispatch&per_page=5`, { headers: H });
   const rj = await runs.json();
