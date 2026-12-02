@@ -1755,6 +1755,95 @@ if ('serviceWorker' in navigator) {
   window.openEPG=openEPG;window.closeEPG=closeEPG;window.openPVR=openPVR;
 })();
 </script>
-
+<style>
+.cloud-btn{display:inline-flex;align-items:center;color:#b48bff}
+#clOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg-primary);display:none;flex-direction:column;color:var(--text-primary)}
+#clOverlay.open{display:flex}
+.cl-select{padding:8px 12px;border:1px solid var(--border);background:var(--bg-tertiary);color:var(--text-primary);border-radius:8px;font:inherit;max-width:260px}
+.cl-list{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.cl-row{display:flex;align-items:center;gap:12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.cl-info{flex:1;min-width:0}
+.cl-t{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-m{font-size:12px;color:var(--text-secondary)}
+.cl-go{padding:7px 12px;border:1px solid #b48bff;background:rgba(180,139,255,.12);color:#b48bff;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;white-space:nowrap}
+.cl-go:hover{background:#b48bff;color:#12081f}
+.cl-st{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.cl-queued{background:rgba(180,139,255,.16);color:#b48bff}
+.cl-running{background:var(--rec-red);color:#fff}
+.cl-ok{background:rgba(61,220,132,.16);color:#3ddc84}
+.cl-ko{background:rgba(255,92,92,.16);color:#ff5c5c}
+.cl-link{color:var(--accent);font-size:12px;text-decoration:none}
+</style>
+<script>
+(function(){
+  'use strict';
+  var CKEY='teslatv_cloud_jobs', chans=[], epg=null, tab='prog', jobs=[], sel=null;
+  function el(i){return document.getElementById(i);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+  function toast(m){try{if(typeof window.toast==='function')window.toast(m);}catch(e){}}
+  function loadJobs(){try{return JSON.parse(localStorage.getItem(CKEY)||'[]');}catch(e){return [];}}
+  function saveJobs(){localStorage.setItem(CKEY,JSON.stringify(jobs));}
+  async function loadChans(){var s=[];try{if(typeof GISTS!=='undefined')s=[GISTS.tv,GISTS.tvbis];}catch(e){}
+    var out=[],seen={};for(var i=0;i<s.length;i++){try{var r=await fetch(s[i]+'?t='+Date.now());var j=await r.json();var a=Array.isArray(j)?j:(j.channels||[]);a.forEach(function(c){if(c&&c.name&&!seen[c.name]){seen[c.name]=1;out.push(c);}});}catch(e){}}return out;}
+  async function loadEpg(){var r=await fetch('/api/epg?names='+encodeURIComponent(chans.map(function(c){return c.name;}).join(',')));if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+  function build(){
+    if(el('clOverlay'))return;
+    var b=document.createElement('button');b.className='mode-btn cloud-btn';b.title='Enregistrement cloud (app fermée)';
+    b.innerHTML='☁️ Cloud';b.onclick=open;
+    var ms=document.querySelector('.mode-switcher');if(ms)ms.appendChild(b);else document.body.appendChild(b);
+    var o=document.createElement('div');o.id='clOverlay';
+    o.innerHTML='<div class="epg-head"><div class="epg-title" style="color:#b48bff">☁️ Enregistrement cloud</div><div class="epg-tabs"><button id="clTabProg" class="epg-tab active">Programmer</button><button id="clTabJobs" class="epg-tab">Mes clouds</button></div><select id="clSel" class="cl-select"></select><button id="clClose" class="epg-icon">✕</button></div><div class="pvr-note">L\'ordre est envoyé à GitHub Actions : tu peux <b>fermer l\'app</b>. Le fichier arrive sur Google Drive (si configuré) sinon en artifact GitHub. Limite : début + durée ≤ 5 h 30.</div><div id="clBody" class="epg-body"></div>';
+    document.body.appendChild(o);
+    el('clClose').onclick=close;
+    el('clTabProg').onclick=function(){tab='prog';tabs();render();};
+    el('clTabJobs').onclick=function(){tab='jobs';tabs();render();};
+    el('clSel').onchange=function(e){sel=e.target.value;render();};
+    o.addEventListener('click',function(e){if(e.target===o)close();});
+  }
+  function tabs(){el('clTabProg').classList.toggle('active',tab==='prog');el('clTabJobs').classList.toggle('active',tab==='jobs');el('clSel').style.display=tab==='prog'?'':'none';}
+  async function open(){build();el('clOverlay').classList.add('open');document.body.style.overflow='hidden';
+    if(!chans.length){chans=await loadChans();var s=el('clSel');s.innerHTML=chans.map(function(c){return '<option>'+esc(c.name)+'</option>';}).join('');sel=chans[0]&&chans[0].name;}
+    if(!epg){try{epg=await loadEpg();}catch(e){el('clBody').innerHTML='<div class="pvr-empty">EPG indisponible : '+esc(e.message)+'</div>';return;}}
+    tabs();render();}
+  function close(){el('clOverlay').classList.remove('open');document.body.style.overflow='';}
+  function render(){
+    if(tab==='jobs'){renderJobs();return;}
+    var d=epg&&epg.channels[sel], list=(d&&d.programmes)||[], now=Date.now();
+    if(!list.length){el('clBody').innerHTML='<div class="pvr-empty">Pas de guide pour cette chaîne.</div>';return;}
+    var h='<div class="cl-list">';
+    list.forEach(function(p){ if(p.stop<now)return;
+      h+='<div class="cl-row"><div class="cl-info"><div class="cl-t">'+esc(p.title)+'</div><div class="cl-m">'+hhmm(p.start)+' → '+hhmm(p.stop)+' · '+Math.round((p.stop-p.start)/60000)+' min</div></div><button class="cl-go" data-start="'+p.start+'">☁️ Programmer</button></div>';});
+    h+='</div>';el('clBody').innerHTML=h;
+    el('clBody').onclick=function(e){var b=e.target.closest?e.target.closest('.cl-go'):null;if(!b)return;var st=+b.getAttribute('data-start');var p=null;for(var i=0;i<list.length;i++){if(list[i].start===st){p=list[i];break;}}var c=null;for(var k=0;k<chans.length;k++){if(chans[k].name===sel){c=chans[k];break;}}if(p&&c)send(c,p);};
+  }
+  async function send(c,p){
+    toast('☁️ Envoi à GitHub…');
+    try{
+      var r=await fetch('/api/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:c.url,title:p.title,channel:c.name,start:p.start,stop:p.stop})});
+      var j=await r.json();
+      if(!r.ok||!j.ok){toast('❌ '+ (j.error||'échec'));return;}
+      jobs.push({id:j.run_id||('local'+Date.now()),title:p.title,channel:c.name,start:p.start,stop:p.stop,url:j.run_url,status:'queued',conclusion:null});
+      saveJobs();toast('✅ Cloud programmé — tu peux fermer l\'app.');
+      tab='jobs';tabs();render();
+    }catch(e){toast('❌ '+e.message);}
+  }
+  function renderJobs(){
+    if(!jobs.length){el('clBody').innerHTML='<div class="pvr-empty">Aucun enregistrement cloud.</div>';return;}
+    var h='<div class="cl-list">';
+    jobs.slice().sort(function(a,b){return b.start-a.start;}).forEach(function(j){
+      var cls=j.conclusion==='success'?'cl-ok':(j.conclusion?'cl-ko':(j.status==='in_progress'?'cl-running':'cl-queued'));
+      var lbl=j.conclusion==='success'?'Terminé':(j.conclusion?'Échec':(j.status==='in_progress'?'● En cours':'En file'));
+      h+='<div class="cl-row"><div class="cl-info"><div class="cl-t">'+esc(j.title)+'</div><div class="cl-m">'+esc(j.channel)+' · '+hhmm(j.start)+' → '+hhmm(j.stop)+'</div></div><span class="cl-st '+cls+'">'+lbl+'</span>'+(j.url?'<a class="cl-link" href="'+esc(j.url)+'" target="_blank" rel="noopener">GitHub ↗</a>':'')+'<button class="cl-go" data-del="'+esc(String(j.id))+'" style="border-color:var(--rec-red);color:var(--rec-red);background:transparent">✕</button></div>';});
+    h+='</div>';el('clBody').innerHTML=h;
+    el('clBody').onclick=function(e){var b=e.target.closest?e.target.closest('[data-del]'):null;if(!b)return;var id=b.getAttribute('data-del');jobs=jobs.filter(function(x){return String(x.id)!==id;});saveJobs();renderJobs();};
+    jobs.forEach(function(j){ if(j.conclusion||!j.id||String(j.id).indexOf('local')===0)return;
+      fetch('/api/schedule?status='+j.id).then(function(r){return r.json();}).then(function(s){ if(s.status){j.status=s.status;j.conclusion=s.conclusion;saveJobs();if(tab==='jobs')renderJobs();} }).catch(function(){});});
+  }
+  jobs=loadJobs();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+  setInterval(function(){if(el('clOverlay')&&el('clOverlay').classList.contains('open')&&tab==='jobs')renderJobs();},30000);
+})();
+</script>
 </body>
 </html>
