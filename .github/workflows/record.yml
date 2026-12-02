@@ -5,7 +5,7 @@ on:
     inputs:
       url:      { description: 'URL du flux m3u8', required: true,  type: string }
       title:    { description: 'Titre du programme', required: true, type: string }
-      channel:  { description: 'Nom de la chaîne',  required: true, type: string }
+      channel:  { description: 'Nom de la chaîne',  required: true,  type: string }
       start:    { description: 'Début (epoch ms)',  required: true,  type: string }
       stop:     { description: 'Fin (epoch ms)',    required: true,  type: string }
 
@@ -30,6 +30,12 @@ jobs:
       RCLONE_CONFIG_GDRIVE_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GDRIVE_SA_JSON }}
       RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
     steps:
+      - name: Installer ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          ffmpeg -version | head -n 1
+
       - name: Attendre l'heure de début
         run: |
           TARGET=$(( START / 1000 - 10 ))
