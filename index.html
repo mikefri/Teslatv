@@ -1423,9 +1423,8 @@ if ('serviceWorker' in navigator) {
 
 <!-- ═══ DÉCORS + PANNEAU ADMIN (5 taps sur l'horloge, ou #deco dans l'URL) ═══ -->
 <script src="decor.js"></script>
-    <style>
-.epg-btn{margin-left:10px;padding:6px 12px;border:1px solid var(--border);background:var(--bg-tertiary);color:var(--accent);border-radius:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}
-.epg-btn:hover{border-color:var(--accent)}
+<style>
+.epg-btn{display:inline-flex;align-items:center;color:var(--accent)}
 #epgOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg-primary);display:none;flex-direction:column;color:var(--text-primary)}
 #epgOverlay.open{display:flex}
 .epg-head{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + var(--safe-top));border-bottom:1px solid var(--border);background:var(--bg-secondary);flex-wrap:wrap}
@@ -1438,11 +1437,14 @@ if ('serviceWorker' in navigator) {
 .epg-icon:hover{border-color:var(--accent);color:var(--accent)}
 .epg-status{padding:6px 16px;font-size:12px;color:var(--text-secondary);border-bottom:1px solid var(--border)}
 .epg-body{flex:1;overflow:auto;padding-bottom:var(--safe-bottom)}
+.epg-logo{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,.08);border-radius:8px;padding:4px;overflow:hidden}
+.epg-logo img{width:100%;height:100%;object-fit:contain}
+.epg-logo i{display:none;font-style:normal;font-weight:700;font-size:12px;color:var(--accent)}
+.epg-logo.noimg i{display:block}
 .epg-now-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:16px}
 .epg-card{background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:border-color .15s}
 .epg-card:hover{border-color:var(--accent)}
 .epg-card-top{display:flex;gap:10px;align-items:center;margin-bottom:8px}
-.epg-card-top img{width:40px;height:28px;object-fit:contain}
 .epg-card-name{font-weight:600}
 .epg-card-cat{font-size:11px;color:var(--text-secondary)}
 .epg-cur{font-size:14px;font-weight:600;margin-bottom:6px}
@@ -1459,8 +1461,7 @@ if ('serviceWorker' in navigator) {
 .epg-rows{position:relative}
 .epg-row{display:flex;height:60px;border-bottom:1px solid var(--border)}
 .epg-ch{width:160px;flex:none;position:sticky;left:0;z-index:3;background:var(--bg-secondary);display:flex;align-items:center;gap:8px;padding:0 10px;cursor:pointer;border-right:1px solid var(--border)}
-.epg-ch img{width:34px;height:24px;object-fit:contain}
-.epg-ch span{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.epg-ch-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .epg-track{position:relative;height:60px}
 .epg-prog{position:absolute;top:6px;height:48px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:12px;overflow:hidden;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
 .epg-prog:hover{border-color:var(--accent)}
@@ -1471,28 +1472,50 @@ if ('serviceWorker' in navigator) {
 <script>
 (function () {
   'use strict';
-  var API = '/api/epg', PPM = 4, WIN_H = 6, TTL = 30 * 60 * 1000;
-  var data = null, chans = [], view = 'now', q = '';
+  var API='/api/epg', PPM=4, WIN_H=6, TTL=30*60*1000;
+  var data=null, chans=[], view='now', q='';
   function el(id){return document.getElementById(id);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
-  function gistUrls(){ try{ if(typeof GISTS!=='undefined') return [GISTS.tv,GISTS.tvbis]; }catch(e){} return []; }
-  async function loadChans(){ var urls=gistUrls(), out=[], seen={}; for(var i=0;i<urls.length;i++){ try{ var r=await fetch(urls[i]+'?t='+Date.now()); var j=await r.json(); var arr=Array.isArray(j)?j:(j.channels||[]); arr.forEach(function(c){ if(c&&c.name&&!seen[c.name]){seen[c.name]=1;out.push({id:c.id,name:c.name,logo:c.logo||'',category:c.category||''});} }); }catch(e){} } return out; }
-  async function fetchEPG(names){ var key='epg_'+names.join('|').length+'_'+names.slice(0,5).join(','); try{ var c=JSON.parse(localStorage.getItem('teslatv_epg')||'null'); if(c&&c.ts>Date.now()-TTL&&c.key===key){return c.data;} }catch(e){} var r=await fetch(API+'?names='+encodeURIComponent(names.join(','))); if(!r.ok) throw new Error('HTTP '+r.status); var d=await r.json(); try{localStorage.setItem('teslatv_epg',JSON.stringify({ts:Date.now(),key:key,data:d}));}catch(e){} return d; }
+  function logoHtml(c,size){
+    var ini=(c.name||'?').replace(/[^A-Za-zÀ-ÿ0-9+]/g,'').slice(0,2).toUpperCase()||'TV';
+    return '<span class="epg-logo" style="width:'+size+'px;height:'+size+'px">'+
+      '<img src="'+esc(c.logo)+'" alt="" onerror="this.parentNode.classList.add(&quot;noimg&quot;);this.remove();">'+
+      '<i>'+esc(ini)+'</i></span>';
+  }
+  function srcs(){ try{ if(typeof GISTS!=='undefined') return [['tv',GISTS.tv],['tvbis',GISTS.tvbis]]; }catch(e){} return []; }
+  async function loadChans(){ var s=srcs(), out=[], seen={};
+    for(var i=0;i<s.length;i++){ try{ var r=await fetch(s[i][1]+'?t='+Date.now()); var j=await r.json(); var arr=Array.isArray(j)?j:(j.channels||[]);
+      arr.forEach(function(c){ if(c&&c.name&&!seen[c.name]){seen[c.name]=1;out.push({id:c.id,name:c.name,logo:c.logo||'',category:c.category||'',mode:s[i][0]});} }); }catch(e){} }
+    return out; }
+  async function fetchEPG(names){ var key='epg_'+names.join('|').length+'_'+names.slice(0,5).join(',');
+    try{ var c=JSON.parse(localStorage.getItem('teslatv_epg')||'null'); if(c&&c.ts>Date.now()-TTL&&c.key===key){return c.data;} }catch(e){}
+    var r=await fetch(API+'?names='+encodeURIComponent(names.join(','))); if(!r.ok) throw new Error('HTTP '+r.status);
+    var d=await r.json(); try{localStorage.setItem('teslatv_epg',JSON.stringify({ts:Date.now(),key:key,data:d}));}catch(e){} return d; }
   function nowProg(list){ var n=Date.now(); for(var i=0;i<list.length;i++){ if(list[i].start<=n&&n<list[i].stop) return {cur:list[i],next:list[i+1]||null}; } return {cur:null,next:list[0]||null}; }
+  async function tune(ch){ closeEPG(); var id=Number(ch.id); if(isNaN(id)) id=ch.id;
+    try{
+      if(typeof state!=='undefined'&&typeof switchMode==='function'){
+        if(state.mode!==ch.mode||state._lastLoadedMode!==ch.mode||!state.list||!state.list.length){ await switchMode(ch.mode); }
+      }
+      if(typeof play==='function') play(id);
+    }catch(e){} }
   function build(){ if(el('epgOverlay')) return;
-    var b=document.createElement('button'); b.id='epgBtn'; b.className='epg-btn'; b.title='Guide TV'; b.innerHTML='📺 Guide'; b.onclick=openEPG;
-    var hdr=document.querySelector('.sidebar-header'); if(hdr) hdr.appendChild(b); else document.body.appendChild(b);
+    var b=document.createElement('button'); b.id='epgBtn'; b.className='mode-btn epg-btn'; b.title='Guide TV';
+    b.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" style="fill:currentColor;vertical-align:-1px;margin-right:3px"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>Guide';
+    b.onclick=openEPG; var ms=document.querySelector('.mode-switcher'); var hdr=document.querySelector('.sidebar-header');
+    if(ms) ms.appendChild(b); else if(hdr) hdr.appendChild(b); else document.body.appendChild(b);
     var ov=document.createElement('div'); ov.id='epgOverlay';
-    ov.innerHTML='<div class="epg-head"><div class="epg-title">📺 Guide TV</div><div class="epg-tabs"><button id="epgTabNow" class="epg-tab active">En ce moment</button><button id="epgTabGrid" class="epg-tab">Grille</button></div><input id="epgSearch" class="epg-search" placeholder="Filtrer une chaîne…"><button id="epgRefresh" class="epg-icon" title="Rafraîchir">↻</button><button id="epgClose" class="epg-icon" title="Fermer">✕</button></div><div id="epgStatus" class="epg-status"></div><div id="epgBody" class="epg-body"></div>';
+    ov.innerHTML='<div class="epg-head"><div class="epg-title">Guide TV</div><div class="epg-tabs"><button id="epgTabNow" class="epg-tab active">En ce moment</button><button id="epgTabGrid" class="epg-tab">Grille</button></div><input id="epgSearch" class="epg-search" placeholder="Filtrer une chaîne…"><button id="epgRefresh" class="epg-icon" title="Rafraîchir">↻</button><button id="epgClose" class="epg-icon" title="Fermer">✕</button></div><div id="epgStatus" class="epg-status"></div><div id="epgBody" class="epg-body"></div>';
     document.body.appendChild(ov);
     el('epgClose').onclick=closeEPG; el('epgRefresh').onclick=function(){load(true);};
     el('epgTabNow').onclick=function(){view='now';setTabs();render();};
     el('epgTabGrid').onclick=function(){view='grid';setTabs();render();};
     el('epgSearch').oninput=function(e){q=e.target.value.toLowerCase();render();};
+    el('epgBody').onclick=function(e){ var t=e.target.closest?e.target.closest('[data-name]'):null; if(!t) return;
+      var nm=t.getAttribute('data-name'); var ch=null; for(var i=0;i<chans.length;i++){ if(chans[i].name===nm){ch=chans[i];break;} } if(ch) tune(ch); };
     ov.addEventListener('click',function(e){if(e.target===ov)closeEPG();});
-    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('epgOverlay').classList.contains('open'))closeEPG();});
-  }
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('epgOverlay').classList.contains('open'))closeEPG();}); }
   function setTabs(){ el('epgTabNow').classList.toggle('active',view==='now'); el('epgTabGrid').classList.toggle('active',view==='grid'); }
   async function load(force){ el('epgStatus').textContent='Chargement du guide…';
     try{ if(!chans.length||force) chans=await loadChans();
@@ -1506,27 +1529,25 @@ if ('serviceWorker' in navigator) {
   function renderNow(){ var list=filtered(), html='<div class="epg-now-grid">';
     list.forEach(function(c){ var d=(data&&data.channels[c.name])||{programmes:[]}, np=nowProg(d.programmes), cur=np.cur, next=np.next;
       var pct=cur?Math.round((Date.now()-cur.start)/(cur.stop-cur.start)*100):0;
-      html+='<div class="epg-card" data-id="'+c.id+'"><div class="epg-card-top"><img src="'+esc(c.logo)+'" onerror="this.style.opacity=0"><div><div class="epg-card-name">'+esc(c.name)+'</div><div class="epg-card-cat">'+esc(c.category)+'</div></div></div>';
+      html+='<div class="epg-card" data-name="'+esc(c.name)+'"><div class="epg-card-top">'+logoHtml(c,40)+'<div><div class="epg-card-name">'+esc(c.name)+'</div><div class="epg-card-cat">'+esc(c.category)+'</div></div></div>';
       if(cur){ html+='<div class="epg-cur">'+esc(cur.title)+'</div><div class="epg-bar"><i style="width:'+pct+'%"></i></div><div class="epg-time">'+hhmm(cur.start)+' – '+hhmm(cur.stop)+'</div>'; if(next) html+='<div class="epg-next">À suivre · '+hhmm(next.start)+' · '+esc(next.title)+'</div>'; }
       else if(d.epg){ html+='<div class="epg-cur epg-muted">Pas de programme en cours</div>'; }
       else { html+='<div class="epg-cur epg-muted">Guide indisponible</div>'; }
       html+='</div>'; });
-    html+='</div>'; el('epgBody').innerHTML=html;
-    Array.prototype.forEach.call(el('epgBody').querySelectorAll('.epg-card'),function(card){ card.onclick=function(){ var id=card.getAttribute('data-id'); closeEPG(); if(typeof play==='function') play(id); }; }); }
+    html+='</div>'; el('epgBody').innerHTML=html; }
   function renderGrid(){ var list=filtered(), n=Date.now(), start=n-30*60000, end=n+WIN_H*3600000, W=(end-start)/60000*PPM;
     var axis='<div class="epg-axis"><div class="epg-ch-spacer"></div><div class="epg-axis-track" style="width:'+W+'px">';
     for(var t=Math.ceil(start/1800000)*1800000;t<end;t+=1800000){ axis+='<span style="left:'+((t-start)/60000*PPM)+'px">'+hhmm(t)+'</span>'; }
     axis+='</div></div>'; var rows='';
     list.forEach(function(c){ var d=(data&&data.channels[c.name])||{programmes:[]};
-      rows+='<div class="epg-row"><div class="epg-ch" data-id="'+c.id+'"><img src="'+esc(c.logo)+'" onerror="this.style.opacity=0"><span>'+esc(c.name)+'</span></div><div class="epg-track" style="width:'+W+'px">';
+      rows+='<div class="epg-row"><div class="epg-ch" data-name="'+esc(c.name)+'">'+logoHtml(c,30)+'<span class="epg-ch-name">'+esc(c.name)+'</span></div><div class="epg-track" style="width:'+W+'px">';
       d.programmes.forEach(function(p){ if(p.stop<start||p.start>end) return;
         var l=Math.max(0,(p.start-start)/60000*PPM), w=Math.max(8,(Math.min(p.stop,end)-Math.max(p.start,start))/60000*PPM);
         var live=p.start<=n&&n<p.stop;
-        rows+='<div class="epg-prog'+(live?' live':'')+'" data-id="'+c.id+'" style="left:'+l+'px;width:'+w+'px" title="'+esc(p.title)+'"><b>'+hhmm(p.start)+'</b> '+esc(p.title)+'</div>'; });
+        rows+='<div class="epg-prog'+(live?' live':'')+'" data-name="'+esc(c.name)+'" style="left:'+l+'px;width:'+w+'px" title="'+esc(p.title)+'"><b>'+hhmm(p.start)+'</b> '+esc(p.title)+'</div>'; });
       rows+='</div></div>'; });
     var nowX=(n-start)/60000*PPM;
     el('epgBody').innerHTML='<div class="epg-grid-wrap">'+axis+'<div class="epg-rows">'+rows+'<div class="epg-nowline" style="left:calc(160px + '+nowX+'px)"></div></div></div>';
-    Array.prototype.forEach.call(el('epgBody').querySelectorAll('.epg-prog,.epg-ch'),function(p){ p.onclick=function(){ var id=p.getAttribute('data-id'); closeEPG(); if(typeof play==='function') play(id); }; });
     var wrap=el('epgBody').querySelector('.epg-grid-wrap'); if(wrap) wrap.scrollLeft=Math.max(0,nowX-120); }
   function openEPG(){ build(); el('epgOverlay').classList.add('open'); document.body.style.overflow='hidden'; load(false); }
   function closeEPG(){ el('epgOverlay').classList.remove('open'); document.body.style.overflow=''; }
