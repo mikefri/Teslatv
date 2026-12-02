@@ -1523,11 +1523,23 @@ if ('serviceWorker' in navigator) {
   }
   function pollCloud(){
     cJobs.forEach(function(j){
-      if(j.conclusion||!j.id)return;
+      if(!j.id)return;
+      if(j.conclusion==='success'&&!j.assetUrl){enrichCloud(j);return;}
+      if(j.conclusion)return;
       fetch(SCHED+'?status='+j.id).then(function(r){return r.json();}).then(function(s){
-        if(s.status){j.status=s.status;j.conclusion=s.conclusion||null;saveC();if(isOpen()&&view==='rec')render();}
+        if(s.status){j.status=s.status;j.conclusion=s.conclusion||null;saveC();if(isOpen()&&view==='rec')render();if(s.conclusion==='success')enrichCloud(j);}
       }).catch(function(){});
     });
+  }
+  function enrichCloud(j){
+    fetch('https://api.github.com/repos/mikefri/Teslatv/releases?per_page=30').then(function(r){return r.json();}).then(function(list){
+      for(var i=0;i<list.length;i++){
+        if((list[i].body||'').indexOf('run='+j.id)>=0&&(list[i].assets||[]).length){
+          j.assetUrl=list[i].assets[0].browser_download_url;j.assetName=list[i].assets[0].name;j.size=list[i].assets[0].size;saveC();
+          if(isOpen()&&view==='rec')render();return;
+        }
+      }
+    }).catch(function(){});
   }
 
   /* ---------- local (moteur) ---------- */
@@ -1660,8 +1672,9 @@ if ('serviceWorker' in navigator) {
     h+='<div class="rec-list">';
     rows.forEach(function(r){var j=r.j,st=r.kind==='cloud'?cloudStatus(j):localStatus(j);
       h+='<div class="rec-row'+(st[1]==='● REC'?' rec':'')+'"><span class="rec-kind">'+(r.kind==='cloud'?'☁️':'⏺')+'</span><div class="rec-info"><div class="rec-title">'+esc(j.title)+'</div><div class="rec-meta">'+esc(j.name)+' · '+dayLabel(j.start)+' → '+hhmm(j.stop)+(j.size?' · '+fmtSize(j.size):'')+(j.error?' · '+esc(j.error):'')+'</div></div><span class="rec-st '+st[0]+'">'+st[1]+'</span><div class="rec-acts">';
-      if(r.kind==='cloud'){
+        if(r.kind==='cloud'){
         if(!j.conclusion)h+='<button class="rec-act danger" data-kind="cloud" data-act="cancel" data-id="'+esc(String(j.id))+'">Annuler</button>';
+        if(j.assetUrl){h+='<button class="rec-act" data-kind="cloud" data-act="playc" data-id="'+esc(String(j.id))+'">▶ Lire</button><a class="rec-act" href="'+esc(j.assetUrl)+'" download>⬇ mp4</a>';}
         if(j.url)h+='<a class="rec-act" href="'+esc(j.url)+'" target="_blank" rel="noopener">GitHub ↗</a>';
         h+='<button class="rec-act danger" data-kind="cloud" data-act="del" data-id="'+esc(String(j.id))+'">✕</button>';
       }else{
@@ -1703,6 +1716,7 @@ if ('serviceWorker' in navigator) {
   }
 
   /* ---------- lecture locale ---------- */
+    function playUrl(url,title){if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=null;}el('pbTitle').textContent=title;el('pbVideo').src=url;el('pbDl').onclick=function(){var a=document.createElement('a');a.href=url;a.download=(title||'video').replace(/[^A-Za-zÀ-ÿ0-9]+/g,'_')+'.mp4';a.click();};el('pbOverlay').classList.add('open');el('pbVideo').play().catch(function(){});}  
   function playLocal(j){getBlob(j.id).then(function(b){if(!b){toast('Fichier introuvable.');return;}if(pbUrl)URL.revokeObjectURL(pbUrl);pbUrl=URL.createObjectURL(b);el('pbTitle').textContent=j.title+' · '+j.name;el('pbVideo').src=pbUrl;el('pbDl').onclick=function(){downloadLocal(j);};el('pbOverlay').classList.add('open');el('pbVideo').play().catch(function(){});}).catch(function(){toast('Lecture impossible.');});}
   function closePb(){if(el('pbOverlay'))el('pbOverlay').classList.remove('open');try{el('pbVideo').pause();}catch(e){}if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=null;}}
   function downloadLocal(j){getBlob(j.id).then(function(b){if(!b){toast('Fichier introuvable.');return;}var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=(j.name+'_'+j.title).replace(/[^A-Za-zÀ-ÿ0-9]+/g,'_')+'.webm';a.click();setTimeout(function(){URL.revokeObjectURL(u);},4000);}).catch(function(){toast('Téléchargement impossible.');});}
@@ -1732,6 +1746,7 @@ if ('serviceWorker' in navigator) {
       if(ab){var kind=ab.getAttribute('data-kind'),act=ab.getAttribute('data-act'),id=ab.getAttribute('data-id');
         if(kind==='cloud'){var cj=null;for(var i=0;i<cJobs.length;i++){if(String(cJobs[i].id)===id){cj=cJobs[i];break;}}if(!cj)return;
           if(act==='cancel')cancelCloud(cj);
+          else if(act==='playc')playUrl(cj.assetUrl,cj.title+' · '+cj.name);
           else if(act==='del'){cJobs=cJobs.filter(function(x){return x!==cj;});saveC();render();}
         }else{var lj=null;for(var k=0;k<lJobs.length;k++){if(lJobs[k].id===id){lj=lJobs[k];break;}}if(!lj)return;
           if(act==='stop')stopRec(lj);
