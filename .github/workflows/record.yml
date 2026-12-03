@@ -5,9 +5,9 @@ on:
     inputs:
       url:      { description: 'URL du flux m3u8', required: true,  type: string }
       title:    { description: 'Titre du programme', required: true, type: string }
-      channel:  { description: 'Nom de la chaîne',  required: true,  type: string }
-      start:    { description: 'Début (epoch ms)',  required: true,  type: string }
-      stop:     { description: 'Fin (epoch ms)',    required: true,  type: string }
+      channel:  { description: 'Nom de la chaîne',  required: true, type: string }
+      start:    { description: 'Début (epoch ms)',  required: true, type: string }
+      stop:     { description: 'Fin (epoch ms)',    required: true, type: string }
 
 permissions:
   contents: write
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     env:
       URL:     ${{ github.event.inputs.url }}
       TITLE:   ${{ github.event.inputs.title }}
@@ -57,10 +57,28 @@ jobs:
           timeout "$(( DUR + 180 ))" ffmpeg -hide_banner -loglevel warning \
             -user_agent "Mozilla/5.0" \
             -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 \
-            -i "$URL" -map 0 -c copy -t "$DUR" \
+            -i "$URL" -c copy -t "$DUR" \
             -fflags +genpts -avoid_negative_ts make_zero -movflags +faststart \
             "$OUT"
           ls -lh "$OUT"
+
+      - name: Réduire si trop gros (limite GitHub 2 Go)
+        run: |
+          MAX=$(( 1900 * 1024 * 1024 ))
+          SIZE=$(stat -c%s "$OUT")
+          echo "Taille : $(( SIZE / 1024 / 1024 )) Mo"
+          if [ "$SIZE" -gt "$MAX" ]; then
+            DUR=$(( (STOP - START) / 1000 + 20 ))
+            BR=$(( (1800 * 8192) / DUR - 128 ))
+            if [ "$BR" -lt 400 ]; then BR=400; fi
+            echo "Trop gros → compression à ${BR} kbps pour rentrer sous 2 Go"
+            ffmpeg -hide_banner -loglevel warning -i "$OUT" \
+              -vf "scale='min(1280,iw)':-2" \
+              -c:v libx264 -preset veryfast -b:v "${BR}k" -maxrate "${BR}k" -bufsize "$(( BR * 2 ))k" \
+              -c:a aac -b:a 128k -movflags +faststart "petit_$OUT"
+            mv "petit_$OUT" "$OUT"
+            ls -lh "$OUT"
+          fi
 
       - name: Installer rclone
         if: env.GDRIVE_SA_JSON != ''
