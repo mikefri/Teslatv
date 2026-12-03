@@ -1726,13 +1726,18 @@ if ('serviceWorker' in navigator) {
     el('epgBody').innerHTML='<div class="epg-grid-wrap">'+axis+'<div class="epg-rows">'+rows+'<div class="epg-nowline" style="left:calc(160px + '+nowX+'px)"></div><div class="epg-limitline" style="left:calc(160px + '+limX+'px)"><em>limite cloud 5h30</em></div></div></div>';
     var wrap=el('epgBody').querySelector('.epg-grid-wrap');if(wrap)wrap.scrollLeft=Math.max(0,nowX-120);}
   /* ✅ FIX : statuts cloud enrichis (envoi / refusé / à vérifier) */
-  function cloudStatus(j){
+function cloudStatus(j){
     if(j.status==='sending')return['st-sending','Envoi…'];
     if(j.status==='error')return['st-bad','Refusé'];
     if(j.status==='lost')return['st-warn','À vérifier'];
     if(j.conclusion==='success')return['st-done','Terminé'];
     if(j.conclusion)return['st-bad','Échec'];
-    if(j.status==='in_progress')return['st-recording','● REC'];
+    if(j.status==='in_progress'){
+      var n=Date.now();
+      if(n<j.start-10000)return['st-queued','⏳ Début '+hhmm(j.start)];
+      if(n<j.stop)return['st-recording','● REC'];
+      return['st-sending','⚙️ Finition…'];
+    }
     return['st-queued','En file'];
   }
   function localStatus(j){return{scheduled:['st-scheduled','Programmé'],recording:['st-recording','● REC'],done:['st-done','Terminé'],missed:['st-bad','Manqué'],conflict:['st-bad','Conflit'],error:['st-bad','Erreur']}[j.status]||['st-bad',j.status];}
