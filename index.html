@@ -1736,43 +1736,90 @@ if ('serviceWorker' in navigator) {
     return['st-queued','En file'];
   }
   function localStatus(j){return{scheduled:['st-scheduled','Programmé'],recording:['st-recording','● REC'],done:['st-done','Terminé'],missed:['st-bad','Manqué'],conflict:['st-bad','Conflit'],error:['st-bad','Erreur']}[j.status]||['st-bad',j.status];}
+/* ---------- 📼 bibliothèque des fichiers publiés (Releases GitHub) ---------- */
+  var rels=null,relsTs=0,relsBusy=false,relsErr=false;
+  function loadRels(force){
+    if(relsBusy)return;
+    if(!force&&rels!==null&&Date.now()-relsTs<5*60000)return;
+    relsBusy=true;relsErr=false;
+    if(force&&isOpen()&&view==='rec')render();
+    fetch('https://api.github.com/repos/mikefri/Teslatv/releases?per_page=50')
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(function(l){rels=Array.isArray(l)?l:[];relsTs=Date.now();relsBusy=false;if(isOpen()&&view==='rec')render();})
+      .catch(function(){relsBusy=false;relsErr=true;relsTs=Date.now();if(isOpen()&&view==='rec')render();});
+  }
+  function filesSection(){
+    if(!relsBusy&&Date.now()-relsTs>5*60000)loadRels();
+    var items=[];
+    (rels||[]).forEach(function(r){
+      var mp4s=(r.assets||[]).filter(function(a){return /\.mp4$/i.test(a.name||'');});
+      mp4s.forEach(function(a,i){
+        items.push({name:(r.name||a.name)+(mp4s.length>1?' · partie '+(i+1)+'/'+mp4s.length:''),url:a.browser_download_url,size:a.size||0,date:new Date(a.created_at||r.published_at||r.created_at).getTime()});
+      });
+    });
+    items.sort(function(a,b){return b.date-a.date;});
+    if(qRec)items=items.filter(function(x){return x.name.toLowerCase().indexOf(qRec)>=0;});
+    var h='<div class="rec-note" style="margin-top:14px;border-left:3px solid var(--accent);padding-left:10px">📼 <b>Fichiers dans le cloud</b>'+(items.length?' · '+items.length:'')+(relsBusy?' · actualisation…':'')+' — ▶ lire ou ⬇ télécharger directement, sans passer par GitHub.<button class="rec-act" data-rels-refresh style="margin-left:8px" title="Rafraîchir la liste">↻</button></div>';
+    if(rels===null){
+      if(relsErr)return h+'<div class="rec-empty">Liste indisponible (réseau GitHub). Clique ↻ pour réessayer.</div>';
+      return h+'<div class="rec-empty">Chargement des fichiers…</div>';
+    }
+    if(!items.length)return h+'<div class="rec-empty">Aucun fichier publié'+(qRec?' pour ce filtre':'')+' pour l\'instant.<br>Ils apparaîtront ici dès la fin d\'un enregistrement ☁.</div>';
+    h+='<div class="rec-list">';
+    items.forEach(function(x){
+      h+='<div class="rec-row"><span class="rec-kind">📼</span><div class="rec-info"><div class="rec-title">'+esc(x.name)+'</div><div class="rec-meta">'+dayLabel(x.date)+' · '+hhmm(x.date)+(x.size?' · '+fmtSize(x.size):'')+'</div></div><span class="rec-st st-done">Publié</span><div class="rec-acts"><button class="rec-act" data-act="playfile" data-url="'+esc(x.url)+'" data-title="'+esc(x.name)+'">▶ Lire</button><a class="rec-act" href="'+esc(x.url)+'" download>⬇ mp4</a></div></div>';
+    });
+    return h+'</div>';
+  }
+  /* ✅ FIX : filtre dédié aux enregistrements (qRec) + bibliothèque des fichiers publiés en bas */
   function renderRec(){
     var rows=[];
     cJobs.forEach(function(j){rows.push({kind:'cloud',j:j,t:j.start});});
     lJobs.forEach(function(j){rows.push({kind:'local',j:j,t:j.start});});
     rows.sort(function(a,b){return b.t-a.t;});
-    /* ✅ FIX : filtre dédié aux enregistrements (qRec), plus de fuite du filtre chaînes */
     if(qRec)rows=rows.filter(function(r){return (r.j.title+' '+r.j.name).toLowerCase().indexOf(qRec)>=0;});
-    var h='<div class="rec-note">☁️ = enregistré par GitHub (app fermée OK, fichier sur Drive / artifact GitHub) · ⏺ = enregistré par cet appareil (app ouverte, lecture + téléchargement ici). La ligne apparaît dès le clic (« Envoi… »), puis passe « En file » quand GitHub confirme.</div>';
-    if(!rows.length){el('epgBody').innerHTML=h+'<div class="rec-empty">Aucun enregistrement'+(qRec?' pour ce filtre':'')+'.<br>Dans la grille, clique ☁ sur une émission.</div>';return;}
-    h+='<div class="rec-list">';
-    rows.forEach(function(r){var j=r.j,st=r.kind==='cloud'?cloudStatus(j):localStatus(j);
-      h+='<div class="rec-row'+(st[1]==='● REC'?' rec':'')+'"><span class="rec-kind">'+(r.kind==='cloud'?'☁️':'⏺')+'</span><div class="rec-info"><div class="rec-title">'+esc(j.title)+'</div><div class="rec-meta">'+esc(j.name)+' · '+dayLabel(j.start)+' → '+hhmm(j.stop)+(j.size?' · '+fmtSize(j.size):'')+(j.error?' · '+esc(j.error):'')+'</div></div><span class="rec-st '+st[0]+'">'+st[1]+'</span><div class="rec-acts">';
-      if(r.kind==='cloud'){
-        /* ✅ FIX : actions par uid + réessai / lien GitHub selon l'état */
-        var u='data-kind="cloud" data-uid="'+esc(j.uid)+'"';
-        if(j.status==='sending'){/* envoi en cours : aucune action */}
-        else if(j.status==='error'){
-          if(j.srcUrl)h+='<button class="rec-act" data-act="retry" '+u+'>↻ Réessayer</button>';
-          h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
-        }else if(j.status==='lost'){
-          h+='<a class="rec-act" href="'+ACTIONS_URL+'" target="_blank" rel="noopener">GitHub ↗</a>';
-          h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+    var h='<div class="rec-note">☁️ = enregistré par GitHub (app fermée OK) · ⏺ = enregistré par cet appareil (app ouverte, lecture + téléchargement ici). La ligne apparaît dès le clic (« Envoi… »), puis passe « En file » quand GitHub confirme. Le fichier terminé est dans 📼 Fichiers ci-dessous.</div>';
+    if(!rows.length){
+      h+='<div class="rec-empty">Aucun enregistrement programmé'+(qRec?' pour ce filtre':'')+'.<br>Dans la grille, clique ☁ sur une émission.</div>';
+    }else{
+      h+='<div class="rec-list">';
+      rows.forEach(function(r){var j=r.j,st=r.kind==='cloud'?cloudStatus(j):localStatus(j);
+        h+='<div class="rec-row'+(st[1]==='● REC'?' rec':'')+'"><span class="rec-kind">'+(r.kind==='cloud'?'☁️':'⏺')+'</span><div class="rec-info"><div class="rec-title">'+esc(j.title)+'</div><div class="rec-meta">'+esc(j.name)+' · '+dayLabel(j.start)+' → '+hhmm(j.stop)+(j.size?' · '+fmtSize(j.size):'')+(j.error?' · '+esc(j.error):'')+'</div></div><span class="rec-st '+st[0]+'">'+st[1]+'</span><div class="rec-acts">';
+        if(r.kind==='cloud'){
+          /* ✅ FIX : actions par uid + réessai / lien GitHub selon l'état */
+          var u='data-kind="cloud" data-uid="'+esc(j.uid)+'"';
+          if(j.status==='sending'){/* envoi en cours : aucune action */}
+          else if(j.status==='error'){
+            if(j.srcUrl)h+='<button class="rec-act" data-act="retry" '+u+'>↻ Réessayer</button>';
+            h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+          }else if(j.status==='lost'){
+            h+='<a class="rec-act" href="'+ACTIONS_URL+'" target="_blank" rel="noopener">GitHub ↗</a>';
+            h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+          }else{
+            if(!j.conclusion)h+='<button class="rec-act danger" data-act="cancel" '+u+'>Annuler</button>';
+            if(j.assetUrl){h+='<button class="rec-act" data-act="playc" '+u+'>▶ Lire</button><a class="rec-act" href="'+esc(j.assetUrl)+'" download>⬇ mp4</a>';}
+            else if(j.conclusion==='success'){h+='<span class="rec-act" style="opacity:.6;cursor:default">fichier en préparation…</span>';}
+            if(j.url)h+='<a class="rec-act" href="'+esc(j.url)+'" target="_blank" rel="noopener">GitHub ↗</a>';
+            h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+          }
         }else{
-          if(!j.conclusion)h+='<button class="rec-act danger" data-act="cancel" '+u+'>Annuler</button>';
-          if(j.assetUrl){h+='<button class="rec-act" data-act="playc" '+u+'>▶ Lire</button><a class="rec-act" href="'+esc(j.assetUrl)+'" download>⬇ mp4</a>';}
-          else if(j.conclusion==='success'){h+='<span class="rec-act" style="opacity:.6;cursor:default">fichier en préparation…</span>';}
-          if(j.url)h+='<a class="rec-act" href="'+esc(j.url)+'" target="_blank" rel="noopener">GitHub ↗</a>';
-          h+='<button class="rec-act danger" data-act="del" '+u+'>✕</button>';
+          if(j.status==='scheduled')h+='<button class="rec-act danger" data-kind="local" data-act="del" data-id="'+j.id+'">Annuler</button>';
+          if(j.status==='recording')h+='<button class="rec-act danger" data-kind="local" data-act="stop" data-id="'+j.id+'">Arrêter</button>';
+          if(j.status==='done')h+='<button class="rec-act" data-kind="local" data-act="play" data-id="'+j.id+'">▶ Lire</button><button class="rec-act" data-kind="local" data-act="dl" data-id="'+j.id+'">⬇</button>';
+          h+='<button class="rec-act danger" data-kind="local" data-act="del" data-id="'+j.id+'">✕</button>';
         }
-      }else{
-        if(j.status==='scheduled')h+='<button class="rec-act danger" data-kind="local" data-act="del" data-id="'+j.id+'">Annuler</button>';
-        if(j.status==='recording')h+='<button class="rec-act danger" data-kind="local" data-act="stop" data-id="'+j.id+'">Arrêter</button>';
-        if(j.status==='done')h+='<button class="rec-act" data-kind="local" data-act="play" data-id="'+j.id+'">▶ Lire</button><button class="rec-act" data-kind="local" data-act="dl" data-id="'+j.id+'">⬇</button>';
-        h+='<button class="rec-act danger" data-kind="local" data-act="del" data-id="'+j.id+'">✕</button>';
-      }
-      h+='</div></div>';});
-    h+='</div>';el('epgBody').innerHTML=h;
+        h+='</div></div>';});
+      h+='</div>';
+    }
+    var body=el('epgBody');
+    body.innerHTML=h+filesSection();
+    /* ✅ boutons ▶ et ↻ de la bibliothèque branchés ici : aucun autre code à modifier */
+    var pbs=body.querySelectorAll('[data-act="playfile"]');
+    for(var i=0;i<pbs.length;i++){(function(b){
+      b.onclick=function(e){e.stopPropagation();playUrl(b.getAttribute('data-url'),b.getAttribute('data-title')||'Enregistrement');};
+    })(pbs[i]);}
+    var rb=body.querySelector('[data-rels-refresh]');
+    if(rb)rb.onclick=function(e){e.stopPropagation();loadRels(true);};
   }
   function openEPG(){build();el('epgOverlay').classList.add('open');document.body.style.overflow='hidden';load(false);}
   function closeEPG(){if(el('epgOverlay'))el('epgOverlay').classList.remove('open');document.body.style.overflow='';}
@@ -1823,7 +1870,7 @@ if ('serviceWorker' in navigator) {
     var ov=document.createElement('div');ov.id='epgOverlay';
     ov.innerHTML='<div class="epg-head"><div class="epg-title">Guide TV</div><div class="epg-tabs"><button id="epgTabNow" class="epg-tab active">En ce moment</button><button id="epgTabGrid" class="epg-tab">Grille</button><button id="epgTabRec" class="epg-tab">📅 Enreg.</button></div><input id="epgSearch" class="epg-search" placeholder="Filtrer les chaînes…"><button id="epgRefresh" class="epg-icon" title="Rafraîchir">↻</button><button id="epgClose" class="epg-icon" title="Fermer">✕</button></div><div id="epgStatus" class="epg-status"></div><div id="epgBody" class="epg-body"></div>';
     document.body.appendChild(ov);
-    el('epgClose').onclick=closeEPG;el('epgRefresh').onclick=function(){load(true);pollCloud();};
+    el('epgClose').onclick=closeEPG;el('epgRefresh').onclick=function(){load(true);pollCloud();loadRels();};
     el('epgTabNow').onclick=function(){view='now';setTabs();render();};
     el('epgTabGrid').onclick=function(){view='grid';setTabs();render();};
     el('epgTabRec').onclick=function(){view='rec';setTabs();pollCloud();render();};
@@ -1837,6 +1884,7 @@ if ('serviceWorker' in navigator) {
         if(lo)removeLocal(lo.id);else if(cl)cancelCloud(cl);else sendCloud(chanByName(n),progOf(n,ps));return;}
       var ab=t.closest?t.closest('[data-act]'):null;
       if(ab){var kind=ab.getAttribute('data-kind'),act=ab.getAttribute('data-act'),id=ab.getAttribute('data-id'),uidA=ab.getAttribute('data-uid');
+        if(act==='playfile'){playUrl(ab.getAttribute('data-url'),ab.getAttribute('data-title')||'Enregistrement');return;}
         if(kind==='cloud'){var cj=null;for(var i=0;i<cJobs.length;i++){if(cJobs[i].uid===uidA){cj=cJobs[i];break;}}if(!cj)return;
           if(act==='cancel')cancelCloud(cj);
           else if(act==='retry')cloudPost(cj);
