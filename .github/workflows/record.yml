@@ -99,6 +99,30 @@ jobs:
             --notes "run=${{ github.run_id }} · $CHANNEL · $TITLE · $(date -u '+%F %R') UTC" \
             --repo "$GITHUB_REPOSITORY"
 
+      - name: Nettoyage automatique (anciens enregistrements)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_MAX: '20'
+          KEEP_DAYS: '30'
+        run: |
+          echo "Règle : garder les ${KEEP_MAX} plus récents, et rien de plus vieux que ${KEEP_DAYS} jours"
+          CUTOFF=$(date -u -d "-${KEEP_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
+            --json tagName,publishedAt \
+            --jq '[.[] | select((.tagName | startswith("rec-")) and .publishedAt != null)] | sort_by(.publishedAt) | reverse | .[] | [.tagName, .publishedAt] | @tsv' \
+            > /tmp/rels.tsv
+          N=0
+          DEL=0
+          while IFS=$'\t' read -r TAG CREATED; do
+            N=$((N+1))
+            if [ "$N" -gt "$KEEP_MAX" ] || [ "$CREATED" \< "$CUTOFF" ]; then
+              echo "🗑 $TAG (publié $CREATED) → supprimé"
+              gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+              DEL=$((DEL+1))
+            fi
+          done < /tmp/rels.tsv
+          echo "✅ Nettoyage terminé : $DEL supprimé(s), $((N-DEL)) conservé(s)"
+
       - name: Artifact de secours
         if: always()
         uses: actions/upload-artifact@v4
