@@ -1,6 +1,6 @@
-/* 📡 TeslaTV — Scan par host v5 (corrigé) : test DIRECT depuis ton navigateur (ton IP)
-   avec repli proxy, presets Redge/SFR, motif appris exact, templates génériques coupés
-   dès qu'un motif réel existe, diagnostic live par route (direct/proxy). */
+/* 📡 TeslaTV — Scan par host v7 : schéma http/https conservé, repli proxy automatique
+   pour le http (mixed-content), casse Titre gérée, preset auto depuis URL collée,
+   test direct ton IP, diagnostic live par route. */
 (function(){
   'use strict';
   if(window.__shLoaded)return;window.__shLoaded=1;
@@ -8,15 +8,11 @@
   var EDGES=['r','n-2-1','n-2-2','n-5-1','n-5-2'];
   var REDGE_BASE='eu.cdn-redge.media';
   var REDGE_TPL='/livehls/oeu/mt/live/{n}/live.livx/playlist.m3u8';
-  var REDGE_STYLE={prefix:'',suffix:'',sep:'_',cas:'lower'};
-  var SFR_HOST='ncdn-live-{n}.pfd.sfr.net';
-  var SFR_TPL='/shls/LIVE${n}/index.m3u8?start=LIVE&end=END';
-  var SFR_STYLE={prefix:'LIVE$',suffix:'',sep:'_',cas:'upper'};
 
-  var seeds=[],channels=[],hosts=[],manual=[],results=[],learned=[],hostPats=[];
+  var seeds=[],channels=[],hosts=[],manual=[],results=[],learned=[],hostPats=[],schemeByHost={};
   var running=false,stopFlag=false,queue=[],active=0,done=0,total=0,ctrls=[],foundSet={},skipped=0;
   var CONC=6,TIMEOUT=8000,CAP=5000,expand=true,onlyOk=false,chQuery='',route='auto';
-  var mode='both';
+  var mode='both',defaultScheme='https';
   var opt={seps:{'':true,'-':true,'_':true},cases:'both',aliases:true,prefixAll:false,firstHit:true,hd:true};
   var groupsOn={tnt:true,news:true,sport:true,canal:true,cine:true,jeunesse:true,docs:true,musique:true,life:true,regions:true};
   var tally={hls:0,s404:0,s403:0,s429:0,to:0,other:0};
@@ -30,7 +26,7 @@
   var DICO_RAW=[
 'TF1|tnt|tf1,tf1hd','France 2|tnt|f2,france2,fr2','France 3|tnt|f3,france3,fr3','France 4|tnt|f4,france4','France 5|tnt|f5,france5','M6|tnt|m6,m6hd','Arte|tnt|arte,artehd','C8|tnt|c8,d8','W9|tnt|w9,w9hd','TMC|tnt|tmc,tmchd','TFX|tnt|tfx,nt1','NRJ 12|tnt|nrj12,nrj','CStar|tnt|cstar,d17','Gulli|tnt|gulli','TF1 Séries Films|tnt|tf1seriesfilms,hd1',"L'Équipe|tnt|lequipe,lequipe21,equipe21",'6ter|tnt|6ter','RMC Story|tnt|rmcstory,numero23','RMC Découverte|tnt|rmcdecouverte,rmcdec','Chérie 25|tnt|cherie25,cherie','LCI|tnt|lci','CNews|tnt|cnews,itele','BFM TV|tnt|bfmtv,bfm','Franceinfo|tnt|franceinfo,franceinfotv','LCP|tnt|lcp','TV5 Monde|tnt|tv5monde,tv5','Paris Première|tnt|parispremiere','RTL9|tnt|rtl9','Teva|tnt|teva','TV Breizh|tnt|tvbreizh','AB1|tnt|ab1','AB3|tnt|ab3','Kto|tnt|kto',
 'BFM Business|news|bfmbusiness','BFM Paris|news|bfmparis','BFM Lyon|news|bfmlyon','BFM Marseille|news|bfmmarseille','BFM Lille|news|bfmlille','BFM Grand Littoral|news|bfmgrandlittoral','BFM Normandie|news|bfmnormandie','BFM Alsace|news|bfmalsace','BFM Toulouse|news|bfmtoulouse','BFM Bordeaux|news|bfmbordeaux','Euronews|news|euronews','France 24|news|france24','Public Sénat|news|publicsenat','i24news|news|i24,i24news','TV5 Monde Info|news|tv5mondeinfo','France 24 English|news|france24english',
-'beIN Sports 1|sport|beinsports1,bein1,bein','beIN Sports 2|sport|beinsports2,bein2','beIN Sports 3|sport|beinsports3,bein3','beIN Sports Max 1|sport|beinsportsmax1,beinmax1','beIN Sports Max 2|sport|beinsportsmax2,beinmax2','RMC Sport 1|sport|rmcsport1,rmcsport','RMC Sport 2|sport|rmcsport2','RMC Sport 3|sport|rmcsport3','RMC Sport 4|sport|rmcsport4','Eurosport 1|sport|eurosport1,eurosport','Eurosport 2|sport|eurosport2','Canal+ Sport|sport|canalplussport','Canal+ Premier League|sport|canalpluspremierleague','Foot+|sport|footplus','Rugby+|sport|rugbyplus','Golf+|sport|golfplus','Automoto|sport|automoto','Sport en France|sport|sportenfrance','Infosport+|sport|infosport','OL TV|sport|oltv','Multisports 1|sport|multisports1','Multisports 2|sport|multisports2',
+'beIN Sports 1|sport|beinsports1,bein1,bein','beIN Sports 2|sport|beinsports2,bein2','beIN Sports 3|sport|beinsports3,bein3','beIN Sports Max 1|sport|beinsportsmax1,beinmax1','beIN Sports Max 2|sport|beinsportsmax2,beinmax2','RMC Sport 1|sport|rmcsport1,rmcsport','RMC Sport 2|sport|rmcsport2','RMC Sport 3|sport|rmcsport3','RMC Sport 4|sport|rmcsport4','Eurosport 1|sport|eurosport1,eurosport','Eurosport 2|sport|eurosport2','Canal+ Sport|sport|canalplussport','Canal+ Premier League|sport|canalpluspremierleague','Foot+|sport|footplus','Rugby+|sport|rugbyplus','Golf+|sport|golfplus','Automoto|sport|automoto','Sport en France|sport|sportenfrance','Infosport+|sport|infosport,infosportplus','OL TV|sport|oltv','Multisports 1|sport|multisports1','Multisports 2|sport|multisports2',
 'Canal+|canal|canalplus,cplus,canal','Canal+ Cinéma|canal|canalpluscinema','Canal+ Séries|canal|canalplusseries','Canal+ Family|canal|canalplusfamily','Canal+ Docs|canal|canalplusdocs','Canal+ Grand Écran|canal|canalplusgrandecran','Canal+ Premier|canal|canalpluspremier','Ciné+ Premier|canal|cinepremier,cinepluspremier','Ciné+ Frisson|canal|cinefrisson','Ciné+ Émotion|canal|cineemotion','Ciné+ Famiz|canal|cinefamiz','Ciné+ Club|canal|cineclub','Ciné+ Classic|canal|cineclassic','OCS Max|canal|ocsmax','OCS City|canal|ocscity','OCS Choc|canal|ocschoc','OCS Geants|canal|ocsgeants','OCS Pulp|canal|ocspulp','Ciné+ OCS|canal|cineocs',
 'Action|cine|action','Paramount Channel|cine|paramount','TCM|cine|tcm','Warner TV|cine|warnertv','Polar+|cine|polarplus','Série Club|cine|serieclub','13e Rue|cine|13erue','Syfy|cine|syfy','Comedy Central|cine|comedycentral','BET|cine|bet','MTV|cine|mtv','Novelas TV|cine|novelas','Nollywood TV|cine|nollywood','A+|cine|aplus','Zee Magic|cine|zeemagic','Altice Studio|cine|alticestudio','DreamWorks|cine|dreamworks',
 'Piwi+|jeunesse|piwiplus,piwi','Télétoon+|jeunesse|teletoonplus,teletoon','Nickelodeon|jeunesse|nickelodeon,nick','Nickelodeon Junior|jeunesse|nickelodeonjunior,nickjr','Nickelodeon Teen|jeunesse|nickelodeonteen','Disney Channel|jeunesse|disneychannel,disney','Disney Junior|jeunesse|disneyjunior','Disney XD|jeunesse|disneyxd','Cartoon Network|jeunesse|cartoonnetwork','Boomerang|jeunesse|boomerang','Canal J|jeunesse|canalj','Tiji|jeunesse|tiji','Baby TV|jeunesse|babytv','Boing|jeunesse|boing','Toonami|jeunesse|toonami','Mangas|jeunesse|mangas','Gong|jeunesse|gong','Game One|jeunesse|gameone','J-One|jeunesse|jone',
@@ -50,8 +46,8 @@
   });
   var DEF_TPL=[
     {t:'/hls/{n}/index.m3u8',on:true},{t:'/live/{n}/index.m3u8',on:true},{t:'/{n}/master.m3u8',on:true},
-    {t:'/shls/{n}/index.m3u8',on:true},{t:'/hls/live/{n}/index.m3u8',on:false},{t:'/live/{n}/master.m3u8',on:false},
-    {t:'/{n}/index.m3u8',on:false},{t:'/{n}/playlist.m3u8',on:false},{t:'/out/v1/{n}/index.m3u8',on:false},
+    {t:'/shls/{n}/index.m3u8',on:true},{t:'/{n}/index.m3u8',on:true},{t:'/hls/live/{n}/index.m3u8',on:false},
+    {t:'/live/{n}/master.m3u8',on:false},{t:'/{n}/playlist.m3u8',on:false},{t:'/out/v1/{n}/index.m3u8',on:false},
     {t:'/stream/{n}/master.m3u8',on:false},{t:'/tv/{n}/index.m3u8',on:false},{t:'/channels/{n}/index.m3u8',on:false}
   ];
   var templates=[];
@@ -79,6 +75,7 @@
 .sh-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.07);}
 .sh-chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(0,217,255,.3);background:rgba(0,217,255,.07);color:#33e3ff;font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;}
 .sh-chip.green{border-color:rgba(47,230,167,.4);background:rgba(47,230,167,.08);color:#2fe6a7;}
+.sh-chip.preset{border-color:rgba(255,183,0,.5);background:rgba(255,183,0,.08);color:#ffb700;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sh-btn{min-height:40px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#c6cbd9;font-family:'Inter',sans-serif;font-weight:700;font-size:.84rem;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:7px;}
 .sh-btn:hover{background:rgba(255,255,255,.1);color:#fff;}
 .sh-btn:active{transform:scale(.96);}
@@ -208,7 +205,12 @@
     var m=seg.match(new RegExp('^(.*?)('+pat+')(.*)$','i'));
     if(!m||!m[2])return null;
     var core=m[2];
-    return {prefix:m[1],suffix:m[3],sep:core.indexOf('_')>=0?'_':(core.indexOf('-')>=0?'-':''),cas:core===core.toUpperCase()?'upper':'lower'};
+    var cas;
+    if(core===core.toUpperCase())cas='upper';
+    else if(core===core.toLowerCase())cas='lower';
+    else if(core.charAt(0)===core.charAt(0).toUpperCase())cas='title';
+    else cas='lower';
+    return {prefix:m[1],suffix:m[3],sep:core.indexOf('_')>=0?'_':(core.indexOf('-')>=0?'-':''),cas:cas};
   }
   function nameFromPath(path){
     var segs=path.split('?')[0].split('/').filter(Boolean);
@@ -237,6 +239,7 @@
     while((m=re.exec(txt)))out.push(m[0].replace(/[)\],;]+$/,''));
     return out;
   }
+  function directAllowed(u){return !(location.protocol==='https:'&&u.indexOf('http://')===0);}
 
   function learnTemplates(){
     learned=[];hostPats=[];var seen={},hseen={};
@@ -262,7 +265,7 @@
         rep2[ni]='{n}';
         tpl='/'+rep2.join('/')+(s.path.indexOf('?')>=0?s.path.slice(s.path.indexOf('?')):'');
       }
-      if(!seen[tpl]){seen[tpl]=1;learned.push({tpl:tpl,style:style,on:true,learned:true});}
+      if(!seen[tpl]){seen[tpl]=1;learned.push({tpl:tpl,style:style,on:true,learned:true,srcUrl:s.url,host:s.host,scheme:s.scheme});}
       var labels=s.host.split('.');
       for(var li=0;li<labels.length;li++){
         for(var d2=0;d2<DICO.length;d2++){
@@ -271,7 +274,7 @@
             if(hs&&(hs.prefix||hs.suffix)){
               var nl=labels.slice();nl[li]='{n}';
               var ht=nl.join('.');
-              if(!hseen[ht]){hseen[ht]=1;hostPats.push({tpl:ht,style:hs});}
+              if(!hseen[ht]){hseen[ht]=1;hostPats.push({tpl:ht,style:hs,srcHost:s.host,scheme:s.scheme});}
             }
           }
         }
@@ -301,14 +304,18 @@
   function writingsFor(entry,style){
     var out=[],seen={};
     function push(w){if(w&&!seen[w]){seen[w]=1;out.push(w);}}
-    function applyCase(b,c){return c==='upper'?b.toUpperCase():b;}
+    function applyCase(b,c){
+      if(c==='upper')return b.toUpperCase();
+      if(c==='title')return b.charAt(0).toUpperCase()+b.slice(1);
+      return b;
+    }
     if(style){
       entry.wa.forEach(function(wa){
         push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);
       });
     }
     var seps=Object.keys(opt.seps).filter(function(k){return opt.seps[k];});
-    var cases=opt.cases==='both'?['lower','upper']:[opt.cases];
+    var cases=opt.cases==='both'?['lower','title','upper']:[opt.cases];
     var arrays=opt.aliases?entry.wa:[entry.wa[0]];
     arrays.forEach(function(wa){
       seps.forEach(function(sp){
@@ -321,6 +328,7 @@
           var base=wa.join(sp);
           ['_HD','-hd','HD'].forEach(function(s){push(base.toUpperCase()+s);});
           ['_hd','-hd','hd'].forEach(function(s){push(base+s);});
+          ['_HD','-hd','HD'].forEach(function(s){push(base.charAt(0).toUpperCase()+base.slice(1)+s);});
         });
       });
     }
@@ -336,8 +344,10 @@
     function add(u,name,src){
       try{
         var uu=new URL(u),prev=found[u];
+        schemeByHost[uu.hostname]=uu.protocol.replace(':','');
+        if(extraSrc&&src===extraSrc)defaultScheme=uu.protocol.replace(':','');
         if(!prev||prio[src]>prio[prev.src]||(name&&prio[src]>=prio[prev.src]&&name!==nameFromUrl(u))){
-          found[u]={url:u,host:uu.hostname,path:uu.pathname+uu.search,name:name||nameFromUrl(u),src:src};
+          found[u]={url:u,host:uu.hostname,path:uu.pathname+uu.search,name:name||nameFromUrl(u),src:src,scheme:uu.protocol.replace(':','')};
         }
       }catch(e){}
     }
@@ -403,20 +413,20 @@
   }
   function buildHosts(){
     var map={};
-    seeds.forEach(function(s){map[s.host]={id:s.host,tpl:null,group:s.host.indexOf('sfr.net')>=0?'SFR':'Détecté',expanded:false};});
+    seeds.forEach(function(s){map[s.host]={id:s.host,tpl:null,scheme:s.scheme,group:s.host.indexOf('sfr.net')>=0?'SFR':'Détecté',expanded:false};});
     if(expand){
       seeds.forEach(function(s){
         var m=s.host.match(/^(r|n-\d+-\d+)\.(.+)$/);
         if(!m)return;
         var base=m[2],label=base.indexOf('redge')>=0?'Redge':base;
-        EDGES.forEach(function(e){var h=e+'.'+base;if(!map[h])map[h]={id:h,tpl:null,group:label,expanded:true};});
+        EDGES.forEach(function(e){var h=e+'.'+base;if(!map[h])map[h]={id:h,tpl:null,scheme:s.scheme,group:label,expanded:true};});
       });
     }
-    hostPats.forEach(function(p){if(!map[p.tpl])map[p.tpl]={id:p.tpl,tpl:p.tpl,style:p.style,group:'Motif host',expanded:false};});
-    manual.forEach(function(h){if(!map[h])map[h]={id:h,tpl:h.indexOf('{n}')>=0?h:null,group:h.indexOf('redge')>=0?'Redge':(h.indexOf('sfr')>=0?'SFR':'Perso'),expanded:false};});
+    hostPats.forEach(function(p){if(!map[p.tpl])map[p.tpl]={id:p.tpl,tpl:p.tpl,style:p.style,scheme:p.scheme,group:'Motif host',expanded:false};});
+    manual.forEach(function(h){if(!map[h])map[h]={id:h,tpl:h.indexOf('{n}')>=0?h:null,scheme:schemeByHost[h]||defaultScheme,group:h.indexOf('redge')>=0?'Redge':(h.indexOf('sfr')>=0?'SFR':'Perso'),expanded:false};});
     var prev={};hosts.forEach(function(h){prev[h.id]=h.checked;});
     hosts=[];
-    if(seeds.length)hosts.push({id:'__origin__',tpl:null,group:'Origine',expanded:false,checked:prev['__origin__']!==false});
+    if(seeds.length)hosts.push({id:'__origin__',tpl:null,scheme:null,group:'Origine',expanded:false,checked:prev['__origin__']!==false});
     Object.keys(map).sort().forEach(function(k){
       var e=map[k];e.checked=prev[k]!==undefined?prev[k]:true;hosts.push(e);
     });
@@ -431,12 +441,12 @@
         var lab=document.createElement('label');lab.className='sh-host';
         var cb=document.createElement('input');cb.type='checkbox';cb.checked=ho.checked;
         cb.onchange=function(){ho.checked=cb.checked;estimate();};
-        var n=document.createElement('span');n.className='sh-host-n';n.textContent=ho.id==='__origin__'?'Auto (origine)':ho.id;
+        var n=document.createElement('span');n.className='sh-host-n';n.textContent=(ho.id==='__origin__'?'Auto (origine)':ho.id)+(ho.scheme&&ho.scheme!=='https'?' ('+ho.scheme+')':'');
         var tag=document.createElement('span');tag.className='sh-host-g';tag.textContent=ho.id==='__origin__'?'telles quelles':(ho.tpl?'motif':(ho.expanded?'edge':'host'));
         lab.appendChild(cb);lab.appendChild(n);lab.appendChild(tag);box.appendChild(lab);
       });
     });
-    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host. Utilise ⚡ Preset Redge ou ajoute un host.';box.appendChild(e);}
+    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host. Colle une URL dans « Preset auto » ou ajoute un host.';box.appendChild(e);}
   }
   function renderChannels(){
     var box=document.getElementById('sh-channels');if(!box)return;
@@ -476,26 +486,74 @@
     else templates.forEach(function(t){if(t.tpl===tpl)t.on=true;});
     templates.forEach(function(t){if(!t.learned)t.on=false;});
   }
-  function presetRedge(){
-    EDGES.forEach(function(e){var h=e+'.'+REDGE_BASE;if(manual.indexOf(h)<0)manual.push(h);});
-    ensureTpl(REDGE_TPL,REDGE_STYLE);
-    hosts.forEach(function(h){if(h.id!=='__origin__')h.checked=h.id.indexOf(REDGE_BASE)>=0;});
-    mode='dico';syncMode();
-    opt.cases='lower';document.getElementById('sh-case').value='lower';
-    buildHosts();renderHosts();renderTemplates();estimate();
-    toast('⚡ Preset Redge prêt — lance ▶ Scanner','ok');
-  }
-  function presetSFR(){
-    if(manual.indexOf(SFR_HOST)<0)manual.push(SFR_HOST);
-    ensureTpl(SFR_TPL,SFR_STYLE);
-    hosts.forEach(function(h){if(h.id!=='__origin__')h.checked=h.id.indexOf('sfr.net')>=0;});
-    mode='dico';syncMode();
-    opt.cases='upper';document.getElementById('sh-case').value='upper';
-    buildHosts();renderHosts();renderTemplates();estimate();
-    toast('⚡ Preset SFR prêt — lance ▶ Scanner','ok');
-  }
   function syncMode(){
     Array.prototype.forEach.call(document.querySelectorAll('#sh-mode button'),function(x){x.classList.toggle('on',x.getAttribute('data-m')===mode);});
+  }
+
+  function applyAutoPreset(u,run){
+    var uu;try{uu=new URL(u);}catch(e){toast('URL invalide.','err');return false;}
+    var host=uu.hostname,path=uu.pathname+uu.search;
+    defaultScheme=uu.protocol.replace(':','');
+    if(!seeds.some(function(s){return s.url===u;}))harvest(u,'import');
+    var L=null,i;
+    for(i=0;i<learned.length;i++){if(learned[i].srcUrl===u){L=learned[i];break;}}
+    if(!L){
+      var segs=path.split('?')[0].split('/').filter(Boolean);
+      var ni=segs.length-1;if(/index\.m3u8$/i.test(segs[ni])&&ni>0)ni--;
+      segs[ni]='{n}';
+      var tpl0='/'+segs.join('/')+(path.indexOf('?')>=0?path.slice(path.indexOf('?')):'');
+      L={tpl:tpl0,style:null,on:true,learned:true,srcUrl:u,host:host,scheme:defaultScheme};
+      if(!templates.some(function(t){return t.tpl===tpl0;}))templates.unshift(L);
+    }
+    if(manual.indexOf(host)<0)manual.push(host);
+    var em=host.match(/^(r|n-\d+-\d+)\.(.+)$/);
+    if(em){EDGES.forEach(function(e){var h=e+'.'+em[2];if(manual.indexOf(h)<0)manual.push(h);});}
+    var hp=null;
+    for(i=0;i<hostPats.length;i++){if(hostPats[i].srcHost===host){hp=hostPats[i];break;}}
+    ensureTpl(L.tpl,L.style);
+    if(L.style){
+      opt.cases=L.style.cas;document.getElementById('sh-case').value=L.style.cas;
+      opt.seps[L.style.sep]=true;
+    }
+    mode='both';syncMode();
+    buildHosts();
+    hosts.forEach(function(h){
+      if(h.id==='__origin__'){h.checked=true;return;}
+      h.checked=(h.id===host)||(hp&&h.id===hp.tpl)||(em&&h.id.indexOf(em[2])>=0);
+    });
+    renderHosts();renderTemplates();estimate();
+    var chip=document.getElementById('sh-preset');
+    chip.style.display='inline-flex';
+    chip.textContent='⚡ '+defaultScheme+'://'+(hp?hp.tpl:host)+' · '+L.tpl+(L.style?' · '+(L.style.cas==='upper'?'MAJ':(L.style.cas==='title'?'Titre':'min'))+' sep «'+(L.style.sep||'aucun')+'»':'');
+    chip.title=chip.textContent;
+    toast('⚡ Preset créé depuis l\'URL ✔','ok');
+    if(run)startScan();
+    return true;
+  }
+  function presetRedge(){
+    var s=null,i;
+    for(i=0;i<seeds.length;i++){if(seeds[i].host.indexOf('redge')>=0){s=seeds[i];break;}}
+    var u=s?s.url:('https://n-2-1.'+REDGE_BASE+REDGE_TPL.replace('{n}','france_2'));
+    applyAutoPreset(u,true);
+  }
+  function presetSFR(){
+    var s=null,i;
+    for(i=0;i<seeds.length;i++){if(seeds[i].host.indexOf('sfr.net')>=0){s=seeds[i];break;}}
+    if(s)applyAutoPreset(s.url,true);
+    else toast('Colle une URL SFR qui marche dans « Preset auto » pour le créer.','err');
+  }
+  function firstUrl(txt){var m=extractUrls(txt||'');return m[0]||null;}
+  function onPaste(e){
+    var cd=e.clipboardData||window.clipboardData;if(!cd)return;
+    var u=firstUrl(cd.getData('text'));
+    if(!u)return;
+    e.preventDefault();
+    e.target.value=u;
+    applyAutoPreset(u,document.getElementById('sh-autorun').checked);
+    var box=document.getElementById('sh-oneres');box.classList.add('show');box.textContent='Test de l\'URL…';
+    probe(u).then(function(res){
+      box.textContent=(res.ok?'✅ HLS valide':'✕ '+(res.err||res.status))+' · '+res.ms+' ms · route '+res.via+'\n'+(res.snip||'(réponse vide)');
+    });
   }
 
   function buildQueue(){
@@ -525,11 +583,12 @@
             var hostWriting=h.tpl?writingsFor(entries[ei],h.style||{prefix:'',suffix:'',sep:'-',cas:'lower'})[r]:null;
             if(h.tpl&&!hostWriting)continue;
             var host=h.tpl?h.tpl.replace('{n}',hostWriting):h.id;
+            var sch=h.scheme||defaultScheme||'https';
             for(var ti=0;ti<tpls.length;ti++){
               var t=tpls[ti];
               var writing=(t.style&&r===0)?writingsFor(entries[ei],t.style)[0]:w;
               if(!writing)continue;
-              var u='https://'+host+t.tpl.replace('{n}',writing);
+              var u=sch+'://'+host+t.tpl.replace('{n}',writing);
               if(seen[u])continue;seen[u]=1;
               queue.push({url:u,name:entries[ei].name,host:host,key:(h.tpl||h.id)+'|'+entries[ei].i});
             }
@@ -554,7 +613,7 @@
       return {ok:res.ok&&res.txt.indexOf('#EXTM3U')>=0,status:res.status,ms:Math.round(performance.now()-t0),snip:res.txt.slice(0,160),via:res.via};
     }
     var p;
-    if(route==='proxy')p=attempt(url,'proxy',ctrl);
+    if(route==='proxy'||!directAllowed(url))p=attempt(url,'proxy',ctrl);
     else if(route==='direct')p=attempt(url,'direct',ctrl);
     else p=attempt(url,'direct',ctrl).then(function(res){
       if(res.ok&&res.txt.indexOf('#EXTM3U')>=0)return res;
@@ -697,8 +756,8 @@
     probe(u).then(function(res){
       var head=(res.ok?'✅ HLS valide':'✕ '+(res.err||res.status))+' · '+res.ms+' ms · route '+res.via+'\n';
       box.textContent=head+(res.snip||'(réponse vide)');
-      if(res.ok){harvest(u,'import');toast('Motif appris depuis cette URL ✔','ok');}
-      else toast('Cette URL ne répond pas via '+res.via+'.','err');
+      if(res.ok){applyAutoPreset(u,document.getElementById('sh-autorun').checked);}
+      else toast('Cette URL ne répond pas via '+res.via+' — essaie l\'autre route.','err');
     });
   }
 
@@ -720,7 +779,8 @@
       }else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=src;v.play().catch(function(){});}
       else toast('HLS non supporté.','err');
     }
-    function go(){play(route==='proxy'?proxyBase+encodeURIComponent(url):url);}
+    var useProxy=route==='proxy'||!directAllowed(url);
+    function go(){play(useProxy?proxyBase+encodeURIComponent(url):url);}
     if(window.Hls)go();
     else{var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@latest';s.onload=go;s.onerror=function(){toast('hls.js introuvable.','err');};document.head.appendChild(s);}
   }
@@ -737,19 +797,22 @@
   var ov=document.createElement('div');ov.id='sh-overlay';
   var grpHtml=Object.keys(GROUPS).map(function(k){return '<button class="sh-gchip on" data-g="'+k+'">'+GROUPS[k]+'</button>';}).join('');
   ov.innerHTML='<div class="sh-panel">'
-    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Test direct depuis ton IP · presets Redge/SFR · motif appris exact · diagnostic live</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
-    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><span class="sh-chip" id="sh-est">—</span><span class="sh-chip green" id="sh-found">0 trouvées</span><button class="sh-btn preset" id="sh-predge">⚡ Preset Redge</button><button class="sh-btn preset" id="sh-psfr">⚡ Preset SFR</button><button class="sh-btn" id="sh-learn">🧠 Apprendre</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
+    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Colle une URL → preset auto (http & https) · test direct ton IP · diagnostic live</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
+    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><span class="sh-chip" id="sh-est">—</span><span class="sh-chip green" id="sh-found">0 trouvées</span><span class="sh-chip preset" id="sh-preset" style="display:none"></span><button class="sh-btn preset" id="sh-predge">⚡ Redge</button><button class="sh-btn preset" id="sh-psfr">⚡ SFR</button><button class="sh-btn" id="sh-learn">🧠 Apprendre</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
     +'<div class="sh-body"><div class="sh-left">'
+    +'<div class="sh-h">⚡ Preset auto (colle une URL)</div>'
+    +'<div class="sh-add"><input id="sh-auto" placeholder="Colle une URL m3u8 qui marche (http ou https)…"><button class="sh-btn preset" id="sh-autobtn">Créer</button></div>'
+    +'<div class="sh-ctl"><label><input type="checkbox" id="sh-autorun" checked>scanner automatiquement après création</label></div>'
     +'<div class="sh-h">🌐 Route de test</div><div class="sh-seg" id="sh-route"><button data-r="direct">Direct (ton IP)</button><button data-r="auto" class="on">Auto</button><button data-r="proxy">Proxy Vercel</button></div>'
-    +'<div class="sh-h">🔬 Analyser une URL réelle</div><div class="sh-add"><input id="sh-one" placeholder="Colle UNE URL m3u8 qui marche…"><button class="sh-btn" id="sh-onebtn">Analyser</button></div><div class="sh-oneres" id="sh-oneres"></div>'
+    +'<div class="sh-h">🔬 Analyser une URL réelle</div><div class="sh-add"><input id="sh-one" placeholder="Colle UNE URL m3u8…"><button class="sh-btn" id="sh-onebtn">Analyser</button></div><div class="sh-oneres" id="sh-oneres"></div>'
     +'<div class="sh-h">🧠 Mode de scan</div><div class="sh-seg" id="sh-mode"><button data-m="connues">URLs connues</button><button data-m="dico">Dictionnaire FR</button><button data-m="both" class="on">Les deux</button></div>'
     +'<div class="sh-h">Familles du dictionnaire (<span id="sh-dicocount">0</span>)<span class="sh-mini-act"><button class="sh-link" id="sh-gall">tout</button><button class="sh-link" id="sh-gnone">rien</button></span></div>'
     +'<div class="sh-grids" id="sh-groups">'+grpHtml+'</div>'
     +'<div class="sh-h">Variantes d\'écriture</div>'
-    +'<div class="sh-ctl"><label><input type="checkbox" id="sh-sep0" checked>aucun</label><label><input type="checkbox" id="sh-sep1" checked>tiret</label><label><input type="checkbox" id="sh-sep2" checked>underscore</label><select id="sh-case"><option value="both">min + MAJ</option><option value="lower">minuscules</option><option value="upper">MAJUSCULES</option></select></div>'
+    +'<div class="sh-ctl"><label><input type="checkbox" id="sh-sep0" checked>aucun</label><label><input type="checkbox" id="sh-sep1" checked>tiret</label><label><input type="checkbox" id="sh-sep2" checked>underscore</label><select id="sh-case"><option value="both">min + Titre + MAJ</option><option value="lower">minuscules</option><option value="title">Titre (Infosport)</option><option value="upper">MAJUSCULES</option></select></div>'
     +'<div class="sh-ctl"><label><input type="checkbox" id="sh-alias" checked>alias</label><label><input type="checkbox" id="sh-hd" checked>suffixes HD</label><label><input type="checkbox" id="sh-prefix">préfixe partout</label><label><input type="checkbox" id="sh-first" checked>arrêt 1re trouvaille</label></div>'
     +'<div class="sh-h">Templates de chemin<span class="sh-mini-act"><button class="sh-link" id="sh-tall">tout</button><button class="sh-link" id="sh-tnone">rien</button></span></div><div id="sh-tpls"></div>'
-    +'<textarea class="sh-paste" id="sh-customtpl" placeholder="Templates perso, un par ligne, avec {n}. Ex : /livehls/oeu/mt/live/{n}/live.livx/playlist.m3u8"></textarea>'
+    +'<textarea class="sh-paste" id="sh-customtpl" placeholder="Templates perso, un par ligne, avec {n}. Ex : /{n}/index.m3u8"></textarea>'
     +'<div class="sh-add"><button class="sh-btn" id="sh-addtpl">+ Ajouter ces templates</button></div>'
     +'<div class="sh-h">Réglages du scan</div>'
     +'<div class="sh-slider"><span>Parallèle</span><input type="range" id="sh-conc" min="1" max="10" value="6"><b id="sh-concv">6</b></div>'
@@ -761,12 +824,12 @@
     +'<div class="sh-h">Options hosts</div><label class="sh-host"><input type="checkbox" id="sh-expand" checked><span class="sh-host-n">Étendre les edges Redge (r, n-2-1, n-2-2, n-5-1, n-5-2)</span></label>'
     +'<div class="sh-h">Construire hosts Redge</div><div class="sh-add"><input id="sh-base" placeholder="domaine de base, ex : eu.cdn-redge.media"><button class="sh-btn" id="sh-basebtn">+ edges</button></div>'
     +'<div class="sh-h">Charger un gist / JSON</div><div class="sh-add"><input id="sh-gist" placeholder="https://gist.githubusercontent.com/…/raw/…"><button class="sh-btn" id="sh-gistbtn">Charger</button></div>'
-    +'<div class="sh-h">Ajouter un host / motif</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : n-2-1.eu.cdn-redge.media ou ncdn-live-{n}.pfd.sfr.net"><button class="sh-btn" id="sh-addbtn">+</button></div>'
+    +'<div class="sh-h">Ajouter un host / motif</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : 212.102.60.80 ou ncdn-live-{n}.pfd.sfr.net"><button class="sh-btn" id="sh-addbtn">+</button></div>'
     +'<div class="sh-h">Importer des URLs</div><textarea class="sh-paste" id="sh-paste" placeholder="Colle ici des URLs m3u8 (une par ligne)…"></textarea><div class="sh-add"><button class="sh-btn" id="sh-import">Importer</button></div>'
     +'</div>'
     +'<div class="sh-right"><div class="sh-warn" id="sh-warn"></div>'
     +'<div class="sh-diag"><div class="sh-diag-h">🔬 Derniers tests<span class="sh-tally" id="sh-tally">HLS 0 · 404 0 · 403 0 · 429 0 · timeout 0 · autre 0</span></div><div class="sh-log" id="sh-log"></div></div>'
-    +'<div id="sh-results" style="flex:1"><div class="sh-empty">Clique <b>⚡ Preset Redge</b> puis <b>▶ Scanner</b> : le test part de ton navigateur (ton IP), sur le motif exact appris de ton URL.<br>Le diagnostic montre chaque URL et son code réponse.</div></div></div></div>'
+    +'<div id="sh-results" style="flex:1"><div class="sh-empty">Colle une URL qui marche dans <b>⚡ Preset auto</b> (http ou https) : le scanner apprend le motif exact et lance le scan sur tout le dictionnaire.<br>Le diagnostic montre chaque URL testée, sa route et son code réponse.</div></div></div></div>'
     +'<div class="sh-set"><span>Proxy</span><input class="sh-p" id="sh-proxy"><span id="sh-note"></span></div>'
     +'</div>';
   document.body.appendChild(ov);
@@ -794,6 +857,13 @@
   document.getElementById('sh-none').onclick=function(){channels.forEach(function(c){c.included=false;});renderChannels();estimate();};
   document.getElementById('sh-gistbtn').onclick=function(){loadGist(document.getElementById('sh-gist').value.trim());};
   document.getElementById('sh-onebtn').onclick=analyzeOne;
+  document.getElementById('sh-autobtn').onclick=function(){
+    var u=document.getElementById('sh-auto').value.trim();
+    if(!u){toast('Colle une URL d\'abord.','err');return;}
+    applyAutoPreset(u,document.getElementById('sh-autorun').checked);
+  };
+  document.getElementById('sh-auto').addEventListener('paste',onPaste);
+  document.getElementById('sh-one').addEventListener('paste',onPaste);
   document.getElementById('sh-basebtn').onclick=function(){
     var b=document.getElementById('sh-base').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
     if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(b)){toast('Domaine invalide.','err');return;}
@@ -802,7 +872,7 @@
   };
   document.getElementById('sh-addbtn').onclick=function(){
     var v=document.getElementById('sh-newhost').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
-    if(!/^[a-z0-9.{}-]+\.[a-z]{2,}$/i.test(v)){toast('Host invalide.','err');return;}
+    if(!/^[a-z0-9.{}:-]+\.[a-z]{2,}$/i.test(v)&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(v)){toast('Host invalide.','err');return;}
     if(manual.indexOf(v)<0)manual.push(v);
     document.getElementById('sh-newhost').value='';
     buildHosts();renderHosts();estimate();toast('Host ajouté ✔','ok');
