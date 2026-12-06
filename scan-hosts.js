@@ -1,14 +1,21 @@
-/* 📡 TeslaTV — Scan par host v4 : apprentissage auto (app + gists), motifs de host
-   (sous-domaine par chaîne type SFR), moteur de variantes enrichi (HD, préfixes,
-   casse, séparateurs, alias), analyseur d'URL, diagnostic live des codes réponse. */
+/* 📡 TeslaTV — Scan par host v5 : test DIRECT depuis ton navigateur (ton IP) avec
+   repli proxy, presets Redge/SFR, motif appris exact, templates génériques coupés
+   dès qu'un motif réel existe, diagnostic live par route (direct/proxy). */
 (function(){
   'use strict';
   if(window.__shLoaded)return;window.__shLoaded=1;
 
   var EDGES=['r','n-2-1','n-2-2','n-5-1','n-5-2'];
+  var REDGE_BASE='eu.cdn-redge.media';
+  var REDGE_TPL='/livehls/oeu/mt/live/{n}/live.livx/playlist.m3u8';
+  var REDGE_STYLE={prefix:'',suffix:'',sep:'_',cas:'lower'};
+  var SFR_HOST='ncdn-live-{n}.pfd.sfr.net';
+  var SFR_TPL='/shls/LIVE${n}/index.m3u8?start=LIVE&end=END';
+  var SFR_STYLE={prefix:'LIVE$',suffix:'',sep:'_',cas:'upper'};
+
   var seeds=[],channels=[],hosts=[],manual=[],results=[],learned=[],hostPats=[];
   var running=false,stopFlag=false,queue=[],active=0,done=0,total=0,ctrls=[],foundSet={},skipped=0;
-  var CONC=6,TIMEOUT=8000,CAP=5000,expand=true,onlyOk=false,chQuery='';
+  var CONC=6,TIMEOUT=8000,CAP=5000,expand=true,onlyOk=false,chQuery='',route='auto';
   var mode='both';
   var opt={seps:{'':true,'-':true,'_':true},cases:'both',aliases:true,prefixAll:false,firstHit:true,hd:true};
   var groupsOn={tnt:true,news:true,sport:true,canal:true,cine:true,jeunesse:true,docs:true,musique:true,life:true,regions:true};
@@ -72,7 +79,6 @@
 .sh-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.07);}
 .sh-chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(0,217,255,.3);background:rgba(0,217,255,.07);color:#33e3ff;font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;}
 .sh-chip.green{border-color:rgba(47,230,167,.4);background:rgba(47,230,167,.08);color:#2fe6a7;}
-.sh-chip.amber{border-color:rgba(255,183,0,.4);background:rgba(255,183,0,.08);color:#ffb700;}
 .sh-btn{min-height:40px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#c6cbd9;font-family:'Inter',sans-serif;font-weight:700;font-size:.84rem;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:7px;}
 .sh-btn:hover{background:rgba(255,255,255,.1);color:#fff;}
 .sh-btn:active{transform:scale(.96);}
@@ -81,6 +87,7 @@
 .sh-btn.primary:hover{box-shadow:0 8px 26px rgba(0,217,255,.45);}
 .sh-btn.danger{border-color:rgba(255,59,59,.45);color:#ff5c5c;background:rgba(255,59,59,.08);}
 .sh-btn.ok{border-color:rgba(47,230,167,.45);color:#2fe6a7;background:rgba(47,230,167,.08);}
+.sh-btn.preset{border-color:rgba(255,183,0,.5);color:#ffb700;background:rgba(255,183,0,.08);}
 .sh-prog{flex:1 1 160px;min-width:140px;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;}
 .sh-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00d9ff,#2fe6a7);box-shadow:0 0 10px rgba(0,217,255,.5);transition:width .25s ease;}
 .sh-ptxt{font-size:.74rem;color:#8b93a7;font-variant-numeric:tabular-nums;min-width:120px;}
@@ -166,6 +173,7 @@
 .sh-st.ok{color:#2fe6a7;background:rgba(47,230,167,.12);}
 .sh-st.ko{color:#ff5c5c;background:rgba(255,59,59,.1);}
 .sh-st.warn{color:#ffb700;background:rgba(255,183,0,.1);}
+.sh-log-row .sh-via{flex:none;font-size:.58rem;font-weight:700;color:#c084fc;background:rgba(192,132,252,.12);border-radius:5px;padding:1px 5px;}
 .sh-log-row .sh-lu{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .sh-oneres{margin-top:8px;font-family:ui-monospace,monospace;font-size:.68rem;color:#c6cbd9;background:rgba(5,9,17,.7);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 11px;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow-y:auto;display:none;}
 .sh-oneres.show{display:block;}
@@ -195,10 +203,30 @@
     requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.add('in');});});
     setTimeout(function(){t.classList.remove('in');t.classList.add('out');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},280);},3200);
   }
+  function matchStyle(seg,wa){
+    var pat=wa.map(escReg).join('[\\s_\\-]*');
+    var m=seg.match(new RegExp('^(.*?)('+pat+')(.*)$','i'));
+    if(!m||!m[2])return null;
+    var core=m[2];
+    return {prefix:m[1],suffix:m[3],sep:core.indexOf('_')>=0?'_':(core.indexOf('-')>=0?'-':''),cas:core===core.toUpperCase()?'upper':'lower'};
+  }
+  function nameFromPath(path){
+    var segs=path.split('?')[0].split('/').filter(Boolean);
+    for(var i=0;i<segs.length;i++){
+      for(var d=0;d<DICO.length;d++){
+        for(var w=0;w<DICO[d].wa.length;w++){
+          if(matchStyle(segs[i],DICO[d].wa[w]))return DICO[d].name;
+        }
+      }
+    }
+    return null;
+  }
   function nameFromUrl(u){
     try{
+      var np=nameFromPath(new URL(u).pathname);
+      if(np)return np;
       var p=new URL(u).pathname,seg=p.split('/').filter(Boolean);
-      var s=(seg[seg.length-1]||'').replace(/index\.m3u8$/i,'');
+      var s=(seg[seg.length-1]||'').replace(/index\.m3u8$/i,'').replace(/playlist\.m3u8$/i,'');
       if(!s&&seg.length>1)s=seg[seg.length-2];
       s=s.replace(/^LIVE\$/i,'').replace(/\.m3u8$/i,'').replace(/[_\-]+/g,' ').trim();
       return s||new URL(u).hostname;
@@ -210,14 +238,7 @@
     return out;
   }
 
-  /* ---------- apprentissage templates + motifs de host ---------- */
-  function matchStyle(seg,wa){
-    var pat=wa.map(escReg).join('[\\s_\\-]*');
-    var m=seg.match(new RegExp('^(.*?)('+pat+')(.*)$','i'));
-    if(!m||!m[2])return null;
-    var core=m[2];
-    return {prefix:m[1],suffix:m[3],sep:core.indexOf('_')>=0?'_':(core.indexOf('-')>=0?'-':''),cas:core===core.toUpperCase()?'upper':'lower'};
-  }
+  /* ---------- apprentissage ---------- */
   function learnTemplates(){
     learned=[];hostPats=[];var seen={},hseen={};
     seeds.forEach(function(s){
@@ -257,11 +278,11 @@
         }
       }
     });
-    templates=learned.concat(DEF_TPL.map(function(x){return {tpl:x.t,style:null,on:x.on,learned:false};}));
+    templates=learned.concat(DEF_TPL.map(function(x){return {tpl:x.t,style:null,on:learned.length?false:x.on,learned:false};}));
     renderTemplates();
     var tok=learned.some(function(l){return /[0-9a-f]{16,}|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(l.tpl);});
     var w=document.getElementById('sh-warn');
-    if(tok){w.textContent='⚠ Certains chemins appris contiennent des jetons/identifiants non devinables : le dictionnaire ne pourra pas les reconstruire. Utilise le mode « URLs connues » ou l\'analyseur pour ces flux.';w.classList.add('show');}
+    if(tok){w.textContent='⚠ Certains chemins appris contiennent des jetons non devinables : utilise « URLs connues » ou l\'analyseur pour ces flux.';w.classList.add('show');}
     else w.classList.remove('show');
   }
   function renderTemplates(){
@@ -278,22 +299,21 @@
     });
   }
 
-  /* ---------- variantes enrichies ---------- */
+  /* ---------- variantes ---------- */
   function writingsFor(entry,style){
     var out=[],seen={};
     function push(w){if(w&&!seen[w]){seen[w]=1;out.push(w);}}
     function applyCase(b,c){return c==='upper'?b.toUpperCase():b;}
-    if(style){entry.wa.forEach(function(wa){push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);});}
+    if(style){entry.wa.forEach(function(wa){push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);});});}
     var seps=Object.keys(opt.seps).filter(function(k){return opt.seps[k];});
     var cases=opt.cases==='both'?['lower','upper']:[opt.cases];
     var arrays=opt.aliases?entry.wa:[entry.wa[0]];
     arrays.forEach(function(wa){seps.forEach(function(sp){cases.forEach(function(c){push(applyCase(wa.join(sp),c));});});});
     if(opt.hd){
-      var hdSuf=[['_HD','-hd','HD'],['_hd','-hd','hd']];
       arrays.forEach(function(wa){seps.forEach(function(sp){
         var base=wa.join(sp);
-        hdSuf[0].forEach(function(s){push(base.toUpperCase()+s);});
-        hdSuf[1].forEach(function(s){push(base+s);});
+        ['_HD','-hd','HD'].forEach(function(s){push(base.toUpperCase()+s);});
+        ['_hd','-hd','hd'].forEach(function(s){push(base+s);});
       });});
     }
     if(opt.prefixAll&&learned.length&&learned[0].style&&learned[0].style.prefix){
@@ -386,7 +406,7 @@
       });
     }
     hostPats.forEach(function(p){if(!map[p.tpl])map[p.tpl]={id:p.tpl,tpl:p.tpl,style:p.style,group:'Motif host',expanded:false};});
-    manual.forEach(function(h){if(!map[h])map[h]={id:h,tpl:h.indexOf('{n}')>=0?h:null,group:'Perso',expanded:false};});
+    manual.forEach(function(h){if(!map[h])map[h]={id:h,tpl:h.indexOf('{n}')>=0?h:null,group:h.indexOf('redge')>=0?'Redge':(h.indexOf('sfr')>=0?'SFR':'Perso'),expanded:false};});
     var prev={};hosts.forEach(function(h){prev[h.id]=h.checked;});
     hosts=[];
     if(seeds.length)hosts.push({id:'__origin__',tpl:null,group:'Origine',expanded:false,checked:prev['__origin__']!==false});
@@ -409,14 +429,14 @@
         lab.appendChild(cb);lab.appendChild(n);lab.appendChild(tag);box.appendChild(lab);
       });
     });
-    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host détecté. Lance l\'apprentissage, ajoute un host ou un motif {n}.';box.appendChild(e);}
+    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host. Utilise ⚡ Preset Redge ou ajoute un host.';box.appendChild(e);}
   }
   function renderChannels(){
     var box=document.getElementById('sh-channels');if(!box)return;
     box.innerHTML='';
     var list=channels.filter(function(c){return !chQuery||(c.name+' '+c.path).toLowerCase().indexOf(chQuery)>=0;});
     document.getElementById('sh-chcount').textContent=channels.filter(function(c){return c.included;}).length+'/'+channels.length;
-    if(!list.length){var e=document.createElement('div');e.className='sh-empty';e.textContent=channels.length?'Aucune chaîne pour ce filtre.':'Aucune URL connue — lance 🧠 Apprendre ou utilise le dictionnaire.';box.appendChild(e);return;}
+    if(!list.length){var e=document.createElement('div');e.className='sh-empty';e.textContent=channels.length?'Aucune chaîne pour ce filtre.':'Aucune URL connue — le dictionnaire prend le relais.';box.appendChild(e);return;}
     list.forEach(function(c){
       var lab=document.createElement('label');lab.className='sh-ch';
       var cb=document.createElement('input');cb.type='checkbox';cb.checked=c.included;
@@ -439,12 +459,40 @@
     var dicoN=Math.round(avg*tpls.length*sel.length*entries.length);
     var knownN=(mode!=='dico')?channels.filter(function(c){return c.included;}).length*hosts.filter(function(h){return h.checked&&h.id==='__origin__';}).length:0;
     var est=(mode!=='connues'?dicoN:0)+knownN;
-    document.getElementById('sh-stats').textContent=seeds.length+' URLs · '+learned.length+' appris · '+hostPats.length+' motifs · '+sel.length+' hosts';
+    document.getElementById('sh-stats').textContent=seeds.length+' URLs · '+learned.length+' appris · '+sel.length+' hosts · '+tpls.length+' templates';
     document.getElementById('sh-est').textContent='~'+est+' tests'+(est>CAP?' → plafonné à '+CAP:'');
     document.getElementById('sh-dicocount').textContent=entries.length;
   }
 
-  /* ---------- file (largeur d'abord) ---------- */
+  /* ---------- presets ---------- */
+  function ensureTpl(tpl,style){
+    if(!templates.some(function(t){return t.tpl===tpl;}))templates.unshift({tpl:tpl,style:style,on:true,learned:true});
+    else templates.forEach(function(t){if(t.tpl===tpl)t.on=true;});
+    templates.forEach(function(t){if(!t.learned)t.on=false;});
+  }
+  function presetRedge(){
+    EDGES.forEach(function(e){var h=e+'.'+REDGE_BASE;if(manual.indexOf(h)<0)manual.push(h);});
+    ensureTpl(REDGE_TPL,REDGE_STYLE);
+    hosts.forEach(function(h){if(h.id!=='__origin__')h.checked=h.id.indexOf(REDGE_BASE)>=0;});
+    mode='dico';syncMode();
+    opt.cases='lower';document.getElementById('sh-case').value='lower';
+    buildHosts();renderHosts();renderTemplates();estimate();
+    toast('⚡ Preset Redge prêt — lance ▶ Scanner','ok');
+  }
+  function presetSFR(){
+    if(manual.indexOf(SFR_HOST)<0)manual.push(SFR_HOST);
+    ensureTpl(SFR_TPL,SFR_STYLE);
+    hosts.forEach(function(h){if(h.id!=='__origin__')h.checked=h.id.indexOf('sfr.net')>=0;});
+    mode='dico';syncMode();
+    opt.cases='upper';document.getElementById('sh-case').value='upper';
+    buildHosts();renderHosts();renderTemplates();estimate();
+    toast('⚡ Preset SFR prêt — lance ▶ Scanner','ok');
+  }
+  function syncMode(){
+    Array.prototype.forEach.call(document.querySelectorAll('#sh-mode button'),function(x){x.classList.toggle('on',x.getAttribute('data-m')===mode);});
+  }
+
+  /* ---------- file ---------- */
   function buildQueue(){
     queue=[];var seen={};
     var sel=hosts.filter(function(h){return h.checked;});
@@ -488,30 +536,41 @@
     return queue.length;
   }
 
-  /* ---------- scan + diagnostic ---------- */
+  /* ---------- probe : direct d'abord, repli proxy ---------- */
+  function attempt(url,via,ctrl){
+    var p=via==='direct'?fetch(url,{cache:'no-store',mode:'cors',signal:ctrl.signal}):fetch(proxyBase+encodeURIComponent(url),{cache:'no-store',signal:ctrl.signal});
+    return p.then(function(r){return r.text().then(function(t){return {via:via,status:r.status,txt:t,ok:r.ok};});});
+  }
   function probe(url){
     var ctrl=new AbortController();ctrls.push(ctrl);
     var to=setTimeout(function(){ctrl.abort();},TIMEOUT);
     var t0=performance.now();
-    return fetch(proxyBase+encodeURIComponent(url),{signal:ctrl.signal,cache:'no-store'})
-      .then(function(r){return r.text().then(function(txt){
-        clearTimeout(to);
-        return {ok:r.ok&&txt.indexOf('#EXTM3U')>=0,status:r.status,ms:Math.round(performance.now()-t0),snip:txt.slice(0,160)};
-      });})
-      .catch(function(e){
-        clearTimeout(to);
-        return {ok:false,status:0,ms:Math.round(performance.now()-t0),err:(e&&e.name==='AbortError')?(stopFlag?'arrêté':'timeout'):'réseau',snip:''};
-      });
+    function fin(res){
+      clearTimeout(to);
+      return {ok:res.ok&&res.txt.indexOf('#EXTM3U')>=0,status:res.status,ms:Math.round(performance.now()-t0),snip:res.txt.slice(0,160),via:res.via};
+    }
+    var p;
+    if(route==='proxy')p=attempt(url,'proxy',ctrl);
+    else if(route==='direct')p=attempt(url,'direct',ctrl);
+    else p=attempt(url,'direct',ctrl).then(function(res){
+      if(res.ok&&res.txt.indexOf('#EXTM3U')>=0)return res;
+      if(res.status===403||res.status===0)return attempt(url,'proxy',ctrl).catch(function(){return res;});
+      return res;
+    }).catch(function(){return attempt(url,'proxy',ctrl);});
+    return p.then(fin).catch(function(e){
+      clearTimeout(to);
+      return {ok:false,status:0,ms:Math.round(performance.now()-t0),err:(e&&e.name==='AbortError')?(stopFlag?'arrêté':'timeout'):'réseau',snip:'',via:'-'};
+    });
   }
   function pushLog(job,res){
-    lastLog.unshift({url:job.url,ok:res.ok,status:res.status,err:res.err});
+    lastLog.unshift({url:job.url,ok:res.ok,status:res.status,err:res.err,via:res.via});
     if(lastLog.length>7)lastLog.pop();
     var box=document.getElementById('sh-log');box.innerHTML='';
     lastLog.forEach(function(l){
       var cls=l.ok?'ok':(l.status===403||l.status===429||l.err==='timeout'?'warn':'ko');
       var lbl=l.ok?'HLS':(l.err||(l.status||'✕'));
       var row=document.createElement('div');row.className='sh-log-row';
-      row.innerHTML='<span class="sh-st '+cls+'">'+esc(lbl)+'</span><span class="sh-lu">'+esc(l.url)+'</span>';
+      row.innerHTML='<span class="sh-st '+cls+'">'+esc(lbl)+'</span><span class="sh-via">'+esc(l.via)+'</span><span class="sh-lu">'+esc(l.url)+'</span>';
       box.appendChild(row);
     });
     if(res.ok)tally.hls++;
@@ -526,7 +585,7 @@
     if(running)return;
     if(!hosts.some(function(h){return h.checked;})){toast('Coche au moins un host.','err');return;}
     var n=buildQueue();
-    if(!n){toast('Rien à tester — coche des chaînes, un groupe ou un template.','err');return;}
+    if(!n){toast('Rien à tester — coche un template ou un groupe.','err');return;}
     total=n;done=0;active=0;results=[];stopFlag=false;running=true;ctrls=[];foundSet={};skipped=0;
     tally={hls:0,s404:0,s403:0,s429:0,to:0,other:0};lastLog=[];
     document.getElementById('sh-log').innerHTML='';
@@ -573,7 +632,7 @@
   }
   function stopScan(){stopFlag=true;queue=[];ctrls.forEach(function(c){try{c.abort();}catch(e){}});}
   function addResult(job,res){
-    results.push({url:job.url,name:job.name,host:job.host,ok:res.ok,ms:res.ms,status:res.status,err:res.err});
+    results.push({url:job.url,name:job.name,host:job.host,ok:res.ok,ms:res.ms,status:res.status,err:res.err,via:res.via});
     if(!res.ok&&opt.firstHit)return;
     var box=document.getElementById('sh-results');
     var gid='sh-g-'+job.host.replace(/[^a-z0-9]/gi,'_');
@@ -633,14 +692,14 @@
     if(!/^https?:\/\//i.test(u)){toast('Colle une URL m3u8 complète.','err');return;}
     var box=document.getElementById('sh-oneres');box.classList.add('show');box.textContent='Test en cours…';
     probe(u).then(function(res){
-      var head=(res.ok?'✅ HLS valide':('✕ '+(res.err||res.status)))+' · '+res.ms+' ms\n';
+      var head=(res.ok?'✅ HLS valide':'✕ '+(res.err||res.status))+' · '+res.ms+' ms · route '+res.via+'\n';
       box.textContent=head+(res.snip||'(réponse vide)');
       if(res.ok){harvest(u,'import');toast('Motif appris depuis cette URL ✔','ok');}
-      else toast('Cette URL ne répond pas — vérifie-la dans ton générateur.','err');
+      else toast('Cette URL ne répond pas via '+res.via+'.','err');
     });
   }
 
-  /* ---------- lecture test ---------- */
+  /* ---------- lecture ---------- */
   function preview(url,name){
     var ov=document.getElementById('sh-player');
     document.getElementById('sh-ptitle').textContent=name;
@@ -659,7 +718,7 @@
       }else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=src;v.play().catch(function(){});}
       else toast('HLS non supporté.','err');
     }
-    function go(){play(proxyBase+encodeURIComponent(url));}
+    function go(){play(route==='proxy'?proxyBase+encodeURIComponent(url):url);}
     if(window.Hls)go();
     else{var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@latest';s.onload=go;s.onerror=function(){toast('hls.js introuvable.','err');};document.head.appendChild(s);}
   }
@@ -677,9 +736,10 @@
   var ov=document.createElement('div');ov.id='sh-overlay';
   var grpHtml=Object.keys(GROUPS).map(function(k){return '<button class="sh-gchip on" data-g="'+k+'">'+GROUPS[k]+'</button>';}).join('');
   ov.innerHTML='<div class="sh-panel">'
-    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Apprentissage auto des vrais motifs (chemin + host) · variantes enrichies · diagnostic live</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
-    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><span class="sh-chip" id="sh-est">—</span><span class="sh-chip green" id="sh-found">0 trouvées</span><button class="sh-btn" id="sh-learn">🧠 Apprendre</button><button class="sh-btn" id="sh-re">↻ Re-détecter</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
+    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Test direct depuis ton IP · presets Redge/SFR · motif appris exact · diagnostic live</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
+    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><span class="sh-chip" id="sh-est">—</span><span class="sh-chip green" id="sh-found">0 trouvées</span><button class="sh-btn preset" id="sh-predge">⚡ Preset Redge</button><button class="sh-btn preset" id="sh-psfr">⚡ Preset SFR</button><button class="sh-btn" id="sh-learn">🧠 Apprendre</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
     +'<div class="sh-body"><div class="sh-left">'
+    +'<div class="sh-h">🌐 Route de test</div><div class="sh-seg" id="sh-route"><button data-r="direct">Direct (ton IP)</button><button data-r="auto" class="on">Auto</button><button data-r="proxy">Proxy Vercel</button></div>'
     +'<div class="sh-h">🔬 Analyser une URL réelle</div><div class="sh-add"><input id="sh-one" placeholder="Colle UNE URL m3u8 qui marche…"><button class="sh-btn" id="sh-onebtn">Analyser</button></div><div class="sh-oneres" id="sh-oneres"></div>'
     +'<div class="sh-h">🧠 Mode de scan</div><div class="sh-seg" id="sh-mode"><button data-m="connues">URLs connues</button><button data-m="dico">Dictionnaire FR</button><button data-m="both" class="on">Les deux</button></div>'
     +'<div class="sh-h">Familles du dictionnaire (<span id="sh-dicocount">0</span>)<span class="sh-mini-act"><button class="sh-link" id="sh-gall">tout</button><button class="sh-link" id="sh-gnone">rien</button></span></div>'
@@ -687,8 +747,8 @@
     +'<div class="sh-h">Variantes d\'écriture</div>'
     +'<div class="sh-ctl"><label><input type="checkbox" id="sh-sep0" checked>aucun</label><label><input type="checkbox" id="sh-sep1" checked>tiret</label><label><input type="checkbox" id="sh-sep2" checked>underscore</label><select id="sh-case"><option value="both">min + MAJ</option><option value="lower">minuscules</option><option value="upper">MAJUSCULES</option></select></div>'
     +'<div class="sh-ctl"><label><input type="checkbox" id="sh-alias" checked>alias</label><label><input type="checkbox" id="sh-hd" checked>suffixes HD</label><label><input type="checkbox" id="sh-prefix">préfixe partout</label><label><input type="checkbox" id="sh-first" checked>arrêt 1re trouvaille</label></div>'
-    +'<div class="sh-h">Templates de chemin</div><div id="sh-tpls"></div>'
-    +'<textarea class="sh-paste" id="sh-customtpl" placeholder="Templates perso, un par ligne, avec {n}. Ex : /shls/LIVE${n}/index.m3u8?start=LIVE&end=END"></textarea>'
+    +'<div class="sh-h">Templates de chemin<span class="sh-mini-act"><button class="sh-link" id="sh-tall">tout</button><button class="sh-link" id="sh-tnone">rien</button></span></div><div id="sh-tpls"></div>'
+    +'<textarea class="sh-paste" id="sh-customtpl" placeholder="Templates perso, un par ligne, avec {n}. Ex : /livehls/oeu/mt/live/{n}/live.livx/playlist.m3u8"></textarea>'
     +'<div class="sh-add"><button class="sh-btn" id="sh-addtpl">+ Ajouter ces templates</button></div>'
     +'<div class="sh-h">Réglages du scan</div>'
     +'<div class="sh-slider"><span>Parallèle</span><input type="range" id="sh-conc" min="1" max="10" value="6"><b id="sh-concv">6</b></div>'
@@ -698,14 +758,14 @@
     +'<input class="sh-search" id="sh-chsearch" placeholder="Filtrer les chaînes…"><div id="sh-channels"></div>'
     +'<div class="sh-h">Hosts à scanner</div><div id="sh-hosts"></div>'
     +'<div class="sh-h">Options hosts</div><label class="sh-host"><input type="checkbox" id="sh-expand" checked><span class="sh-host-n">Étendre les edges Redge (r, n-2-1, n-2-2, n-5-1, n-5-2)</span></label>'
-    +'<div class="sh-h">Construire hosts Redge</div><div class="sh-add"><input id="sh-base" placeholder="domaine de base, ex : dcs.redge.media"><button class="sh-btn" id="sh-basebtn">+ edges</button></div>'
+    +'<div class="sh-h">Construire hosts Redge</div><div class="sh-add"><input id="sh-base" placeholder="domaine de base, ex : eu.cdn-redge.media"><button class="sh-btn" id="sh-basebtn">+ edges</button></div>'
     +'<div class="sh-h">Charger un gist / JSON</div><div class="sh-add"><input id="sh-gist" placeholder="https://gist.githubusercontent.com/…/raw/…"><button class="sh-btn" id="sh-gistbtn">Charger</button></div>'
-    +'<div class="sh-h">Ajouter un host / motif</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : n-2-1.dcs.redge.media ou ncdn-live-{n}.pfd.sfr.net"><button class="sh-btn" id="sh-addbtn">+</button></div>'
+    +'<div class="sh-h">Ajouter un host / motif</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : n-2-1.eu.cdn-redge.media ou ncdn-live-{n}.pfd.sfr.net"><button class="sh-btn" id="sh-addbtn">+</button></div>'
     +'<div class="sh-h">Importer des URLs</div><textarea class="sh-paste" id="sh-paste" placeholder="Colle ici des URLs m3u8 (une par ligne)…"></textarea><div class="sh-add"><button class="sh-btn" id="sh-import">Importer</button></div>'
     +'</div>'
     +'<div class="sh-right"><div class="sh-warn" id="sh-warn"></div>'
     +'<div class="sh-diag"><div class="sh-diag-h">🔬 Derniers tests<span class="sh-tally" id="sh-tally">HLS 0 · 404 0 · 403 0 · 429 0 · timeout 0 · autre 0</span></div><div class="sh-log" id="sh-log"></div></div>'
-    +'<div id="sh-results" style="flex:1"><div class="sh-empty">Lance <b>🧠 Apprendre</b> pour récupérer les vrais motifs, coche des hosts, puis <b>▶ Scanner</b>.<br>Le diagnostic ci-dessus montre chaque URL testée et son code réponse.</div></div></div></div>'
+    +'<div id="sh-results" style="flex:1"><div class="sh-empty">Clique <b>⚡ Preset Redge</b> puis <b>▶ Scanner</b> : le test part de ton navigateur (ton IP), sur le motif exact appris de ton URL.<br>Le diagnostic montre chaque URL et son code réponse.</div></div></div></div>'
     +'<div class="sh-set"><span>Proxy</span><input class="sh-p" id="sh-proxy"><span id="sh-note"></span></div>'
     +'</div>';
   document.body.appendChild(ov);
@@ -719,8 +779,9 @@
 
   fab.onclick=function(){ov.classList.add('open');harvest();if(!seeds.length)autoLearn();};
   document.getElementById('sh-close').onclick=function(){if(running)stopScan();ov.classList.remove('open');};
+  document.getElementById('sh-predge').onclick=presetRedge;
+  document.getElementById('sh-psfr').onclick=presetSFR;
   document.getElementById('sh-learn').onclick=autoLearn;
-  document.getElementById('sh-re').onclick=function(){harvest();toast('Détection relancée.','ok');};
   document.getElementById('sh-go').onclick=startScan;
   document.getElementById('sh-stop').onclick=stopScan;
   document.getElementById('sh-only').onchange=function(e){onlyOk=e.target.checked;document.getElementById('sh-results').classList.toggle('sh-only-ok',onlyOk);};
@@ -736,7 +797,7 @@
     var b=document.getElementById('sh-base').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
     if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(b)){toast('Domaine invalide.','err');return;}
     EDGES.forEach(function(e){var h=e+'.'+b;if(manual.indexOf(h)<0)manual.push(h);});
-    buildHosts();renderHosts();estimate();toast('Edges Redge ajoutés ✔','ok');
+    buildHosts();renderHosts();estimate();toast('Edges ajoutés ✔','ok');
   };
   document.getElementById('sh-addbtn').onclick=function(){
     var v=document.getElementById('sh-newhost').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
@@ -747,11 +808,14 @@
   };
   document.getElementById('sh-import').onclick=function(){harvest(document.getElementById('sh-paste').value,'import');toast('Liste importée.','ok');};
   document.getElementById('sh-proxy').onchange=function(e){proxyBase=e.target.value;};
+  document.getElementById('sh-route').onclick=function(e){
+    var b=e.target.closest('button');if(!b)return;
+    route=b.getAttribute('data-r');
+    Array.prototype.forEach.call(document.querySelectorAll('#sh-route button'),function(x){x.classList.toggle('on',x===b);});
+  };
   document.getElementById('sh-mode').onclick=function(e){
     var b=e.target.closest('button');if(!b)return;
-    mode=b.getAttribute('data-m');
-    Array.prototype.forEach.call(document.querySelectorAll('#sh-mode button'),function(x){x.classList.toggle('on',x===b);});
-    estimate();
+    mode=b.getAttribute('data-m');syncMode();estimate();
   };
   document.getElementById('sh-groups').onclick=function(e){
     var b=e.target.closest('.sh-gchip');if(!b)return;
@@ -759,6 +823,8 @@
   };
   document.getElementById('sh-gall').onclick=function(){Object.keys(groupsOn).forEach(function(k){groupsOn[k]=true;});Array.prototype.forEach.call(document.querySelectorAll('.sh-gchip'),function(b){b.classList.add('on');});estimate();};
   document.getElementById('sh-gnone').onclick=function(){Object.keys(groupsOn).forEach(function(k){groupsOn[k]=false;});Array.prototype.forEach.call(document.querySelectorAll('.sh-gchip'),function(b){b.classList.remove('on');});estimate();};
+  document.getElementById('sh-tall').onclick=function(){templates.forEach(function(t){t.on=true;});renderTemplates();estimate();};
+  document.getElementById('sh-tnone').onclick=function(){templates.forEach(function(t){t.on=false;});renderTemplates();estimate();};
   document.getElementById('sh-sep0').onchange=function(e){opt.seps['']=e.target.checked;estimate();};
   document.getElementById('sh-sep1').onchange=function(e){opt.seps['-']=e.target.checked;estimate();};
   document.getElementById('sh-sep2').onchange=function(e){opt.seps['_']=e.target.checked;estimate();};
