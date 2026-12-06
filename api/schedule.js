@@ -17,6 +17,25 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'DELETE') {
+    // 🗑 NOUVEAU : supprimer un fichier publié (mp4 dans une Release GitHub)
+    if (req.query.asset) {
+      const del = await fetch(`https://api.github.com/repos/${REPO}/releases/assets/${req.query.asset}`, { method: 'DELETE', headers: H });
+      if (del.status !== 204) return res.status(502).json({ error: 'Suppression GitHub refusée (' + del.status + ')' });
+      // Si la Release est vide après ça, on la supprime aussi (avec son étiquette/tag)
+      const rel = req.query.release;
+      if (rel) {
+        const rr = await fetch(`https://api.github.com/repos/${REPO}/releases/${rel}`, { headers: H });
+        if (rr.ok) {
+          const rj = await rr.json();
+          if (!(rj.assets || []).length) {
+            await fetch(`https://api.github.com/repos/${REPO}/releases/${rel}`, { method: 'DELETE', headers: H });
+            if (rj.tag_name) await fetch(`https://api.github.com/repos/${REPO}/git/refs/tags/${encodeURIComponent(rj.tag_name)}`, { method: 'DELETE', headers: H });
+          }
+        }
+      }
+      return res.status(200).json({ ok: true });
+    }
+    // (existant) annuler un enregistrement en cours
     const id = req.query.run;
     if (!id) return res.status(400).json({ error: 'run requis' });
     const r = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${id}/cancel`, { method: 'POST', headers: H });
