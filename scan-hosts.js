@@ -1,18 +1,48 @@
-/* 📡 TeslaTV — Scan par host pour generateur.html.
-   Détecte les URLs m3u8 et les hosts présents dans la page, propose les edges
-   Redge (r, n-2-1, n-2-2, n-5-1, n-5-2) et les hosts SFR, puis teste chaque
-   chaîne sur chaque host coché via /api/proxy. Export JSON des flux trouvés. */
+/* 📡 TeslaTV — Scan par host v3 : dictionnaire FR + moteur de variantes.
+   1) URLs connues (page / gist / import)  2) Dictionnaire ~200 chaînes FR dont
+   l'écriture est déclinée en variantes (séparateurs, casse, préfixe observé),
+   testées sur chaque host coché via /api/proxy. Arrêt à la première trouvaille,
+   export JSON des flux vivants. */
 (function(){
   'use strict';
   if(window.__shLoaded)return;window.__shLoaded=1;
 
   var EDGES=['r','n-2-1','n-2-2','n-5-1','n-5-2'];
-  var seeds=[],patterns=[],hosts=[],manual=[],results=[];
-  var running=false,stopFlag=false,queue=[],active=0,done=0,total=0,ctrls=[];
-  var CONC=4,TIMEOUT=10000,expand=true,onlyOk=false;
+  var seeds=[],channels=[],hosts=[],manual=[],results=[],learned=[];
+  var running=false,stopFlag=false,queue=[],active=0,done=0,total=0,ctrls=[],foundSet={},skipped=0;
+  var CONC=6,TIMEOUT=8000,CAP=5000,expand=true,onlyOk=false,chQuery='';
+  var mode='both';
+  var opt={seps:{'':true,'-':true,'_':true},cases:'both',aliases:true,prefixAll:false,firstHit:true};
+  var groupsOn={tnt:true,news:true,sport:true,canal:true,cine:true,jeunesse:true,docs:true,musique:true,life:true,regions:true};
   var proxyBase=location.origin+'/api/proxy?url=';
   if(location.hostname.endsWith('github.io'))proxyBase='https://teslatv01.vercel.app/api/proxy?url=';
   var hlsInst=null;
+  var SRC={json:{l:'JSON',c:'#00d9ff'},champ:{l:'Champ',c:'#2fe6a7'},attribut:{l:'Attribut',c:'#ffb700'},texte:{l:'Texte',c:'#8b93a7'},gist:{l:'Gist',c:'#c084fc'},import:{l:'Import',c:'#ff7ab8'}};
+  var GROUPS={tnt:'TNT & généralistes',news:'Info',sport:'Sport',canal:'Canal+ / OCS',cine:'Cinéma & séries',jeunesse:'Jeunesse',docs:'Découverte',musique:'Musique',life:'Lifestyle',regions:'Régionaux'};
+
+  var DICO_RAW=[
+'TF1|tnt|tf1','France 2|tnt|f2,france2','France 3|tnt|f3,france3','France 4|tnt|f4','France 5|tnt|f5','M6|tnt|m6','Arte|tnt|arte','C8|tnt|c8,d8','W9|tnt|w9','TMC|tnt|tmc','TFX|tnt|tfx,nt1','NRJ 12|tnt|nrj12','CStar|tnt|cstar,d17','Gulli|tnt|gulli','TF1 Séries Films|tnt|tf1seriesfilms,hd1',"L'Équipe|tnt|lequipe,lequipe21,equipe21",'6ter|tnt|6ter','RMC Story|tnt|rmcstory,numero23','RMC Découverte|tnt|rmcdecouverte','Chérie 25|tnt|cherie25','LCI|tnt|lci','CNews|tnt|cnews,itele','BFM TV|tnt|bfmtv,bfm','Franceinfo|tnt|franceinfo','LCP|tnt|lcp','TV5 Monde|tnt|tv5monde,tv5','Paris Première|tnt|parispremiere','RTL9|tnt|rtl9','Teva|tnt|teva','TV Breizh|tnt|tvbreizh','AB1|tnt|ab1','AB3|tnt|ab3','Kto|tnt|kto',
+'BFM Business|news|bfmbusiness','BFM Paris|news|bfmparis','BFM Lyon|news|bfmlyon','BFM Marseille|news|bfmmarseille','BFM Lille|news|bfmlille','BFM Grand Littoral|news|bfmgrandlittoral','BFM Normandie|news|bfmnormandie','BFM Alsace|news|bfmalsace','BFM Toulouse|news|bfmtoulouse','BFM Bordeaux|news|bfmbordeaux','Euronews|news|euronews','France 24|news|france24','Public Sénat|news|publicsenat','i24news|news|i24,i24news','TV5 Monde Info|news|tv5mondeinfo','France 24 English|news|france24english',
+'beIN Sports 1|sport|beinsports1,bein1','beIN Sports 2|sport|beinsports2,bein2','beIN Sports 3|sport|beinsports3,bein3','beIN Sports Max 1|sport|beinsportsmax1,beinmax1','beIN Sports Max 2|sport|beinsportsmax2,beinmax2','RMC Sport 1|sport|rmcsport1','RMC Sport 2|sport|rmcsport2','RMC Sport 3|sport|rmcsport3','RMC Sport 4|sport|rmcsport4','Eurosport 1|sport|eurosport1','Eurosport 2|sport|eurosport2','Canal+ Sport|sport|canalplussport','Canal+ Premier League|sport|canalpluspremierleague','Foot+|sport|footplus','Rugby+|sport|rugbyplus','Golf+|sport|golfplus','Automoto|sport|automoto','Sport en France|sport|sportenfrance','Infosport+|sport|infosport','OL TV|sport|oltv','Multisports 1|sport|multisports1','Multisports 2|sport|multisports2',
+'Canal+|canal|canalplus,cplus,canal','Canal+ Cinéma|canal|canalpluscinema','Canal+ Séries|canal|canalplusseries','Canal+ Family|canal|canalplusfamily','Canal+ Docs|canal|canalplusdocs','Canal+ Grand Écran|canal|canalplusgrandecran','Canal+ Premier|canal|canalpluspremier','Ciné+ Premier|canal|cinepremier,cinepluspremier','Ciné+ Frisson|canal|cinefrisson','Ciné+ Émotion|canal|cineemotion','Ciné+ Famiz|canal|cinefamiz','Ciné+ Club|canal|cineclub','Ciné+ Classic|canal|cineclassic','OCS Max|canal|ocsmax','OCS City|canal|ocscity','OCS Choc|canal|ocschoc','OCS Geants|canal|ocsgeants','OCS Pulp|canal|ocspulp','Ciné+ OCS|canal|cineocs',
+'Action|cine|action','Paramount Channel|cine|paramount','TCM|cine|tcm','Warner TV|cine|warnertv','Polar+|cine|polarplus','Série Club|cine|serieclub','13e Rue|cine|13erue','Syfy|cine|syfy','Comedy Central|cine|comedycentral','BET|cine|bet','MTV|cine|mtv','Novelas TV|cine|novelas','Nollywood TV|cine|nollywood','A+|cine|aplus','Zee Magic|cine|zeemagic','Altice Studio|cine|alticestudio','DreamWorks|cine|dreamworks',
+'Piwi+|jeunesse|piwiplus,piwi','Télétoon+|jeunesse|teletoonplus,teletoon','Nickelodeon|jeunesse|nickelodeon,nick','Nickelodeon Junior|jeunesse|nickelodeonjunior,nickjr','Nickelodeon Teen|jeunesse|nickelodeonteen','Disney Channel|jeunesse|disneychannel,disney','Disney Junior|jeunesse|disneyjunior','Disney XD|jeunesse|disneyxd','Cartoon Network|jeunesse|cartoonnetwork','Boomerang|jeunesse|boomerang','Canal J|jeunesse|canalj','Tiji|jeunesse|tiji','Baby TV|jeunesse|babytv','Boing|jeunesse|boing','Toonami|jeunesse|toonami','Mangas|jeunesse|mangas','Gong|jeunesse|gong','Game One|jeunesse|gameone','J-One|jeunesse|jone',
+'Planète+|docs|planeteplus','Planète+ A&E|docs|planeteplusae','Planète+ Crime|docs|planetepluscrime','National Geographic|docs|nationalgeographic,natgeo','Nat Geo Wild|docs|natgeowild','Discovery Channel|docs|discoverychannel,discovery','Discovery Science|docs|discoveryscience','Discovery Investigation|docs|discoveryinvestigation','Science & Vie TV|docs|sciencevie,scienceetvie',"Toute l'Histoire|docs|toutelhistoire",'Histoire TV|docs|histoire','Animaux|docs|animaux','Ushuaïa TV|docs|ushuaia','Crime District|docs|crimedistrict','Trek|docs|trek','MyZen TV|docs|myzen','Museum TV|docs|museum','Campagnes TV|docs|campagnes','Seasons|docs|seasons','Voyage|docs|voyage',
+'M6 Music|musique|m6music','NRJ Hits|musique|nrjhits','Trace Urban|musique|traceurban','Trace Latina|musique|tracelatina','Trace Caribbean|musique|tracecaribbean','MCM|musique|mcm','MCM Top|musique|mcmtop','RFM TV|musique|rfmtv','Melody|musique|melody','Mezzo|musique|mezzo','Mezzo Live|musique|mezzolive','DJAZ|musique|djaz','Clubbing TV|musique|clubbing','MTV Hits|musique|mtvhits','CStar Hits|musique|cstarhits',
+'My Cuisine|life|mycuisine','Demain TV|life|demain','Lux TV|life|lux',"Men's Up TV|life|mensup",'Fashion TV|life|fashion','Luxe TV|life|luxe','Moods|life|moods','Stingray Classica|life|stingrayclassica','Stingray Djazz|life|stingraydjazz','Stingray Brava|life|stingraybrava','Qwest TV|life|qwest','Culturebox|life|culturebox','France TV Slash|life|francetvslash,slash','France TV Séries|life|francetvseries','ADN|life|adn','Crunchyroll|life|crunchyroll',
+'France 3 Alpes|regions|france3alpes','France 3 Alsace|regions|france3alsace','France 3 Aquitaine|regions|france3aquitaine','France 3 Auvergne|regions|france3auvergne','France 3 Basse-Normandie|regions|france3bassenormandie','France 3 Bourgogne|regions|france3bourgogne','France 3 Bretagne|regions|france3bretagne','France 3 Centre-Val de Loire|regions|france3centre','France 3 Champagne-Ardenne|regions|france3champagne','France 3 Corse Via Stella|regions|viastella,france3corse',"France 3 Côte d'Azur|regions|france3cotedazur",'France 3 Franche-Comté|regions|france3franchecomte','France 3 Haute-Normandie|regions|france3hautenormandie','France 3 Languedoc-Roussillon|regions|france3languedoc','France 3 Limousin|regions|france3limousin','France 3 Lorraine|regions|france3lorraine','France 3 Midi-Pyrénées|regions|france3midipyrenees','France 3 Nord-Pas-de-Calais|regions|france3nord','France 3 Paris Île-de-France|regions|france3paris','France 3 Pays de la Loire|regions|france3paysdelaloire','France 3 Picardie|regions|france3picardie','France 3 Poitou-Charentes|regions|france3poitou','France 3 Provence-Alpes|regions|france3provence','France 3 Rhône-Alpes|regions|france3rhone','France 3 Nouvelle-Aquitaine|regions|france3nouvelleaquitaine','France 3 Occitanie|regions|france3occitanie','France 3 Grand Est|regions|france3grandest','NoA|regions|noa','Via Occitanie|regions|viaoccitanie','TV7 Bordeaux|regions|tv7bordeaux','Télénantes|regions|telenantes','TV Tours|regions|tvtours','Canal 32|regions|canal32','Tébéo|regions|tebeo','TéléGrenoble|regions|telegrenoble','8 Mont-Blanc|regions|8montblanc','Wéo|regions|weo','Grand Lille TV|regions|grandlille','ViaMirabelle|regions|viamirabelle'
+  ];
+  function deacc(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function norm(s){return deacc(s).toLowerCase().replace(/\+/g,'plus').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'');}
+  function words(s){return deacc(s).toLowerCase().replace(/\+/g,' plus ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);}
+  function escReg(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+  var DICO=DICO_RAW.map(function(l,i){
+    var p=l.split('|'),al=(p[2]||'').split(',').filter(Boolean);
+    var wa=[words(p[0])].concat(al.map(function(a){return [norm(a)];}));
+    return {i:i,name:p[0],group:p[1],wa:wa,slug:norm(p[0])};
+  });
+  var DEF_TPL=['/hls/{n}/index.m3u8','/{n}/master.m3u8','/live/{n}/index.m3u8','/out/v1/{n}/index.m3u8'];
+  var templates=[];
 
   if(!document.getElementById('sh-fonts')){
     var f=document.createElement('link');f.id='sh-fonts';f.rel='stylesheet';
@@ -24,11 +54,11 @@
 #sh-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:99990;display:flex;align-items:center;gap:9px;padding:13px 18px;border-radius:999px;border:1px solid rgba(0,217,255,.5);background:linear-gradient(135deg,rgba(0,217,255,.18),rgba(21,27,43,.95));color:#33e3ff;font-family:'Inter',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 24px rgba(0,217,255,.25);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .15s ease,box-shadow .15s ease;}
 #sh-fab:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 34px rgba(0,217,255,.4);}
 #sh-fab:active{transform:scale(.96);}
-#sh-fab .sh-radar{width:10px;height:10px;border-radius:50%;background:#00d9ff;box-shadow:0 0 0 0 rgba(0,217,255,.6);animation:sh-ping 1.8s ease-out infinite;}
+#sh-fab .sh-radar{width:10px;height:10px;border-radius:50%;background:#00d9ff;animation:sh-ping 1.8s ease-out infinite;}
 @keyframes sh-ping{0%{box-shadow:0 0 0 0 rgba(0,217,255,.55);}100%{box-shadow:0 0 0 12px rgba(0,217,255,0);}}
 #sh-overlay{position:fixed;inset:0;z-index:99991;display:none;flex-direction:column;background:rgba(4,7,14,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
 #sh-overlay.open{display:flex;}
-.sh-panel{display:flex;flex-direction:column;width:min(1180px,100%);height:100%;margin:0 auto;background:linear-gradient(180deg,#101625,#0a0e17);border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07);}
+.sh-panel{display:flex;flex-direction:column;width:min(1280px,100%);height:100%;margin:0 auto;background:linear-gradient(180deg,#101625,#0a0e17);border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07);}
 .sh-head{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,#1a2234,#141b2c);}
 .sh-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;background:linear-gradient(90deg,#fff,#00d9ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
 .sh-sub{font-size:.75rem;color:#8b93a7;}
@@ -36,6 +66,7 @@
 .sh-x:hover{background:rgba(255,59,59,.15);border-color:rgba(255,59,59,.5);color:#ff5c5c;}
 .sh-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.07);}
 .sh-chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(0,217,255,.3);background:rgba(0,217,255,.07);color:#33e3ff;font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;}
+.sh-chip.green{border-color:rgba(47,230,167,.4);background:rgba(47,230,167,.08);color:#2fe6a7;}
 .sh-btn{min-height:40px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#c6cbd9;font-family:'Inter',sans-serif;font-weight:700;font-size:.84rem;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:7px;}
 .sh-btn:hover{background:rgba(255,255,255,.1);color:#fff;}
 .sh-btn:active{transform:scale(.96);}
@@ -46,27 +77,55 @@
 .sh-btn.ok{border-color:rgba(47,230,167,.45);color:#2fe6a7;background:rgba(47,230,167,.08);}
 .sh-prog{flex:1 1 160px;min-width:140px;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;}
 .sh-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00d9ff,#2fe6a7);box-shadow:0 0 10px rgba(0,217,255,.5);transition:width .25s ease;}
-.sh-ptxt{font-size:.74rem;color:#8b93a7;font-variant-numeric:tabular-nums;min-width:110px;}
+.sh-ptxt{font-size:.74rem;color:#8b93a7;font-variant-numeric:tabular-nums;min-width:120px;}
 .sh-body{flex:1;display:flex;min-height:0;}
-.sh-left{width:320px;flex:none;overflow-y:auto;padding:14px;border-right:1px solid rgba(255,255,255,.07);}
+.sh-left{width:390px;flex:none;overflow-y:auto;padding:14px;border-right:1px solid rgba(255,255,255,.07);}
 .sh-right{flex:1;overflow-y:auto;padding:14px;}
 .sh-left::-webkit-scrollbar,.sh-right::-webkit-scrollbar,.sh-paste::-webkit-scrollbar{width:8px;}
 .sh-left::-webkit-scrollbar-thumb,.sh-right::-webkit-scrollbar-thumb,.sh-paste::-webkit-scrollbar-thumb{background:rgba(0,217,255,.3);border-radius:4px;}
+.sh-left::-webkit-scrollbar-thumb:hover,.sh-right::-webkit-scrollbar-thumb:hover{background:rgba(0,217,255,.5);}
 .sh-left::-webkit-scrollbar-track,.sh-right::-webkit-scrollbar-track{background:rgba(255,255,255,.03);}
-.sh-h{font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;color:#8b93a7;text-transform:uppercase;letter-spacing:.08em;margin:14px 4px 8px;}
+.sh-h{font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;color:#8b93a7;text-transform:uppercase;letter-spacing:.08em;margin:16px 4px 8px;display:flex;align-items:center;gap:8px;}
 .sh-h:first-child{margin-top:0;}
-.sh-host{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);margin-bottom:7px;cursor:pointer;transition:all .15s ease;}
-.sh-host:hover{border-color:rgba(0,217,255,.4);background:rgba(0,217,255,.06);}
-.sh-host input{accent-color:#00d9ff;width:17px;height:17px;flex:none;cursor:pointer;}
-.sh-host-n{font-size:.8rem;font-weight:600;color:#e7ebf5;word-break:break-all;line-height:1.3;}
-.sh-host-g{font-size:.64rem;color:#33e3ff;background:rgba(0,217,255,.1);border:1px solid rgba(0,217,255,.25);padding:2px 7px;border-radius:999px;margin-left:auto;flex:none;}
+.sh-h .sh-mini-act{margin-left:auto;display:flex;gap:5px;}
+.sh-link{border:none;background:none;color:#33e3ff;font-size:.68rem;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px;font-family:'Inter',sans-serif;}
+.sh-link:hover{background:rgba(0,217,255,.12);}
+.sh-seg{display:flex;gap:6px;margin-bottom:10px;}
+.sh-seg button{flex:1;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#8b93a7;font-family:'Inter',sans-serif;font-weight:700;font-size:.74rem;cursor:pointer;transition:all .15s ease;}
+.sh-seg button.on{background:rgba(0,217,255,.14);border-color:rgba(0,217,255,.5);color:#33e3ff;box-shadow:0 0 12px rgba(0,217,255,.2);}
+.sh-grids{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.sh-gchip{padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#8b93a7;font-size:.7rem;font-weight:700;cursor:pointer;transition:all .15s ease;font-variant-numeric:tabular-nums;}
+.sh-gchip.on{border-color:rgba(192,132,252,.55);background:rgba(192,132,252,.12);color:#c084fc;}
+.sh-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);margin-bottom:8px;}
+.sh-ctl label{display:flex;align-items:center;gap:6px;font-size:.72rem;color:#c6cbd9;font-weight:600;cursor:pointer;}
+.sh-ctl input[type=checkbox]{accent-color:#00d9ff;width:15px;height:15px;cursor:pointer;}
+.sh-ctl select{background:rgba(5,9,17,.8);border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#fff;font-size:.72rem;padding:5px 8px;font-family:'Inter',sans-serif;}
+.sh-ctl select:focus{outline:none;border-color:#00d9ff;}
+.sh-slider{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);margin-bottom:8px;}
+.sh-slider span{font-size:.72rem;color:#8b93a7;font-weight:600;min-width:74px;}
+.sh-slider input[type=range]{flex:1;accent-color:#00d9ff;height:4px;cursor:pointer;}
+.sh-slider b{font-size:.74rem;color:#33e3ff;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;}
+.sh-tpl{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);margin-bottom:5px;}
+.sh-tpl input{accent-color:#00d9ff;width:15px;height:15px;flex:none;cursor:pointer;}
+.sh-tpl code{flex:1;min-width:0;font-size:.68rem;color:#c6cbd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;}
+.sh-tpl .sh-lb{flex:none;font-size:.6rem;font-weight:700;color:#2fe6a7;background:rgba(47,230,167,.1);border:1px solid rgba(47,230,167,.3);padding:2px 6px;border-radius:999px;}
+.sh-host,.sh-ch{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);margin-bottom:6px;cursor:pointer;transition:all .15s ease;}
+.sh-host:hover,.sh-ch:hover{border-color:rgba(0,217,255,.4);background:rgba(0,217,255,.06);}
+.sh-host input,.sh-ch input{accent-color:#00d9ff;width:16px;height:16px;flex:none;cursor:pointer;}
+.sh-host-n{font-size:.78rem;font-weight:600;color:#e7ebf5;word-break:break-all;line-height:1.3;}
+.sh-host-g{font-size:.62rem;color:#33e3ff;background:rgba(0,217,255,.1);border:1px solid rgba(0,217,255,.25);padding:2px 7px;border-radius:999px;margin-left:auto;flex:none;}
+.sh-ch-info{flex:1;min-width:0;}
+.sh-ch-n{font-size:.8rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sh-ch-p{font-size:.64rem;color:#8b93a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+.sh-src{flex:none;font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:999px;border:1px solid;}
+.sh-search{width:100%;background:rgba(5,9,17,.7);border:1px solid rgba(255,255,255,.14);border-radius:10px;color:#fff;font-size:.78rem;padding:8px 11px;font-family:'Inter',sans-serif;margin-bottom:8px;}
+.sh-search:focus{outline:none;border-color:#00d9ff;box-shadow:0 0 0 3px rgba(0,217,255,.12);}
 .sh-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);margin-bottom:7px;}
 .sh-row.ok{border-color:rgba(47,230,167,.35);background:rgba(47,230,167,.05);}
-.sh-row.ko{opacity:.6;}
+.sh-row.ko{opacity:.55;}
 .sh-dot{width:9px;height:9px;border-radius:50%;flex:none;}
 .sh-row.ok .sh-dot{background:#2fe6a7;box-shadow:0 0 10px rgba(47,230,167,.6);}
 .sh-row.ko .sh-dot{background:#ff3b3b;}
-.sh-row.wait .sh-dot{background:#ffb700;animation:sh-ping 1.2s ease-out infinite;}
 .sh-info{flex:1;min-width:0;}
 .sh-name{font-size:.85rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .sh-url{font-size:.68rem;color:#8b93a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
@@ -78,18 +137,17 @@
 .sh-group-h{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;color:#fff;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.08);}
 .sh-group-c{font-size:.72rem;color:#2fe6a7;font-weight:700;}
 .sh-group-t{font-size:.72rem;color:#8b93a7;font-weight:400;}
-#sh-results.sh-only-ok .sh-row.ko,#sh-results.sh-only-ok .sh-row.wait{display:none;}
-.sh-empty{padding:34px 20px;text-align:center;color:#8b93a7;font-size:.85rem;line-height:1.6;}
-.sh-paste{width:100%;min-height:84px;resize:vertical;background:rgba(5,9,17,.7);border:1px solid rgba(0,217,255,.25);border-radius:12px;color:#fff;font-family:'Inter',sans-serif;font-size:.8rem;padding:11px 12px;}
+#sh-results.sh-only-ok .sh-row.ko{display:none;}
+.sh-empty{padding:26px 18px;text-align:center;color:#8b93a7;font-size:.82rem;line-height:1.6;}
+.sh-paste{width:100%;min-height:64px;resize:vertical;background:rgba(5,9,17,.7);border:1px solid rgba(0,217,255,.25);border-radius:12px;color:#fff;font-family:ui-monospace,monospace;font-size:.7rem;padding:10px 12px;}
 .sh-paste:focus{outline:none;border-color:#00d9ff;box-shadow:0 0 0 3px rgba(0,217,255,.14);}
 .sh-add{display:flex;gap:8px;margin-top:8px;}
-.sh-add input{flex:1;min-width:0;background:rgba(5,9,17,.7);border:1px solid rgba(255,255,255,.14);border-radius:11px;color:#fff;font-size:.8rem;padding:10px 12px;font-family:'Inter',sans-serif;}
+.sh-add input{flex:1;min-width:0;background:rgba(5,9,17,.7);border:1px solid rgba(255,255,255,.14);border-radius:11px;color:#fff;font-size:.78rem;padding:9px 12px;font-family:'Inter',sans-serif;}
 .sh-add input:focus{outline:none;border-color:#00d9ff;}
 .sh-set{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px;border-top:1px solid rgba(255,255,255,.07);font-size:.72rem;color:#8b93a7;}
 .sh-set input{background:rgba(5,9,17,.7);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#c6cbd9;font-size:.72rem;padding:6px 8px;font-family:'Inter',sans-serif;}
 .sh-set input:focus{outline:none;border-color:#00d9ff;}
 .sh-set .sh-p{flex:1;min-width:200px;}
-.sh-set .sh-n{width:64px;}
 .sh-note{color:#ffb700;}
 #sh-toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:99995;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(440px,calc(100vw - 28px));pointer-events:none;}
 .sh-toast{pointer-events:auto;display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;background:linear-gradient(160deg,rgba(30,39,56,.97),rgba(13,17,28,.98));border:1px solid rgba(0,217,255,.35);box-shadow:0 14px 44px rgba(0,0,0,.55);color:#fff;font-size:.85rem;font-weight:600;opacity:0;transform:translateY(14px);transition:all .28s cubic-bezier(.2,.9,.3,1.2);}
@@ -103,8 +161,8 @@
 .sh-phead{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#141b2c;border-bottom:1px solid rgba(255,255,255,.08);}
 .sh-ptitle{flex:1;min-width:0;font-weight:700;font-size:.88rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #sh-video{width:100%;max-height:70vh;background:#000;display:block;}
-@media (max-width:820px){.sh-body{flex-direction:column;}.sh-left{width:100%;max-height:38%;border-right:none;border-bottom:1px solid rgba(255,255,255,.07);}}
-@media (prefers-reduced-motion:reduce){#sh-fab .sh-radar,.sh-row.wait .sh-dot{animation:none;}.sh-toast,.sh-prog i{transition:none;}}
+@media (max-width:900px){.sh-body{flex-direction:column;}.sh-left{width:100%;max-height:46%;border-right:none;border-bottom:1px solid rgba(255,255,255,.07);}}
+@media (prefers-reduced-motion:reduce){#sh-fab .sh-radar{animation:none;}.sh-toast,.sh-prog i{transition:none;}}
 `;
   var st=document.createElement('style');st.id='sh-style';st.textContent=CSS;document.head.appendChild(st);
 
@@ -117,8 +175,6 @@
     requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.add('in');});});
     setTimeout(function(){t.classList.remove('in');t.classList.add('out');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},280);},3200);
   }
-
-  /* ---------- détection ---------- */
   function nameFromUrl(u){
     try{
       var p=new URL(u).pathname,seg=p.split('/').filter(Boolean);
@@ -128,39 +184,133 @@
       return s||new URL(u).hostname;
     }catch(e){return u;}
   }
-  function harvest(){
-    var names={};
-    document.querySelectorAll('textarea').forEach(function(el){
-      if(el.closest('#sh-overlay'))return;
-      try{var j=JSON.parse(el.value);var arr=Array.isArray(j)?j:(j&&j.channels)||[];
-        arr.forEach(function(c){if(c&&c.url&&c.name)names[c.url]=c.name;});}catch(e){}
+  function extractUrls(txt){
+    var re=/https?:\/\/[^\s"'<>]+?\.m3u8(?:\?[^\s"'<>]*)?/gi,m,out=[];
+    while((m=re.exec(txt)))out.push(m[0].replace(/[)\],;]+$/,''));
+    return out;
+  }
+
+  /* ---------- apprentissage des templates + style ---------- */
+  function learnTemplates(){
+    learned=[];var seen={};
+    seeds.forEach(function(s){
+      var segs=s.path.split('?')[0].split('/').filter(Boolean);
+      var matched=null;
+      for(var i=0;i<segs.length&&!matched;i++){
+        for(var d=0;d<DICO.length;d++){
+          for(var w=0;w<DICO[d].wa.length;w++){
+            var pat=DICO[d].wa[w].map(escReg).join('[\\s_\\-]*');
+            var m=segs[i].match(new RegExp('^(.*?)('+pat+')(.*)$','i'));
+            if(m&&m[2]){
+              var core=m[2];
+              matched={idx:i,style:{prefix:m[1],suffix:m[3],sep:core.indexOf('_')>=0?'_':(core.indexOf('-')>=0?'-':''),cas:core===core.toUpperCase()?'upper':'lower'}};
+              break;
+            }
+          }
+          if(matched)break;
+        }
+      }
+      var tpl,style=null;
+      if(matched){
+        var rep=segs.slice();rep[matched.idx]='{n}';
+        tpl='/'+rep.join('/')+(s.path.indexOf('?')>=0?s.path.slice(s.path.indexOf('?')):'');
+        style=matched.style;
+      }else{
+        var rep2=segs.slice();
+        var ni=rep2.length-1;
+        if(/index\.m3u8$/i.test(rep2[ni])&&ni>0)ni--;
+        rep2[ni]='{n}';
+        tpl='/'+rep2.join('/')+(s.path.indexOf('?')>=0?s.path.slice(s.path.indexOf('?')):'');
+      }
+      if(!seen[tpl]){seen[tpl]=1;learned.push({tpl:tpl,style:style,on:true,learned:true});}
     });
-    var parts=[];
-    document.querySelectorAll('textarea,input,pre,code,[contenteditable]').forEach(function(el){
-      if(el.closest('#sh-overlay'))return;
-      parts.push(el.value||el.textContent||'');
+    templates=learned.concat(DEF_TPL.map(function(t){return {tpl:t,style:null,on:true,learned:false};}));
+    renderTemplates();
+  }
+  function renderTemplates(){
+    var box=document.getElementById('sh-tpls');if(!box)return;
+    box.innerHTML='';
+    templates.forEach(function(t){
+      var row=document.createElement('label');row.className='sh-tpl';
+      var cb=document.createElement('input');cb.type='checkbox';cb.checked=t.on;
+      cb.onchange=function(){t.on=cb.checked;estimate();};
+      var code=document.createElement('code');code.textContent=t.tpl;code.title=t.tpl;
+      row.appendChild(cb);row.appendChild(code);
+      if(t.learned){var lb=document.createElement('span');lb.className='sh-lb';lb.textContent='appris';row.appendChild(lb);}
+      box.appendChild(row);
     });
-    Array.prototype.forEach.call(document.body.childNodes,function(n){
-      if(n.id==='sh-overlay'||n.id==='sh-fab'||n.id==='sh-toasts'||n.id==='sh-player')return;
-      parts.push(n.innerText||n.textContent||'');
+  }
+
+  /* ---------- variantes ---------- */
+  function writingsFor(entry,style){
+    var out=[],seen={};
+    function push(w){if(w&&!seen[w]){seen[w]=1;out.push(w);}}
+    function applyCase(b,c){return c==='upper'?b.toUpperCase():b;}
+    if(style){
+      entry.wa.forEach(function(wa){push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);});
+    }
+    var seps=Object.keys(opt.seps).filter(function(k){return opt.seps[k];});
+    var cases=opt.cases==='both'?['lower','upper']:[opt.cases];
+    var arrays=opt.aliases?entry.wa:[entry.wa[0]];
+    arrays.forEach(function(wa){
+      seps.forEach(function(sp){cases.forEach(function(c){push(applyCase(wa.join(sp),c));});});
     });
-    var txt=parts.join('\n').replace(/\\\//g,'/');
-    var re=/https?:\/\/[^\s"'<>]+?\.m3u8(?:\?[^\s"'<>]*)?/gi,m,seen={},out=[];
-    while((m=re.exec(txt))){
-      var u=m[0].replace(/[)\],;]+$/,'');
-      if(seen[u])continue;seen[u]=1;
+    if(opt.prefixAll&&learned.length&&learned[0].style&&learned[0].style.prefix){
+      var pre=learned[0].style.prefix;
+      out.slice().forEach(function(w){if(w.indexOf(pre)!==0)push(pre+w);});
+    }
+    return out;
+  }
+
+  /* ---------- détection URLs connues ---------- */
+  function harvest(extraText,extraSrc){
+    var found={},prio={json:4,champ:3,attribut:2,texte:1,gist:5,import:5};
+    function add(u,name,src){
       try{
-        var uu=new URL(u);
-        out.push({url:u,host:uu.hostname,path:uu.pathname+uu.search,name:names[u]||nameFromUrl(u)});
+        var uu=new URL(u),prev=found[u];
+        if(!prev||prio[src]>prio[prev.src]||(name&&prio[src]>=prio[prev.src]&&name!==nameFromUrl(u))){
+          found[u]={url:u,host:uu.hostname,path:uu.pathname+uu.search,name:name||nameFromUrl(u),src:src};
+        }
       }catch(e){}
     }
-    seeds=out;
-    var pseen={};patterns=[];
-    seeds.forEach(function(s){if(!pseen[s.path]){pseen[s.path]=1;patterns.push({path:s.path,name:s.name});}});
-    buildHosts();renderHosts();stats();
+    function inOurs(el){return el.closest&&(el.closest('#sh-overlay')||el.closest('#sh-player'));}
+    document.querySelectorAll('textarea').forEach(function(el){
+      if(inOurs(el))return;
+      try{var j=JSON.parse(el.value);var arr=Array.isArray(j)?j:(j&&j.channels)||[];
+        arr.forEach(function(c){if(c&&c.url&&c.name)add(c.url,c.name,'json');});}catch(e){}
+    });
+    document.querySelectorAll('textarea,input,pre,code,[contenteditable]').forEach(function(el){
+      if(inOurs(el))return;
+      extractUrls((el.value||el.textContent||'').replace(/\\\//g,'/')).forEach(function(u){add(u,null,'champ');});
+    });
+    document.querySelectorAll('a[href],[data-url],[data-src],source[src],video[src],option[value]').forEach(function(el){
+      if(inOurs(el))return;
+      var v=el.getAttribute('href')||el.getAttribute('data-url')||el.getAttribute('data-src')||el.getAttribute('src')||el.getAttribute('value')||'';
+      var label=(el.textContent||'').trim();
+      if(label.length>60||label.indexOf('http')>=0)label='';
+      extractUrls(v.replace(/\\\//g,'/')).forEach(function(u){add(u,label||null,'attribut');});
+    });
+    var bt='';
+    Array.prototype.forEach.call(document.body.childNodes,function(n){
+      if(n.id==='sh-overlay'||n.id==='sh-fab'||n.id==='sh-toasts'||n.id==='sh-player')return;
+      bt+=(n.innerText||n.textContent||'')+'\n';
+    });
+    extractUrls(bt.replace(/\\\//g,'/')).forEach(function(u){add(u,null,'texte');});
+    if(extraText){
+      extractUrls(extraText.replace(/\\\//g,'/')).forEach(function(u){add(u,null,extraSrc||'import');});
+      if(extraSrc==='gist'){try{var j2=JSON.parse(extraText);var a2=Array.isArray(j2)?j2:(j2&&j2.channels)||[];a2.forEach(function(c){if(c&&c.url)add(c.url,c.name||null,'gist');});}catch(e){}}
+    }
+    var prevCh={};channels.forEach(function(c){prevCh[c.path]=c.included;});
+    seeds=Object.keys(found).map(function(k){return found[k];});
+    var pseen={};channels=[];
+    seeds.forEach(function(s){
+      if(pseen[s.path])return;pseen[s.path]=1;
+      channels.push({path:s.path,name:s.name,src:s.src,url:s.url,included:prevCh[s.path]!==false});
+    });
+    learnTemplates();buildHosts();renderHosts();renderChannels();estimate();
   }
   function buildHosts(){
-    var map={},originSeeds=seeds.length>0;
+    var map={};
     seeds.forEach(function(s){map[s.host]={id:s.host,group:s.host.indexOf('sfr.net')>=0?'SFR':'Détecté',expanded:false};});
     if(expand){
       seeds.forEach(function(s){
@@ -173,7 +323,7 @@
     manual.forEach(function(h){if(!map[h])map[h]={id:h,group:'Perso',expanded:false};});
     var prev={};hosts.forEach(function(h){prev[h.id]=h.checked;});
     hosts=[];
-    if(originSeeds)hosts.push({id:'__origin__',group:'Origine',expanded:false,checked:prev['__origin__']!==false});
+    if(seeds.length)hosts.push({id:'__origin__',group:'Origine',expanded:false,checked:prev['__origin__']!==false});
     Object.keys(map).sort().forEach(function(k){
       hosts.push({id:map[k].id,group:map[k].group,expanded:map[k].expanded,checked:prev[k]!==undefined?prev[k]:true});
     });
@@ -187,18 +337,90 @@
       groups[g].forEach(function(ho){
         var lab=document.createElement('label');lab.className='sh-host';
         var cb=document.createElement('input');cb.type='checkbox';cb.checked=ho.checked;
-        cb.onchange=function(){ho.checked=cb.checked;stats();};
+        cb.onchange=function(){ho.checked=cb.checked;estimate();};
         var n=document.createElement('span');n.className='sh-host-n';n.textContent=ho.id==='__origin__'?'Auto (origine)':ho.id;
-        var tag=document.createElement('span');tag.className='sh-host-g';tag.textContent=ho.id==='__origin__'?'URLs telles quelles':(ho.expanded?'edge':'host');
+        var tag=document.createElement('span');tag.className='sh-host-g';tag.textContent=ho.id==='__origin__'?'telles quelles':(ho.expanded?'edge':'host');
         lab.appendChild(cb);lab.appendChild(n);lab.appendChild(tag);box.appendChild(lab);
       });
     });
-    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host détecté. Colle des URLs m3u8 ci-dessous ou ajoute un host à la main.';box.appendChild(e);}
+    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host détecté. Ajoute un host ou charge un gist.';box.appendChild(e);}
   }
-  function stats(){
-    var sel=hosts.filter(function(h){return h.checked;}).length;
-    var est=seeds.length+(sel-(hosts.some(function(h){return h.checked&&h.id==='__origin__';})?1:0))*patterns.length;
-    document.getElementById('sh-stats').textContent=seeds.length+' URLs · '+patterns.length+' chaînes · '+hosts.length+' hosts · '+sel+' cochés · ~'+Math.max(0,est)+' tests';
+  function renderChannels(){
+    var box=document.getElementById('sh-channels');if(!box)return;
+    box.innerHTML='';
+    var list=channels.filter(function(c){return !chQuery||(c.name+' '+c.path).toLowerCase().indexOf(chQuery)>=0;});
+    document.getElementById('sh-chcount').textContent=channels.filter(function(c){return c.included;}).length+'/'+channels.length;
+    if(!list.length){var e=document.createElement('div');e.className='sh-empty';e.textContent=channels.length?'Aucune chaîne pour ce filtre.':'Aucune URL connue sur la page — le dictionnaire FR prend le relais.';box.appendChild(e);return;}
+    list.forEach(function(c){
+      var lab=document.createElement('label');lab.className='sh-ch';
+      var cb=document.createElement('input');cb.type='checkbox';cb.checked=c.included;
+      cb.onchange=function(){c.included=cb.checked;renderChannels();estimate();};
+      var info=document.createElement('div');info.className='sh-ch-info';
+      info.innerHTML='<div class="sh-ch-n">'+esc(c.name)+'</div><div class="sh-ch-p">'+esc(c.path)+'</div>';
+      var s=SRC[c.src]||SRC.texte;
+      var badge=document.createElement('span');badge.className='sh-src';badge.textContent=s.l;
+      badge.style.color=s.c;badge.style.borderColor=s.c+'55';badge.style.background=s.c+'14';
+      lab.appendChild(cb);lab.appendChild(info);lab.appendChild(badge);box.appendChild(lab);
+    });
+  }
+  function dicoEntries(){return DICO.filter(function(d){return groupsOn[d.group];});}
+  function estimate(){
+    var sel=hosts.filter(function(h){return h.checked&&h.id!=='__origin__';});
+    var tpls=templates.filter(function(t){return t.on;});
+    var entries=dicoEntries();
+    var wcount=0;entries.forEach(function(e){wcount+=writingsFor(e,tpls.length&&tpls[0].style?tpls[0].style:null).length;});
+    var avg=entries.length?wcount/entries.length:0;
+    var dicoN=Math.round(avg*tpls.length*sel.length*entries.length);
+    var knownN=(mode!=='dico')?channels.filter(function(c){return c.included;}).length*hosts.filter(function(h){return h.checked&&h.id==='__origin__';}).length:0;
+    var showDico=(mode!=='connues');
+    var est=(showDico?dicoN:0)+knownN;
+    document.getElementById('sh-stats').textContent=seeds.length+' URLs · '+DICO.length+' chaînes dico · '+sel.length+' hosts · '+tpls.length+' templates';
+    document.getElementById('sh-est').textContent='~'+est+' tests'+(est>CAP?' → plafonné à '+CAP:'');
+    document.getElementById('sh-dicocount').textContent=entries.length;
+  }
+
+  /* ---------- construction de la file (largeur d'abord) ---------- */
+  function buildQueue(){
+    queue=[];var seen={};
+    var sel=hosts.filter(function(h){return h.checked;});
+    var tpls=templates.filter(function(t){return t.on;});
+    if(mode!=='dico'){
+      var inc=channels.filter(function(c){return c.included;});
+      sel.forEach(function(h){
+        if(h.id!=='__origin__')return;
+        inc.forEach(function(c){
+          var s=seeds.filter(function(x){return x.path===c.path;})[0];
+          if(s&&!seen[s.url]){seen[s.url]=1;queue.push({url:s.url,name:c.name,host:s.host,key:null});}
+        });
+      });
+    }
+    if(mode!=='connues'){
+      var entries=dicoEntries();
+      var realHosts=sel.filter(function(h){return h.id!=='__origin__';});
+      var wr=entries.map(function(e){
+        var primary=tpls.length&&tpls[0].style?writingsFor(e,tpls[0].style):writingsFor(e,null);
+        return primary;
+      });
+      var maxR=0;wr.forEach(function(w){if(w.length>maxR)maxR=w.length;});
+      for(var r=0;r<maxR;r++){
+        for(var ei=0;ei<entries.length;ei++){
+          var w=wr[ei][r];if(!w)continue;
+          for(var hi=0;hi<realHosts.length;hi++){
+            var h=realHosts[hi];
+            for(var ti=0;ti<tpls.length;ti++){
+              var t=tpls[ti];
+              var writing=(t.style&&r===0)?writingsFor(entries[ei],t.style)[0]:w;
+              if(!writing)continue;
+              var u='https://'+h.id+t.tpl.replace('{n}',writing);
+              if(seen[u])continue;seen[u]=1;
+              queue.push({url:u,name:entries[ei].name,host:h.id,key:h.id+'|'+entries[ei].i});
+            }
+          }
+        }
+      }
+    }
+    if(queue.length>CAP)queue=queue.slice(0,CAP);
+    return queue.length;
   }
 
   /* ---------- scan ---------- */
@@ -218,43 +440,39 @@
   }
   function startScan(){
     if(running)return;
-    var sel=hosts.filter(function(h){return h.checked;});
-    if(!sel.length){toast('Coche au moins un host.','err');return;}
-    if(!patterns.length&&!seeds.length){toast('Aucune URL à tester — importe une liste.','err');return;}
-    queue=[];var seen={};
-    sel.forEach(function(h){
-      if(h.id==='__origin__'){
-        seeds.forEach(function(s){if(!seen[s.url]){seen[s.url]=1;queue.push({url:s.url,name:s.name,host:s.host});}});
-      }else{
-        patterns.slice(0,250).forEach(function(p){
-          var u='https://'+h.id+p.path;
-          if(!seen[u]){seen[u]=1;queue.push({url:u,name:p.name,host:h.id});}
-        });
-      }
-    });
-    if(!queue.length){toast('Rien à tester.','err');return;}
-    total=queue.length;done=0;active=0;results=[];stopFlag=false;running=true;ctrls=[];
+    if(!hosts.some(function(h){return h.checked;})){toast('Coche au moins un host.','err');return;}
+    var n=buildQueue();
+    if(!n){toast('Rien à tester — coche des chaînes, un groupe ou un template.','err');return;}
+    total=n;done=0;active=0;results=[];stopFlag=false;running=true;ctrls=[];foundSet={};skipped=0;
     document.getElementById('sh-results').innerHTML='';
     document.getElementById('sh-go').disabled=true;
     document.getElementById('sh-stop').disabled=false;
     document.getElementById('sh-export').disabled=true;
     document.getElementById('sh-copy').disabled=true;
+    document.getElementById('sh-found').textContent='0 trouvées';
     pump();
   }
   function pump(){
     while(active<CONC&&queue.length&&!stopFlag){
-      var job=queue.shift();active++;
+      var job=queue.shift();
+      if(opt.firstHit&&job.key&&foundSet[job.key]){skipped++;done++;updateProg(job);continue;}
+      active++;
       (function(job){
         probe(job.url).then(function(res){
           active--;done++;
+          if(res.ok&&job.key)foundSet[job.key]=1;
           addResult(job,res);
-          document.getElementById('sh-bar').style.width=Math.round(done/total*100)+'%';
-          document.getElementById('sh-ptxt').textContent=done+' / '+total+' · '+job.host;
+          updateProg(job);
           pump();
         });
       })(job);
     }
     if(!queue.length&&active===0)finish();
+  }
+  function updateProg(job){
+    document.getElementById('sh-bar').style.width=Math.round(done/total*100)+'%';
+    document.getElementById('sh-ptxt').textContent=done+' / '+total+(skipped?' · '+skipped+' évités':'')+' · '+job.host;
+    document.getElementById('sh-found').textContent=Object.keys(foundSet).length+' trouvées';
   }
   function finish(){
     running=false;
@@ -264,14 +482,12 @@
     document.getElementById('sh-export').disabled=!ok;
     document.getElementById('sh-copy').disabled=!ok;
     document.getElementById('sh-ptxt').textContent=done+' / '+total+' · terminé';
-    toast(ok+' flux trouvés sur '+total+' tests.',ok?'ok':'err');
+    toast(ok+' flux vivants trouvés'+(skipped?' · '+skipped+' tests évités':'')+'.',ok?'ok':'err');
   }
-  function stopScan(){
-    stopFlag=true;queue=[];
-    ctrls.forEach(function(c){try{c.abort();}catch(e){}});
-  }
+  function stopScan(){stopFlag=true;queue=[];ctrls.forEach(function(c){try{c.abort();}catch(e){}});}
   function addResult(job,res){
     results.push({url:job.url,name:job.name,host:job.host,ok:res.ok,ms:res.ms,status:res.status,err:res.err});
+    if(!res.ok&&opt.firstHit)return;
     var box=document.getElementById('sh-results');
     var gid='sh-g-'+job.host.replace(/[^a-z0-9]/gi,'_');
     var g=document.getElementById(gid);
@@ -312,11 +528,18 @@
   function exportJson(){
     var ch=foundChannels();
     if(!ch.length){toast('Aucun flux trouvé à exporter.','err');return;}
-    var txt=JSON.stringify({channels:ch},null,2);
-    var blob=new Blob([txt],{type:'application/json'});
+    var blob=new Blob([JSON.stringify({channels:ch},null,2)],{type:'application/json'});
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scan-hosts.json';a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
     toast(ch.length+' chaînes exportées ✔','ok');
+  }
+  function loadGist(url){
+    if(!/^https?:\/\//i.test(url)){toast('Lien invalide.','err');return;}
+    toast('Chargement du gist…');
+    fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error();return r.text();})
+      .catch(function(){return fetch(proxyBase+encodeURIComponent(url),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error();return r.text();});})
+      .then(function(txt){var before=seeds.length;harvest(txt,'gist');toast((seeds.length-before)+' nouvelles URLs chargées ✔','ok');})
+      .catch(function(){toast('Impossible de charger ce lien.','err');});
   }
 
   /* ---------- lecture test ---------- */
@@ -332,7 +555,7 @@
         hlsInst.loadSource(src);hlsInst.attachMedia(v);
         hlsInst.on(Hls.Events.MANIFEST_PARSED,function(){v.play().catch(function(){});});
         hlsInst.on(Hls.Events.ERROR,function(e,d){
-          if(d.fatal&&src.indexOf('/api/proxy')===0){play(url);}
+          if(d.fatal&&src.indexOf('/api/proxy')>=0){play(url);}
           else if(d.fatal){toast('Lecture impossible ici (playlist valide quand même).','err');}
         });
       }else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=src;v.play().catch(function(){});}
@@ -354,12 +577,34 @@
   document.body.appendChild(fab);
 
   var ov=document.createElement('div');ov.id='sh-overlay';
+  var grpHtml=Object.keys(GROUPS).map(function(k){return '<button class="sh-gchip on" data-g="'+k+'">'+GROUPS[k]+'</button>';}).join('');
   ov.innerHTML='<div class="sh-panel">'
-    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Teste chaque chaîne sur chaque host coché, via ton proxy</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
-    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><button class="sh-btn" id="sh-re">↻ Re-détecter</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
-    +'<div class="sh-body"><div class="sh-left"><div class="sh-h">Hosts à scanner</div><div id="sh-hosts"></div><div class="sh-h">Options</div><label class="sh-host"><input type="checkbox" id="sh-expand" checked><span class="sh-host-n">Étendre les edges Redge (r, n-2-1, n-2-2, n-5-1, n-5-2)</span></label><div class="sh-h">Ajouter un host</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : n-2-1.dcs.redge.media"><button class="sh-btn" id="sh-addbtn">+</button></div><div class="sh-h">Importer des URLs</div><textarea class="sh-paste" id="sh-paste" placeholder="Colle ici des URLs m3u8 (une par ligne)…"></textarea><div class="sh-add"><button class="sh-btn" id="sh-import">Importer</button></div></div>'
-    +'<div class="sh-right" id="sh-results"><div class="sh-empty">Coche des hosts à gauche puis lance <b>▶ Scanner</b>.<br>Chaque chaîne détectée sera testée sur chaque host : ✅ = flux vivant, avec son temps de réponse.</div></div></div>'
-    +'<div class="sh-set"><span>Proxy</span><input class="sh-p" id="sh-proxy"><span>Timeout</span><input class="sh-n" id="sh-timeout" type="number" min="2000" step="1000"><span>ms</span><span>Parallèle</span><input class="sh-n" id="sh-conc" type="number" min="1" max="10"><span id="sh-note"></span></div>'
+    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Dictionnaire FR + variantes d\'écriture apprises de tes URLs, testées sur chaque host</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
+    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><span class="sh-chip" id="sh-est">—</span><span class="sh-chip green" id="sh-found">0 trouvées</span><button class="sh-btn" id="sh-re">↻ Re-détecter</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
+    +'<div class="sh-body"><div class="sh-left">'
+    +'<div class="sh-h">🧠 Mode de scan</div><div class="sh-seg" id="sh-mode"><button data-m="connues">URLs connues</button><button data-m="dico">Dictionnaire FR</button><button data-m="both" class="on">Les deux</button></div>'
+    +'<div class="sh-h">Familles du dictionnaire (<span id="sh-dicocount">0</span>)<span class="sh-mini-act"><button class="sh-link" id="sh-gall">tout</button><button class="sh-link" id="sh-gnone">rien</button></span></div>'
+    +'<div class="sh-grids" id="sh-groups">'+grpHtml+'</div>'
+    +'<div class="sh-h">Variantes d\'écriture</div>'
+    +'<div class="sh-ctl"><label><input type="checkbox" id="sh-sep0" checked>aucun</label><label><input type="checkbox" id="sh-sep1" checked>tiret</label><label><input type="checkbox" id="sh-sep2" checked>underscore</label><select id="sh-case"><option value="both">min + MAJ</option><option value="lower">minuscules</option><option value="upper">MAJUSCULES</option></select></div>'
+    +'<div class="sh-ctl"><label><input type="checkbox" id="sh-alias" checked>alias (bfmtv, f2…)</label><label><input type="checkbox" id="sh-prefix">préfixe observé partout</label><label><input type="checkbox" id="sh-first" checked>arrêt 1re trouvaille</label></div>'
+    +'<div class="sh-h">Templates de chemin</div><div id="sh-tpls"></div>'
+    +'<textarea class="sh-paste" id="sh-customtpl" placeholder="Templates perso, un par ligne, avec {n} à la place du nom. Ex : /shls/LIVE${n}/index.m3u8"></textarea>'
+    +'<div class="sh-add"><button class="sh-btn" id="sh-addtpl">+ Ajouter ces templates</button></div>'
+    +'<div class="sh-h">Réglages du scan</div>'
+    +'<div class="sh-slider"><span>Parallèle</span><input type="range" id="sh-conc" min="1" max="10" value="6"><b id="sh-concv">6</b></div>'
+    +'<div class="sh-slider"><span>Timeout</span><input type="range" id="sh-timeout" min="2" max="20" value="8"><b id="sh-timeoutv">8 s</b></div>'
+    +'<div class="sh-slider"><span>Plafond</span><input type="range" id="sh-cap" min="500" max="30000" step="500" value="5000"><b id="sh-capv">5000</b></div>'
+    +'<div class="sh-h">📺 URLs connues (<span id="sh-chcount">0</span>)<span class="sh-mini-act"><button class="sh-link" id="sh-all">tout</button><button class="sh-link" id="sh-none">rien</button></span></div>'
+    +'<input class="sh-search" id="sh-chsearch" placeholder="Filtrer les chaînes…"><div id="sh-channels"></div>'
+    +'<div class="sh-h">Hosts à scanner</div><div id="sh-hosts"></div>'
+    +'<div class="sh-h">Options hosts</div><label class="sh-host"><input type="checkbox" id="sh-expand" checked><span class="sh-host-n">Étendre les edges Redge (r, n-2-1, n-2-2, n-5-1, n-5-2)</span></label>'
+    +'<div class="sh-h">Charger un gist / JSON</div><div class="sh-add"><input id="sh-gist" placeholder="https://gist.githubusercontent.com/…/raw/…"><button class="sh-btn" id="sh-gistbtn">Charger</button></div>'
+    +'<div class="sh-h">Ajouter un host</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : n-2-1.dcs.redge.media"><button class="sh-btn" id="sh-addbtn">+</button></div>'
+    +'<div class="sh-h">Importer des URLs</div><textarea class="sh-paste" id="sh-paste" placeholder="Colle ici des URLs m3u8 (une par ligne)…"></textarea><div class="sh-add"><button class="sh-btn" id="sh-import">Importer</button></div>'
+    +'</div>'
+    +'<div class="sh-right" id="sh-results"><div class="sh-empty">Choisis un mode, coche des hosts, puis <b>▶ Scanner</b>.<br>Le dictionnaire décline chaque chaîne en variantes d\'écriture et s\'arrête dès qu\'une répond sur un host. ✅ = flux vivant.</div></div></div>'
+    +'<div class="sh-set"><span>Proxy</span><input class="sh-p" id="sh-proxy"><span id="sh-note"></span></div>'
     +'</div>';
   document.body.appendChild(ov);
 
@@ -368,8 +613,6 @@
   document.body.appendChild(pl);
 
   document.getElementById('sh-proxy').value=proxyBase;
-  document.getElementById('sh-timeout').value=TIMEOUT;
-  document.getElementById('sh-conc').value=CONC;
   if(location.hostname.endsWith('github.io'))document.getElementById('sh-note').innerHTML='<span class="sh-note">⚠ Ouvre generateur.html via teslatv01.vercel.app pour que le proxy fonctionne.</span>';
 
   fab.onclick=function(){ov.classList.add('open');harvest();};
@@ -378,25 +621,54 @@
   document.getElementById('sh-go').onclick=startScan;
   document.getElementById('sh-stop').onclick=stopScan;
   document.getElementById('sh-only').onchange=function(e){onlyOk=e.target.checked;document.getElementById('sh-results').classList.toggle('sh-only-ok',onlyOk);};
-  document.getElementById('sh-expand').onchange=function(e){expand=e.target.checked;buildHosts();renderHosts();stats();};
+  document.getElementById('sh-expand').onchange=function(e){expand=e.target.checked;buildHosts();renderHosts();estimate();};
   document.getElementById('sh-copy').onclick=function(){copyText(JSON.stringify({channels:foundChannels()},null,2));};
   document.getElementById('sh-export').onclick=exportJson;
+  document.getElementById('sh-chsearch').oninput=function(e){chQuery=e.target.value.toLowerCase();renderChannels();};
+  document.getElementById('sh-all').onclick=function(){channels.forEach(function(c){c.included=true;});renderChannels();estimate();};
+  document.getElementById('sh-none').onclick=function(){channels.forEach(function(c){c.included=false;});renderChannels();estimate();};
+  document.getElementById('sh-gistbtn').onclick=function(){loadGist(document.getElementById('sh-gist').value.trim());};
   document.getElementById('sh-addbtn').onclick=function(){
     var v=document.getElementById('sh-newhost').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
     if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(v)){toast('Host invalide.','err');return;}
     if(manual.indexOf(v)<0)manual.push(v);
     document.getElementById('sh-newhost').value='';
-    buildHosts();renderHosts();stats();toast('Host ajouté ✔','ok');
+    buildHosts();renderHosts();estimate();toast('Host ajouté ✔','ok');
   };
-  document.getElementById('sh-import').onclick=function(){
-    var txt=document.getElementById('sh-paste').value;
-    var ta=document.createElement('textarea');ta.value=txt;ta.style.display='none';document.body.appendChild(ta);
-    harvest();document.body.removeChild(ta);
-    toast('Liste importée.','ok');
-  };
+  document.getElementById('sh-import').onclick=function(){harvest(document.getElementById('sh-paste').value,'import');toast('Liste importée.','ok');};
   document.getElementById('sh-proxy').onchange=function(e){proxyBase=e.target.value;};
-  document.getElementById('sh-timeout').onchange=function(e){TIMEOUT=Math.max(2000,parseInt(e.target.value,10)||10000);};
-  document.getElementById('sh-conc').onchange=function(e){CONC=Math.min(10,Math.max(1,parseInt(e.target.value,10)||4));};
+  document.getElementById('sh-mode').onclick=function(e){
+    var b=e.target.closest('button');if(!b)return;
+    mode=b.getAttribute('data-m');
+    Array.prototype.forEach.call(document.querySelectorAll('#sh-mode button'),function(x){x.classList.toggle('on',x===b);});
+    estimate();
+  };
+  document.getElementById('sh-groups').onclick=function(e){
+    var b=e.target.closest('.sh-gchip');if(!b)return;
+    var g=b.getAttribute('data-g');groupsOn[g]=!groupsOn[g];b.classList.toggle('on',groupsOn[g]);estimate();
+  };
+  document.getElementById('sh-gall').onclick=function(){Object.keys(groupsOn).forEach(function(k){groupsOn[k]=true;});Array.prototype.forEach.call(document.querySelectorAll('.sh-gchip'),function(b){b.classList.add('on');});estimate();};
+  document.getElementById('sh-gnone').onclick=function(){Object.keys(groupsOn).forEach(function(k){groupsOn[k]=false;});Array.prototype.forEach.call(document.querySelectorAll('.sh-gchip'),function(b){b.classList.remove('on');});estimate();};
+  document.getElementById('sh-sep0').onchange=function(e){opt.seps['']=e.target.checked;estimate();};
+  document.getElementById('sh-sep1').onchange=function(e){opt.seps['-']=e.target.checked;estimate();};
+  document.getElementById('sh-sep2').onchange=function(e){opt.seps['_']=e.target.checked;estimate();};
+  document.getElementById('sh-case').onchange=function(e){opt.cases=e.target.value;estimate();};
+  document.getElementById('sh-alias').onchange=function(e){opt.aliases=e.target.checked;estimate();};
+  document.getElementById('sh-prefix').onchange=function(e){opt.prefixAll=e.target.checked;estimate();};
+  document.getElementById('sh-first').onchange=function(e){opt.firstHit=e.target.checked;};
+  document.getElementById('sh-addtpl').onclick=function(){
+    var lines=document.getElementById('sh-customtpl').value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+    var added=0;
+    lines.forEach(function(l){
+      if(l.indexOf('{n}')<0)return;
+      if(!templates.some(function(t){return t.tpl===l;})){templates.push({tpl:l,style:null,on:true,learned:false});added++;}
+    });
+    renderTemplates();estimate();
+    toast(added?'Templates ajoutés ✔':'Aucun nouveau template (il faut {n}).',added?'ok':'err');
+  };
+  document.getElementById('sh-conc').oninput=function(e){CONC=parseInt(e.target.value,10);document.getElementById('sh-concv').textContent=CONC;};
+  document.getElementById('sh-timeout').oninput=function(e){TIMEOUT=parseInt(e.target.value,10)*1000;document.getElementById('sh-timeoutv').textContent=e.target.value+' s';};
+  document.getElementById('sh-cap').oninput=function(e){CAP=parseInt(e.target.value,10);document.getElementById('sh-capv').textContent=CAP;estimate();};
   document.getElementById('sh-pclose').onclick=closePlayer;
   pl.addEventListener('click',function(e){if(e.target===pl)closePlayer();});
   document.addEventListener('keydown',function(e){
