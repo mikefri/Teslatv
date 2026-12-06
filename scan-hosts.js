@@ -1,29 +1,29 @@
-/* 📡 TeslaTV — Scan par host v3 : dictionnaire FR + moteur de variantes.
-   1) URLs connues (page / gist / import)  2) Dictionnaire ~200 chaînes FR dont
-   l'écriture est déclinée en variantes (séparateurs, casse, préfixe observé),
-   testées sur chaque host coché via /api/proxy. Arrêt à la première trouvaille,
-   export JSON des flux vivants. */
+/* 📡 TeslaTV — Scan par host v4 : apprentissage auto (app + gists), motifs de host
+   (sous-domaine par chaîne type SFR), moteur de variantes enrichi (HD, préfixes,
+   casse, séparateurs, alias), analyseur d'URL, diagnostic live des codes réponse. */
 (function(){
   'use strict';
   if(window.__shLoaded)return;window.__shLoaded=1;
 
   var EDGES=['r','n-2-1','n-2-2','n-5-1','n-5-2'];
-  var seeds=[],channels=[],hosts=[],manual=[],results=[],learned=[];
+  var seeds=[],channels=[],hosts=[],manual=[],results=[],learned=[],hostPats=[];
   var running=false,stopFlag=false,queue=[],active=0,done=0,total=0,ctrls=[],foundSet={},skipped=0;
   var CONC=6,TIMEOUT=8000,CAP=5000,expand=true,onlyOk=false,chQuery='';
   var mode='both';
-  var opt={seps:{'':true,'-':true,'_':true},cases:'both',aliases:true,prefixAll:false,firstHit:true};
+  var opt={seps:{'':true,'-':true,'_':true},cases:'both',aliases:true,prefixAll:false,firstHit:true,hd:true};
   var groupsOn={tnt:true,news:true,sport:true,canal:true,cine:true,jeunesse:true,docs:true,musique:true,life:true,regions:true};
+  var tally={hls:0,s404:0,s403:0,s429:0,to:0,other:0};
+  var lastLog=[];
   var proxyBase=location.origin+'/api/proxy?url=';
   if(location.hostname.endsWith('github.io'))proxyBase='https://teslatv01.vercel.app/api/proxy?url=';
   var hlsInst=null;
-  var SRC={json:{l:'JSON',c:'#00d9ff'},champ:{l:'Champ',c:'#2fe6a7'},attribut:{l:'Attribut',c:'#ffb700'},texte:{l:'Texte',c:'#8b93a7'},gist:{l:'Gist',c:'#c084fc'},import:{l:'Import',c:'#ff7ab8'}};
+  var SRC={json:{l:'JSON',c:'#00d9ff'},champ:{l:'Champ',c:'#2fe6a7'},attribut:{l:'Attribut',c:'#ffb700'},texte:{l:'Texte',c:'#8b93a7'},gist:{l:'Gist',c:'#c084fc'},import:{l:'Import',c:'#ff7ab8'},app:{l:'App',c:'#33e3ff'}};
   var GROUPS={tnt:'TNT & généralistes',news:'Info',sport:'Sport',canal:'Canal+ / OCS',cine:'Cinéma & séries',jeunesse:'Jeunesse',docs:'Découverte',musique:'Musique',life:'Lifestyle',regions:'Régionaux'};
 
   var DICO_RAW=[
-'TF1|tnt|tf1','France 2|tnt|f2,france2','France 3|tnt|f3,france3','France 4|tnt|f4','France 5|tnt|f5','M6|tnt|m6','Arte|tnt|arte','C8|tnt|c8,d8','W9|tnt|w9','TMC|tnt|tmc','TFX|tnt|tfx,nt1','NRJ 12|tnt|nrj12','CStar|tnt|cstar,d17','Gulli|tnt|gulli','TF1 Séries Films|tnt|tf1seriesfilms,hd1',"L'Équipe|tnt|lequipe,lequipe21,equipe21",'6ter|tnt|6ter','RMC Story|tnt|rmcstory,numero23','RMC Découverte|tnt|rmcdecouverte','Chérie 25|tnt|cherie25','LCI|tnt|lci','CNews|tnt|cnews,itele','BFM TV|tnt|bfmtv,bfm','Franceinfo|tnt|franceinfo','LCP|tnt|lcp','TV5 Monde|tnt|tv5monde,tv5','Paris Première|tnt|parispremiere','RTL9|tnt|rtl9','Teva|tnt|teva','TV Breizh|tnt|tvbreizh','AB1|tnt|ab1','AB3|tnt|ab3','Kto|tnt|kto',
+'TF1|tnt|tf1,tf1hd','France 2|tnt|f2,france2,fr2','France 3|tnt|f3,france3,fr3','France 4|tnt|f4,france4','France 5|tnt|f5,france5','M6|tnt|m6,m6hd','Arte|tnt|arte,artehd','C8|tnt|c8,d8','W9|tnt|w9,w9hd','TMC|tnt|tmc,tmchd','TFX|tnt|tfx,nt1','NRJ 12|tnt|nrj12,nrj','CStar|tnt|cstar,d17','Gulli|tnt|gulli','TF1 Séries Films|tnt|tf1seriesfilms,hd1',"L'Équipe|tnt|lequipe,lequipe21,equipe21",'6ter|tnt|6ter','RMC Story|tnt|rmcstory,numero23','RMC Découverte|tnt|rmcdecouverte,rmcdec','Chérie 25|tnt|cherie25,cherie','LCI|tnt|lci','CNews|tnt|cnews,itele','BFM TV|tnt|bfmtv,bfm','Franceinfo|tnt|franceinfo,franceinfotv','LCP|tnt|lcp','TV5 Monde|tnt|tv5monde,tv5','Paris Première|tnt|parispremiere','RTL9|tnt|rtl9','Teva|tnt|teva','TV Breizh|tnt|tvbreizh','AB1|tnt|ab1','AB3|tnt|ab3','Kto|tnt|kto',
 'BFM Business|news|bfmbusiness','BFM Paris|news|bfmparis','BFM Lyon|news|bfmlyon','BFM Marseille|news|bfmmarseille','BFM Lille|news|bfmlille','BFM Grand Littoral|news|bfmgrandlittoral','BFM Normandie|news|bfmnormandie','BFM Alsace|news|bfmalsace','BFM Toulouse|news|bfmtoulouse','BFM Bordeaux|news|bfmbordeaux','Euronews|news|euronews','France 24|news|france24','Public Sénat|news|publicsenat','i24news|news|i24,i24news','TV5 Monde Info|news|tv5mondeinfo','France 24 English|news|france24english',
-'beIN Sports 1|sport|beinsports1,bein1','beIN Sports 2|sport|beinsports2,bein2','beIN Sports 3|sport|beinsports3,bein3','beIN Sports Max 1|sport|beinsportsmax1,beinmax1','beIN Sports Max 2|sport|beinsportsmax2,beinmax2','RMC Sport 1|sport|rmcsport1','RMC Sport 2|sport|rmcsport2','RMC Sport 3|sport|rmcsport3','RMC Sport 4|sport|rmcsport4','Eurosport 1|sport|eurosport1','Eurosport 2|sport|eurosport2','Canal+ Sport|sport|canalplussport','Canal+ Premier League|sport|canalpluspremierleague','Foot+|sport|footplus','Rugby+|sport|rugbyplus','Golf+|sport|golfplus','Automoto|sport|automoto','Sport en France|sport|sportenfrance','Infosport+|sport|infosport','OL TV|sport|oltv','Multisports 1|sport|multisports1','Multisports 2|sport|multisports2',
+'beIN Sports 1|sport|beinsports1,bein1,bein','beIN Sports 2|sport|beinsports2,bein2','beIN Sports 3|sport|beinsports3,bein3','beIN Sports Max 1|sport|beinsportsmax1,beinmax1','beIN Sports Max 2|sport|beinsportsmax2,beinmax2','RMC Sport 1|sport|rmcsport1,rmcsport','RMC Sport 2|sport|rmcsport2','RMC Sport 3|sport|rmcsport3','RMC Sport 4|sport|rmcsport4','Eurosport 1|sport|eurosport1,eurosport','Eurosport 2|sport|eurosport2','Canal+ Sport|sport|canalplussport','Canal+ Premier League|sport|canalpluspremierleague','Foot+|sport|footplus','Rugby+|sport|rugbyplus','Golf+|sport|golfplus','Automoto|sport|automoto','Sport en France|sport|sportenfrance','Infosport+|sport|infosport','OL TV|sport|oltv','Multisports 1|sport|multisports1','Multisports 2|sport|multisports2',
 'Canal+|canal|canalplus,cplus,canal','Canal+ Cinéma|canal|canalpluscinema','Canal+ Séries|canal|canalplusseries','Canal+ Family|canal|canalplusfamily','Canal+ Docs|canal|canalplusdocs','Canal+ Grand Écran|canal|canalplusgrandecran','Canal+ Premier|canal|canalpluspremier','Ciné+ Premier|canal|cinepremier,cinepluspremier','Ciné+ Frisson|canal|cinefrisson','Ciné+ Émotion|canal|cineemotion','Ciné+ Famiz|canal|cinefamiz','Ciné+ Club|canal|cineclub','Ciné+ Classic|canal|cineclassic','OCS Max|canal|ocsmax','OCS City|canal|ocscity','OCS Choc|canal|ocschoc','OCS Geants|canal|ocsgeants','OCS Pulp|canal|ocspulp','Ciné+ OCS|canal|cineocs',
 'Action|cine|action','Paramount Channel|cine|paramount','TCM|cine|tcm','Warner TV|cine|warnertv','Polar+|cine|polarplus','Série Club|cine|serieclub','13e Rue|cine|13erue','Syfy|cine|syfy','Comedy Central|cine|comedycentral','BET|cine|bet','MTV|cine|mtv','Novelas TV|cine|novelas','Nollywood TV|cine|nollywood','A+|cine|aplus','Zee Magic|cine|zeemagic','Altice Studio|cine|alticestudio','DreamWorks|cine|dreamworks',
 'Piwi+|jeunesse|piwiplus,piwi','Télétoon+|jeunesse|teletoonplus,teletoon','Nickelodeon|jeunesse|nickelodeon,nick','Nickelodeon Junior|jeunesse|nickelodeonjunior,nickjr','Nickelodeon Teen|jeunesse|nickelodeonteen','Disney Channel|jeunesse|disneychannel,disney','Disney Junior|jeunesse|disneyjunior','Disney XD|jeunesse|disneyxd','Cartoon Network|jeunesse|cartoonnetwork','Boomerang|jeunesse|boomerang','Canal J|jeunesse|canalj','Tiji|jeunesse|tiji','Baby TV|jeunesse|babytv','Boing|jeunesse|boing','Toonami|jeunesse|toonami','Mangas|jeunesse|mangas','Gong|jeunesse|gong','Game One|jeunesse|gameone','J-One|jeunesse|jone',
@@ -41,7 +41,12 @@
     var wa=[words(p[0])].concat(al.map(function(a){return [norm(a)];}));
     return {i:i,name:p[0],group:p[1],wa:wa,slug:norm(p[0])};
   });
-  var DEF_TPL=['/hls/{n}/index.m3u8','/{n}/master.m3u8','/live/{n}/index.m3u8','/out/v1/{n}/index.m3u8'];
+  var DEF_TPL=[
+    {t:'/hls/{n}/index.m3u8',on:true},{t:'/live/{n}/index.m3u8',on:true},{t:'/{n}/master.m3u8',on:true},
+    {t:'/shls/{n}/index.m3u8',on:true},{t:'/hls/live/{n}/index.m3u8',on:false},{t:'/live/{n}/master.m3u8',on:false},
+    {t:'/{n}/index.m3u8',on:false},{t:'/{n}/playlist.m3u8',on:false},{t:'/out/v1/{n}/index.m3u8',on:false},
+    {t:'/stream/{n}/master.m3u8',on:false},{t:'/tv/{n}/index.m3u8',on:false},{t:'/channels/{n}/index.m3u8',on:false}
+  ];
   var templates=[];
 
   if(!document.getElementById('sh-fonts')){
@@ -58,7 +63,7 @@
 @keyframes sh-ping{0%{box-shadow:0 0 0 0 rgba(0,217,255,.55);}100%{box-shadow:0 0 0 12px rgba(0,217,255,0);}}
 #sh-overlay{position:fixed;inset:0;z-index:99991;display:none;flex-direction:column;background:rgba(4,7,14,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
 #sh-overlay.open{display:flex;}
-.sh-panel{display:flex;flex-direction:column;width:min(1280px,100%);height:100%;margin:0 auto;background:linear-gradient(180deg,#101625,#0a0e17);border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07);}
+.sh-panel{display:flex;flex-direction:column;width:min(1320px,100%);height:100%;margin:0 auto;background:linear-gradient(180deg,#101625,#0a0e17);border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07);}
 .sh-head{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,#1a2234,#141b2c);}
 .sh-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;background:linear-gradient(90deg,#fff,#00d9ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
 .sh-sub{font-size:.75rem;color:#8b93a7;}
@@ -67,6 +72,7 @@
 .sh-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.07);}
 .sh-chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(0,217,255,.3);background:rgba(0,217,255,.07);color:#33e3ff;font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;}
 .sh-chip.green{border-color:rgba(47,230,167,.4);background:rgba(47,230,167,.08);color:#2fe6a7;}
+.sh-chip.amber{border-color:rgba(255,183,0,.4);background:rgba(255,183,0,.08);color:#ffb700;}
 .sh-btn{min-height:40px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#c6cbd9;font-family:'Inter',sans-serif;font-weight:700;font-size:.84rem;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:7px;}
 .sh-btn:hover{background:rgba(255,255,255,.1);color:#fff;}
 .sh-btn:active{transform:scale(.96);}
@@ -79,10 +85,10 @@
 .sh-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00d9ff,#2fe6a7);box-shadow:0 0 10px rgba(0,217,255,.5);transition:width .25s ease;}
 .sh-ptxt{font-size:.74rem;color:#8b93a7;font-variant-numeric:tabular-nums;min-width:120px;}
 .sh-body{flex:1;display:flex;min-height:0;}
-.sh-left{width:390px;flex:none;overflow-y:auto;padding:14px;border-right:1px solid rgba(255,255,255,.07);}
-.sh-right{flex:1;overflow-y:auto;padding:14px;}
-.sh-left::-webkit-scrollbar,.sh-right::-webkit-scrollbar,.sh-paste::-webkit-scrollbar{width:8px;}
-.sh-left::-webkit-scrollbar-thumb,.sh-right::-webkit-scrollbar-thumb,.sh-paste::-webkit-scrollbar-thumb{background:rgba(0,217,255,.3);border-radius:4px;}
+.sh-left{width:400px;flex:none;overflow-y:auto;padding:14px;border-right:1px solid rgba(255,255,255,.07);}
+.sh-right{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;}
+.sh-left::-webkit-scrollbar,.sh-right::-webkit-scrollbar,.sh-paste::-webkit-scrollbar,.sh-log::-webkit-scrollbar{width:8px;}
+.sh-left::-webkit-scrollbar-thumb,.sh-right::-webkit-scrollbar-thumb,.sh-paste::-webkit-scrollbar-thumb,.sh-log::-webkit-scrollbar-thumb{background:rgba(0,217,255,.3);border-radius:4px;}
 .sh-left::-webkit-scrollbar-thumb:hover,.sh-right::-webkit-scrollbar-thumb:hover{background:rgba(0,217,255,.5);}
 .sh-left::-webkit-scrollbar-track,.sh-right::-webkit-scrollbar-track{background:rgba(255,255,255,.03);}
 .sh-h{font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;color:#8b93a7;text-transform:uppercase;letter-spacing:.08em;margin:16px 4px 8px;display:flex;align-items:center;gap:8px;}
@@ -149,6 +155,20 @@
 .sh-set input:focus{outline:none;border-color:#00d9ff;}
 .sh-set .sh-p{flex:1;min-width:200px;}
 .sh-note{color:#ffb700;}
+.sh-warn{margin:0 0 10px;padding:9px 12px;border-radius:11px;border:1px solid rgba(255,183,0,.4);background:rgba(255,183,0,.08);color:#ffb700;font-size:.74rem;line-height:1.5;display:none;}
+.sh-warn.show{display:block;}
+.sh-diag{flex:none;margin-bottom:12px;border:1px solid rgba(0,217,255,.25);border-radius:14px;background:rgba(0,217,255,.04);padding:10px 12px;}
+.sh-diag-h{display:flex;align-items:center;gap:10px;font-size:.74rem;font-weight:700;color:#33e3ff;margin-bottom:8px;}
+.sh-diag-h .sh-tally{margin-left:auto;color:#8b93a7;font-weight:600;font-variant-numeric:tabular-nums;}
+.sh-log{max-height:132px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;}
+.sh-log-row{display:flex;align-items:center;gap:8px;font-family:ui-monospace,monospace;font-size:.66rem;color:#8b93a7;}
+.sh-log-row .sh-st{flex:none;width:44px;text-align:center;font-weight:700;border-radius:6px;padding:2px 0;}
+.sh-st.ok{color:#2fe6a7;background:rgba(47,230,167,.12);}
+.sh-st.ko{color:#ff5c5c;background:rgba(255,59,59,.1);}
+.sh-st.warn{color:#ffb700;background:rgba(255,183,0,.1);}
+.sh-log-row .sh-lu{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sh-oneres{margin-top:8px;font-family:ui-monospace,monospace;font-size:.68rem;color:#c6cbd9;background:rgba(5,9,17,.7);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 11px;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow-y:auto;display:none;}
+.sh-oneres.show{display:block;}
 #sh-toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:99995;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(440px,calc(100vw - 28px));pointer-events:none;}
 .sh-toast{pointer-events:auto;display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;background:linear-gradient(160deg,rgba(30,39,56,.97),rgba(13,17,28,.98));border:1px solid rgba(0,217,255,.35);box-shadow:0 14px 44px rgba(0,0,0,.55);color:#fff;font-size:.85rem;font-weight:600;opacity:0;transform:translateY(14px);transition:all .28s cubic-bezier(.2,.9,.3,1.2);}
 .sh-toast.in{opacity:1;transform:none;}
@@ -190,24 +210,25 @@
     return out;
   }
 
-  /* ---------- apprentissage des templates + style ---------- */
+  /* ---------- apprentissage templates + motifs de host ---------- */
+  function matchStyle(seg,wa){
+    var pat=wa.map(escReg).join('[\\s_\\-]*');
+    var m=seg.match(new RegExp('^(.*?)('+pat+')(.*)$','i'));
+    if(!m||!m[2])return null;
+    var core=m[2];
+    return {prefix:m[1],suffix:m[3],sep:core.indexOf('_')>=0?'_':(core.indexOf('-')>=0?'-':''),cas:core===core.toUpperCase()?'upper':'lower'};
+  }
   function learnTemplates(){
-    learned=[];var seen={};
+    learned=[];hostPats=[];var seen={},hseen={};
     seeds.forEach(function(s){
       var segs=s.path.split('?')[0].split('/').filter(Boolean);
       var matched=null;
       for(var i=0;i<segs.length&&!matched;i++){
-        for(var d=0;d<DICO.length;d++){
+        for(var d=0;d<DICO.length&&!matched;d++){
           for(var w=0;w<DICO[d].wa.length;w++){
-            var pat=DICO[d].wa[w].map(escReg).join('[\\s_\\-]*');
-            var m=segs[i].match(new RegExp('^(.*?)('+pat+')(.*)$','i'));
-            if(m&&m[2]){
-              var core=m[2];
-              matched={idx:i,style:{prefix:m[1],suffix:m[3],sep:core.indexOf('_')>=0?'_':(core.indexOf('-')>=0?'-':''),cas:core===core.toUpperCase()?'upper':'lower'}};
-              break;
-            }
+            var st2=matchStyle(segs[i],DICO[d].wa[w]);
+            if(st2){matched={idx:i,style:st2};break;}
           }
-          if(matched)break;
         }
       }
       var tpl,style=null;
@@ -216,16 +237,32 @@
         tpl='/'+rep.join('/')+(s.path.indexOf('?')>=0?s.path.slice(s.path.indexOf('?')):'');
         style=matched.style;
       }else{
-        var rep2=segs.slice();
-        var ni=rep2.length-1;
+        var rep2=segs.slice(),ni=rep2.length-1;
         if(/index\.m3u8$/i.test(rep2[ni])&&ni>0)ni--;
         rep2[ni]='{n}';
         tpl='/'+rep2.join('/')+(s.path.indexOf('?')>=0?s.path.slice(s.path.indexOf('?')):'');
       }
       if(!seen[tpl]){seen[tpl]=1;learned.push({tpl:tpl,style:style,on:true,learned:true});}
+      var labels=s.host.split('.');
+      for(var li=0;li<labels.length;li++){
+        for(var d2=0;d2<DICO.length;d2++){
+          for(var w2=0;w2<DICO[d2].wa.length;w2++){
+            var hs=matchStyle(labels[li],DICO[d2].wa[w2]);
+            if(hs&&(hs.prefix||hs.suffix)){
+              var nl=labels.slice();nl[li]='{n}';
+              var ht=nl.join('.');
+              if(!hseen[ht]){hseen[ht]=1;hostPats.push({tpl:ht,style:hs});}
+            }
+          }
+        }
+      }
     });
-    templates=learned.concat(DEF_TPL.map(function(t){return {tpl:t,style:null,on:true,learned:false};}));
+    templates=learned.concat(DEF_TPL.map(function(x){return {tpl:x.t,style:null,on:x.on,learned:false};}));
     renderTemplates();
+    var tok=learned.some(function(l){return /[0-9a-f]{16,}|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(l.tpl);});
+    var w=document.getElementById('sh-warn');
+    if(tok){w.textContent='⚠ Certains chemins appris contiennent des jetons/identifiants non devinables : le dictionnaire ne pourra pas les reconstruire. Utilise le mode « URLs connues » ou l\'analyseur pour ces flux.';w.classList.add('show');}
+    else w.classList.remove('show');
   }
   function renderTemplates(){
     var box=document.getElementById('sh-tpls');if(!box)return;
@@ -241,20 +278,24 @@
     });
   }
 
-  /* ---------- variantes ---------- */
+  /* ---------- variantes enrichies ---------- */
   function writingsFor(entry,style){
     var out=[],seen={};
     function push(w){if(w&&!seen[w]){seen[w]=1;out.push(w);}}
     function applyCase(b,c){return c==='upper'?b.toUpperCase():b;}
-    if(style){
-      entry.wa.forEach(function(wa){push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);});
-    }
+    if(style){entry.wa.forEach(function(wa){push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);});}
     var seps=Object.keys(opt.seps).filter(function(k){return opt.seps[k];});
     var cases=opt.cases==='both'?['lower','upper']:[opt.cases];
     var arrays=opt.aliases?entry.wa:[entry.wa[0]];
-    arrays.forEach(function(wa){
-      seps.forEach(function(sp){cases.forEach(function(c){push(applyCase(wa.join(sp),c));});});
-    });
+    arrays.forEach(function(wa){seps.forEach(function(sp){cases.forEach(function(c){push(applyCase(wa.join(sp),c));});});});
+    if(opt.hd){
+      var hdSuf=[['_HD','-hd','HD'],['_hd','-hd','hd']];
+      arrays.forEach(function(wa){seps.forEach(function(sp){
+        var base=wa.join(sp);
+        hdSuf[0].forEach(function(s){push(base.toUpperCase()+s);});
+        hdSuf[1].forEach(function(s){push(base+s);});
+      });});
+    }
     if(opt.prefixAll&&learned.length&&learned[0].style&&learned[0].style.prefix){
       var pre=learned[0].style.prefix;
       out.slice().forEach(function(w){if(w.indexOf(pre)!==0)push(pre+w);});
@@ -262,9 +303,9 @@
     return out;
   }
 
-  /* ---------- détection URLs connues ---------- */
+  /* ---------- détection ---------- */
   function harvest(extraText,extraSrc){
-    var found={},prio={json:4,champ:3,attribut:2,texte:1,gist:5,import:5};
+    var found={},prio={json:4,champ:3,attribut:2,texte:1,gist:5,import:5,app:5};
     function add(u,name,src){
       try{
         var uu=new URL(u),prev=found[u];
@@ -298,7 +339,7 @@
     extractUrls(bt.replace(/\\\//g,'/')).forEach(function(u){add(u,null,'texte');});
     if(extraText){
       extractUrls(extraText.replace(/\\\//g,'/')).forEach(function(u){add(u,null,extraSrc||'import');});
-      if(extraSrc==='gist'){try{var j2=JSON.parse(extraText);var a2=Array.isArray(j2)?j2:(j2&&j2.channels)||[];a2.forEach(function(c){if(c&&c.url)add(c.url,c.name||null,'gist');});}catch(e){}}
+      if(extraSrc==='gist'||extraSrc==='app'){try{var j2=JSON.parse(extraText);var a2=Array.isArray(j2)?j2:(j2&&j2.channels)||[];a2.forEach(function(c){if(c&&c.url)add(c.url,c.name||null,extraSrc);});}catch(e){}}
     }
     var prevCh={};channels.forEach(function(c){prevCh[c.path]=c.included;});
     seeds=Object.keys(found).map(function(k){return found[k];});
@@ -309,23 +350,48 @@
     });
     learnTemplates();buildHosts();renderHosts();renderChannels();estimate();
   }
+  function autoLearn(){
+    toast('🧠 Apprentissage depuis l\'app…');
+    var srcs=[location.origin+'/index.html',location.href];
+    Promise.all(srcs.map(function(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).catch(function(){return '';});}))
+      .then(function(txts){
+        var all=txts.join('\n'),before=seeds.length;
+        harvest(all,'app');
+        var gurls={},list=[];
+        var re=/https?:\/\/[^\s"'<>\\]+/gi,m;
+        while((m=re.exec(all))){
+          var u=m[0].replace(/[)\],;]+$/,'');
+          if(/gist\.githubusercontent|raw\.githubusercontent|jsdelivr\.net\/gh/i.test(u)&&!/\.m3u8/i.test(u)&&!gurls[u]){gurls[u]=1;list.push(u);}
+        }
+        list=list.slice(0,6);
+        return Promise.all(list.map(function(u){
+          return fetch(u,{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).catch(function(){
+            return fetch(proxyBase+encodeURIComponent(u),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).catch(function(){return '';});
+          });
+        })).then(function(ts){
+          ts.forEach(function(t){if(t)harvest(t,'gist');});
+          toast((seeds.length-before)+' URLs apprises ✔','ok');
+        });
+      });
+  }
   function buildHosts(){
     var map={};
-    seeds.forEach(function(s){map[s.host]={id:s.host,group:s.host.indexOf('sfr.net')>=0?'SFR':'Détecté',expanded:false};});
+    seeds.forEach(function(s){map[s.host]={id:s.host,tpl:null,group:s.host.indexOf('sfr.net')>=0?'SFR':'Détecté',expanded:false};});
     if(expand){
       seeds.forEach(function(s){
         var m=s.host.match(/^(r|n-\d+-\d+)\.(.+)$/);
         if(!m)return;
         var base=m[2],label=base.indexOf('redge')>=0?'Redge':base;
-        EDGES.forEach(function(e){var h=e+'.'+base;if(!map[h])map[h]={id:h,group:label,expanded:true};});
+        EDGES.forEach(function(e){var h=e+'.'+base;if(!map[h])map[h]={id:h,tpl:null,group:label,expanded:true};});
       });
     }
-    manual.forEach(function(h){if(!map[h])map[h]={id:h,group:'Perso',expanded:false};});
+    hostPats.forEach(function(p){if(!map[p.tpl])map[p.tpl]={id:p.tpl,tpl:p.tpl,style:p.style,group:'Motif host',expanded:false};});
+    manual.forEach(function(h){if(!map[h])map[h]={id:h,tpl:h.indexOf('{n}')>=0?h:null,group:'Perso',expanded:false};});
     var prev={};hosts.forEach(function(h){prev[h.id]=h.checked;});
     hosts=[];
-    if(seeds.length)hosts.push({id:'__origin__',group:'Origine',expanded:false,checked:prev['__origin__']!==false});
+    if(seeds.length)hosts.push({id:'__origin__',tpl:null,group:'Origine',expanded:false,checked:prev['__origin__']!==false});
     Object.keys(map).sort().forEach(function(k){
-      hosts.push({id:map[k].id,group:map[k].group,expanded:map[k].expanded,checked:prev[k]!==undefined?prev[k]:true});
+      var e=map[k];e.checked=prev[k]!==undefined?prev[k]:true;hosts.push(e);
     });
   }
   function renderHosts(){
@@ -339,18 +405,18 @@
         var cb=document.createElement('input');cb.type='checkbox';cb.checked=ho.checked;
         cb.onchange=function(){ho.checked=cb.checked;estimate();};
         var n=document.createElement('span');n.className='sh-host-n';n.textContent=ho.id==='__origin__'?'Auto (origine)':ho.id;
-        var tag=document.createElement('span');tag.className='sh-host-g';tag.textContent=ho.id==='__origin__'?'telles quelles':(ho.expanded?'edge':'host');
+        var tag=document.createElement('span');tag.className='sh-host-g';tag.textContent=ho.id==='__origin__'?'telles quelles':(ho.tpl?'motif':(ho.expanded?'edge':'host'));
         lab.appendChild(cb);lab.appendChild(n);lab.appendChild(tag);box.appendChild(lab);
       });
     });
-    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host détecté. Ajoute un host ou charge un gist.';box.appendChild(e);}
+    if(!hosts.length){var e=document.createElement('div');e.className='sh-empty';e.textContent='Aucun host détecté. Lance l\'apprentissage, ajoute un host ou un motif {n}.';box.appendChild(e);}
   }
   function renderChannels(){
     var box=document.getElementById('sh-channels');if(!box)return;
     box.innerHTML='';
     var list=channels.filter(function(c){return !chQuery||(c.name+' '+c.path).toLowerCase().indexOf(chQuery)>=0;});
     document.getElementById('sh-chcount').textContent=channels.filter(function(c){return c.included;}).length+'/'+channels.length;
-    if(!list.length){var e=document.createElement('div');e.className='sh-empty';e.textContent=channels.length?'Aucune chaîne pour ce filtre.':'Aucune URL connue sur la page — le dictionnaire FR prend le relais.';box.appendChild(e);return;}
+    if(!list.length){var e=document.createElement('div');e.className='sh-empty';e.textContent=channels.length?'Aucune chaîne pour ce filtre.':'Aucune URL connue — lance 🧠 Apprendre ou utilise le dictionnaire.';box.appendChild(e);return;}
     list.forEach(function(c){
       var lab=document.createElement('label');lab.className='sh-ch';
       var cb=document.createElement('input');cb.type='checkbox';cb.checked=c.included;
@@ -372,14 +438,13 @@
     var avg=entries.length?wcount/entries.length:0;
     var dicoN=Math.round(avg*tpls.length*sel.length*entries.length);
     var knownN=(mode!=='dico')?channels.filter(function(c){return c.included;}).length*hosts.filter(function(h){return h.checked&&h.id==='__origin__';}).length:0;
-    var showDico=(mode!=='connues');
-    var est=(showDico?dicoN:0)+knownN;
-    document.getElementById('sh-stats').textContent=seeds.length+' URLs · '+DICO.length+' chaînes dico · '+sel.length+' hosts · '+tpls.length+' templates';
+    var est=(mode!=='connues'?dicoN:0)+knownN;
+    document.getElementById('sh-stats').textContent=seeds.length+' URLs · '+learned.length+' appris · '+hostPats.length+' motifs · '+sel.length+' hosts';
     document.getElementById('sh-est').textContent='~'+est+' tests'+(est>CAP?' → plafonné à '+CAP:'');
     document.getElementById('sh-dicocount').textContent=entries.length;
   }
 
-  /* ---------- construction de la file (largeur d'abord) ---------- */
+  /* ---------- file (largeur d'abord) ---------- */
   function buildQueue(){
     queue=[];var seen={};
     var sel=hosts.filter(function(h){return h.checked;});
@@ -397,23 +462,23 @@
     if(mode!=='connues'){
       var entries=dicoEntries();
       var realHosts=sel.filter(function(h){return h.id!=='__origin__';});
-      var wr=entries.map(function(e){
-        var primary=tpls.length&&tpls[0].style?writingsFor(e,tpls[0].style):writingsFor(e,null);
-        return primary;
-      });
+      var wr=entries.map(function(e){return writingsFor(e,tpls.length&&tpls[0].style?tpls[0].style:null);});
       var maxR=0;wr.forEach(function(w){if(w.length>maxR)maxR=w.length;});
       for(var r=0;r<maxR;r++){
         for(var ei=0;ei<entries.length;ei++){
           var w=wr[ei][r];if(!w)continue;
           for(var hi=0;hi<realHosts.length;hi++){
             var h=realHosts[hi];
+            var hostWriting=h.tpl?writingsFor(entries[ei],h.style||{prefix:'',suffix:'',sep:'-',cas:'lower'})[r]:null;
+            if(h.tpl&&!hostWriting)continue;
+            var host=h.tpl?h.tpl.replace('{n}',hostWriting):h.id;
             for(var ti=0;ti<tpls.length;ti++){
               var t=tpls[ti];
               var writing=(t.style&&r===0)?writingsFor(entries[ei],t.style)[0]:w;
               if(!writing)continue;
-              var u='https://'+h.id+t.tpl.replace('{n}',writing);
+              var u='https://'+host+t.tpl.replace('{n}',writing);
               if(seen[u])continue;seen[u]=1;
-              queue.push({url:u,name:entries[ei].name,host:h.id,key:h.id+'|'+entries[ei].i});
+              queue.push({url:u,name:entries[ei].name,host:host,key:(h.tpl||h.id)+'|'+entries[ei].i});
             }
           }
         }
@@ -423,7 +488,7 @@
     return queue.length;
   }
 
-  /* ---------- scan ---------- */
+  /* ---------- scan + diagnostic ---------- */
   function probe(url){
     var ctrl=new AbortController();ctrls.push(ctrl);
     var to=setTimeout(function(){ctrl.abort();},TIMEOUT);
@@ -431,12 +496,31 @@
     return fetch(proxyBase+encodeURIComponent(url),{signal:ctrl.signal,cache:'no-store'})
       .then(function(r){return r.text().then(function(txt){
         clearTimeout(to);
-        return {ok:r.ok&&txt.indexOf('#EXTM3U')>=0,status:r.status,ms:Math.round(performance.now()-t0)};
+        return {ok:r.ok&&txt.indexOf('#EXTM3U')>=0,status:r.status,ms:Math.round(performance.now()-t0),snip:txt.slice(0,160)};
       });})
       .catch(function(e){
         clearTimeout(to);
-        return {ok:false,status:0,ms:Math.round(performance.now()-t0),err:(e&&e.name==='AbortError')?(stopFlag?'arrêté':'timeout'):'réseau'};
+        return {ok:false,status:0,ms:Math.round(performance.now()-t0),err:(e&&e.name==='AbortError')?(stopFlag?'arrêté':'timeout'):'réseau',snip:''};
       });
+  }
+  function pushLog(job,res){
+    lastLog.unshift({url:job.url,ok:res.ok,status:res.status,err:res.err});
+    if(lastLog.length>7)lastLog.pop();
+    var box=document.getElementById('sh-log');box.innerHTML='';
+    lastLog.forEach(function(l){
+      var cls=l.ok?'ok':(l.status===403||l.status===429||l.err==='timeout'?'warn':'ko');
+      var lbl=l.ok?'HLS':(l.err||(l.status||'✕'));
+      var row=document.createElement('div');row.className='sh-log-row';
+      row.innerHTML='<span class="sh-st '+cls+'">'+esc(lbl)+'</span><span class="sh-lu">'+esc(l.url)+'</span>';
+      box.appendChild(row);
+    });
+    if(res.ok)tally.hls++;
+    else if(res.status===404)tally.s404++;
+    else if(res.status===403)tally.s403++;
+    else if(res.status===429)tally.s429++;
+    else if(res.err==='timeout')tally.to++;
+    else tally.other++;
+    document.getElementById('sh-tally').textContent='HLS '+tally.hls+' · 404 '+tally.s404+' · 403 '+tally.s403+' · 429 '+tally.s429+' · timeout '+tally.to+' · autre '+tally.other;
   }
   function startScan(){
     if(running)return;
@@ -444,6 +528,8 @@
     var n=buildQueue();
     if(!n){toast('Rien à tester — coche des chaînes, un groupe ou un template.','err');return;}
     total=n;done=0;active=0;results=[];stopFlag=false;running=true;ctrls=[];foundSet={};skipped=0;
+    tally={hls:0,s404:0,s403:0,s429:0,to:0,other:0};lastLog=[];
+    document.getElementById('sh-log').innerHTML='';
     document.getElementById('sh-results').innerHTML='';
     document.getElementById('sh-go').disabled=true;
     document.getElementById('sh-stop').disabled=false;
@@ -461,6 +547,7 @@
         probe(job.url).then(function(res){
           active--;done++;
           if(res.ok&&job.key)foundSet[job.key]=1;
+          pushLog(job,res);
           addResult(job,res);
           updateProg(job);
           pump();
@@ -541,6 +628,17 @@
       .then(function(txt){var before=seeds.length;harvest(txt,'gist');toast((seeds.length-before)+' nouvelles URLs chargées ✔','ok');})
       .catch(function(){toast('Impossible de charger ce lien.','err');});
   }
+  function analyzeOne(){
+    var u=document.getElementById('sh-one').value.trim();
+    if(!/^https?:\/\//i.test(u)){toast('Colle une URL m3u8 complète.','err');return;}
+    var box=document.getElementById('sh-oneres');box.classList.add('show');box.textContent='Test en cours…';
+    probe(u).then(function(res){
+      var head=(res.ok?'✅ HLS valide':('✕ '+(res.err||res.status)))+' · '+res.ms+' ms\n';
+      box.textContent=head+(res.snip||'(réponse vide)');
+      if(res.ok){harvest(u,'import');toast('Motif appris depuis cette URL ✔','ok');}
+      else toast('Cette URL ne répond pas — vérifie-la dans ton générateur.','err');
+    });
+  }
 
   /* ---------- lecture test ---------- */
   function preview(url,name){
@@ -579,17 +677,18 @@
   var ov=document.createElement('div');ov.id='sh-overlay';
   var grpHtml=Object.keys(GROUPS).map(function(k){return '<button class="sh-gchip on" data-g="'+k+'">'+GROUPS[k]+'</button>';}).join('');
   ov.innerHTML='<div class="sh-panel">'
-    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Dictionnaire FR + variantes d\'écriture apprises de tes URLs, testées sur chaque host</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
-    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><span class="sh-chip" id="sh-est">—</span><span class="sh-chip green" id="sh-found">0 trouvées</span><button class="sh-btn" id="sh-re">↻ Re-détecter</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
+    +'<div class="sh-head"><div><div class="sh-title">📡 Scan par host</div><div class="sh-sub">Apprentissage auto des vrais motifs (chemin + host) · variantes enrichies · diagnostic live</div></div><button class="sh-x" id="sh-close" title="Fermer">✕</button></div>'
+    +'<div class="sh-tools"><span class="sh-chip" id="sh-stats">—</span><span class="sh-chip" id="sh-est">—</span><span class="sh-chip green" id="sh-found">0 trouvées</span><button class="sh-btn" id="sh-learn">🧠 Apprendre</button><button class="sh-btn" id="sh-re">↻ Re-détecter</button><button class="sh-btn primary" id="sh-go">▶ Scanner</button><button class="sh-btn danger" id="sh-stop" disabled>■ Stop</button><div class="sh-prog"><i id="sh-bar"></i></div><span class="sh-ptxt" id="sh-ptxt">prêt</span><label class="sh-btn" style="cursor:pointer"><input type="checkbox" id="sh-only" style="accent-color:#00d9ff"> ✅ trouvés</label><button class="sh-btn ok" id="sh-copy" disabled>⧉ Copier JSON</button><button class="sh-btn ok" id="sh-export" disabled>⬇ Exporter</button></div>'
     +'<div class="sh-body"><div class="sh-left">'
+    +'<div class="sh-h">🔬 Analyser une URL réelle</div><div class="sh-add"><input id="sh-one" placeholder="Colle UNE URL m3u8 qui marche…"><button class="sh-btn" id="sh-onebtn">Analyser</button></div><div class="sh-oneres" id="sh-oneres"></div>'
     +'<div class="sh-h">🧠 Mode de scan</div><div class="sh-seg" id="sh-mode"><button data-m="connues">URLs connues</button><button data-m="dico">Dictionnaire FR</button><button data-m="both" class="on">Les deux</button></div>'
     +'<div class="sh-h">Familles du dictionnaire (<span id="sh-dicocount">0</span>)<span class="sh-mini-act"><button class="sh-link" id="sh-gall">tout</button><button class="sh-link" id="sh-gnone">rien</button></span></div>'
     +'<div class="sh-grids" id="sh-groups">'+grpHtml+'</div>'
     +'<div class="sh-h">Variantes d\'écriture</div>'
     +'<div class="sh-ctl"><label><input type="checkbox" id="sh-sep0" checked>aucun</label><label><input type="checkbox" id="sh-sep1" checked>tiret</label><label><input type="checkbox" id="sh-sep2" checked>underscore</label><select id="sh-case"><option value="both">min + MAJ</option><option value="lower">minuscules</option><option value="upper">MAJUSCULES</option></select></div>'
-    +'<div class="sh-ctl"><label><input type="checkbox" id="sh-alias" checked>alias (bfmtv, f2…)</label><label><input type="checkbox" id="sh-prefix">préfixe observé partout</label><label><input type="checkbox" id="sh-first" checked>arrêt 1re trouvaille</label></div>'
+    +'<div class="sh-ctl"><label><input type="checkbox" id="sh-alias" checked>alias</label><label><input type="checkbox" id="sh-hd" checked>suffixes HD</label><label><input type="checkbox" id="sh-prefix">préfixe partout</label><label><input type="checkbox" id="sh-first" checked>arrêt 1re trouvaille</label></div>'
     +'<div class="sh-h">Templates de chemin</div><div id="sh-tpls"></div>'
-    +'<textarea class="sh-paste" id="sh-customtpl" placeholder="Templates perso, un par ligne, avec {n} à la place du nom. Ex : /shls/LIVE${n}/index.m3u8"></textarea>'
+    +'<textarea class="sh-paste" id="sh-customtpl" placeholder="Templates perso, un par ligne, avec {n}. Ex : /shls/LIVE${n}/index.m3u8?start=LIVE&end=END"></textarea>'
     +'<div class="sh-add"><button class="sh-btn" id="sh-addtpl">+ Ajouter ces templates</button></div>'
     +'<div class="sh-h">Réglages du scan</div>'
     +'<div class="sh-slider"><span>Parallèle</span><input type="range" id="sh-conc" min="1" max="10" value="6"><b id="sh-concv">6</b></div>'
@@ -599,11 +698,14 @@
     +'<input class="sh-search" id="sh-chsearch" placeholder="Filtrer les chaînes…"><div id="sh-channels"></div>'
     +'<div class="sh-h">Hosts à scanner</div><div id="sh-hosts"></div>'
     +'<div class="sh-h">Options hosts</div><label class="sh-host"><input type="checkbox" id="sh-expand" checked><span class="sh-host-n">Étendre les edges Redge (r, n-2-1, n-2-2, n-5-1, n-5-2)</span></label>'
+    +'<div class="sh-h">Construire hosts Redge</div><div class="sh-add"><input id="sh-base" placeholder="domaine de base, ex : dcs.redge.media"><button class="sh-btn" id="sh-basebtn">+ edges</button></div>'
     +'<div class="sh-h">Charger un gist / JSON</div><div class="sh-add"><input id="sh-gist" placeholder="https://gist.githubusercontent.com/…/raw/…"><button class="sh-btn" id="sh-gistbtn">Charger</button></div>'
-    +'<div class="sh-h">Ajouter un host</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : n-2-1.dcs.redge.media"><button class="sh-btn" id="sh-addbtn">+</button></div>'
+    +'<div class="sh-h">Ajouter un host / motif</div><div class="sh-add"><input id="sh-newhost" placeholder="ex : n-2-1.dcs.redge.media ou ncdn-live-{n}.pfd.sfr.net"><button class="sh-btn" id="sh-addbtn">+</button></div>'
     +'<div class="sh-h">Importer des URLs</div><textarea class="sh-paste" id="sh-paste" placeholder="Colle ici des URLs m3u8 (une par ligne)…"></textarea><div class="sh-add"><button class="sh-btn" id="sh-import">Importer</button></div>'
     +'</div>'
-    +'<div class="sh-right" id="sh-results"><div class="sh-empty">Choisis un mode, coche des hosts, puis <b>▶ Scanner</b>.<br>Le dictionnaire décline chaque chaîne en variantes d\'écriture et s\'arrête dès qu\'une répond sur un host. ✅ = flux vivant.</div></div></div>'
+    +'<div class="sh-right"><div class="sh-warn" id="sh-warn"></div>'
+    +'<div class="sh-diag"><div class="sh-diag-h">🔬 Derniers tests<span class="sh-tally" id="sh-tally">HLS 0 · 404 0 · 403 0 · 429 0 · timeout 0 · autre 0</span></div><div class="sh-log" id="sh-log"></div></div>'
+    +'<div id="sh-results" style="flex:1"><div class="sh-empty">Lance <b>🧠 Apprendre</b> pour récupérer les vrais motifs, coche des hosts, puis <b>▶ Scanner</b>.<br>Le diagnostic ci-dessus montre chaque URL testée et son code réponse.</div></div></div></div>'
     +'<div class="sh-set"><span>Proxy</span><input class="sh-p" id="sh-proxy"><span id="sh-note"></span></div>'
     +'</div>';
   document.body.appendChild(ov);
@@ -615,8 +717,9 @@
   document.getElementById('sh-proxy').value=proxyBase;
   if(location.hostname.endsWith('github.io'))document.getElementById('sh-note').innerHTML='<span class="sh-note">⚠ Ouvre generateur.html via teslatv01.vercel.app pour que le proxy fonctionne.</span>';
 
-  fab.onclick=function(){ov.classList.add('open');harvest();};
+  fab.onclick=function(){ov.classList.add('open');harvest();if(!seeds.length)autoLearn();};
   document.getElementById('sh-close').onclick=function(){if(running)stopScan();ov.classList.remove('open');};
+  document.getElementById('sh-learn').onclick=autoLearn;
   document.getElementById('sh-re').onclick=function(){harvest();toast('Détection relancée.','ok');};
   document.getElementById('sh-go').onclick=startScan;
   document.getElementById('sh-stop').onclick=stopScan;
@@ -628,9 +731,16 @@
   document.getElementById('sh-all').onclick=function(){channels.forEach(function(c){c.included=true;});renderChannels();estimate();};
   document.getElementById('sh-none').onclick=function(){channels.forEach(function(c){c.included=false;});renderChannels();estimate();};
   document.getElementById('sh-gistbtn').onclick=function(){loadGist(document.getElementById('sh-gist').value.trim());};
+  document.getElementById('sh-onebtn').onclick=analyzeOne;
+  document.getElementById('sh-basebtn').onclick=function(){
+    var b=document.getElementById('sh-base').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+    if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(b)){toast('Domaine invalide.','err');return;}
+    EDGES.forEach(function(e){var h=e+'.'+b;if(manual.indexOf(h)<0)manual.push(h);});
+    buildHosts();renderHosts();estimate();toast('Edges Redge ajoutés ✔','ok');
+  };
   document.getElementById('sh-addbtn').onclick=function(){
     var v=document.getElementById('sh-newhost').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
-    if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(v)){toast('Host invalide.','err');return;}
+    if(!/^[a-z0-9.{}-]+\.[a-z]{2,}$/i.test(v)){toast('Host invalide.','err');return;}
     if(manual.indexOf(v)<0)manual.push(v);
     document.getElementById('sh-newhost').value='';
     buildHosts();renderHosts();estimate();toast('Host ajouté ✔','ok');
@@ -654,6 +764,7 @@
   document.getElementById('sh-sep2').onchange=function(e){opt.seps['_']=e.target.checked;estimate();};
   document.getElementById('sh-case').onchange=function(e){opt.cases=e.target.value;estimate();};
   document.getElementById('sh-alias').onchange=function(e){opt.aliases=e.target.checked;estimate();};
+  document.getElementById('sh-hd').onchange=function(e){opt.hd=e.target.checked;estimate();};
   document.getElementById('sh-prefix').onchange=function(e){opt.prefixAll=e.target.checked;estimate();};
   document.getElementById('sh-first').onchange=function(e){opt.firstHit=e.target.checked;};
   document.getElementById('sh-addtpl').onclick=function(){
