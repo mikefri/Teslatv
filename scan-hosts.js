@@ -1,5 +1,5 @@
-/* 📡 TeslaTV — Scan par host v5 : test DIRECT depuis ton navigateur (ton IP) avec
-   repli proxy, presets Redge/SFR, motif appris exact, templates génériques coupés
+/* 📡 TeslaTV — Scan par host v5 (corrigé) : test DIRECT depuis ton navigateur (ton IP)
+   avec repli proxy, presets Redge/SFR, motif appris exact, templates génériques coupés
    dès qu'un motif réel existe, diagnostic live par route (direct/proxy). */
 (function(){
   'use strict';
@@ -39,7 +39,7 @@
 'My Cuisine|life|mycuisine','Demain TV|life|demain','Lux TV|life|lux',"Men's Up TV|life|mensup",'Fashion TV|life|fashion','Luxe TV|life|luxe','Moods|life|moods','Stingray Classica|life|stingrayclassica','Stingray Djazz|life|stingraydjazz','Stingray Brava|life|stingraybrava','Qwest TV|life|qwest','Culturebox|life|culturebox','France TV Slash|life|francetvslash,slash','France TV Séries|life|francetvseries','ADN|life|adn','Crunchyroll|life|crunchyroll',
 'France 3 Alpes|regions|france3alpes','France 3 Alsace|regions|france3alsace','France 3 Aquitaine|regions|france3aquitaine','France 3 Auvergne|regions|france3auvergne','France 3 Basse-Normandie|regions|france3bassenormandie','France 3 Bourgogne|regions|france3bourgogne','France 3 Bretagne|regions|france3bretagne','France 3 Centre-Val de Loire|regions|france3centre','France 3 Champagne-Ardenne|regions|france3champagne','France 3 Corse Via Stella|regions|viastella,france3corse',"France 3 Côte d'Azur|regions|france3cotedazur",'France 3 Franche-Comté|regions|france3franchecomte','France 3 Haute-Normandie|regions|france3hautenormandie','France 3 Languedoc-Roussillon|regions|france3languedoc','France 3 Limousin|regions|france3limousin','France 3 Lorraine|regions|france3lorraine','France 3 Midi-Pyrénées|regions|france3midipyrenees','France 3 Nord-Pas-de-Calais|regions|france3nord','France 3 Paris Île-de-France|regions|france3paris','France 3 Pays de la Loire|regions|france3paysdelaloire','France 3 Picardie|regions|france3picardie','France 3 Poitou-Charentes|regions|france3poitou','France 3 Provence-Alpes|regions|france3provence','France 3 Rhône-Alpes|regions|france3rhone','France 3 Nouvelle-Aquitaine|regions|france3nouvelleaquitaine','France 3 Occitanie|regions|france3occitanie','France 3 Grand Est|regions|france3grandest','NoA|regions|noa','Via Occitanie|regions|viaoccitanie','TV7 Bordeaux|regions|tv7bordeaux','Télénantes|regions|telenantes','TV Tours|regions|tvtours','Canal 32|regions|canal32','Tébéo|regions|tebeo','TéléGrenoble|regions|telegrenoble','8 Mont-Blanc|regions|8montblanc','Wéo|regions|weo','Grand Lille TV|regions|grandlille','ViaMirabelle|regions|viamirabelle'
   ];
-  function deacc(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function deacc(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'');}
   function norm(s){return deacc(s).toLowerCase().replace(/\+/g,'plus').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'');}
   function words(s){return deacc(s).toLowerCase().replace(/\+/g,' plus ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);}
   function escReg(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
@@ -238,7 +238,6 @@
     return out;
   }
 
-  /* ---------- apprentissage ---------- */
   function learnTemplates(){
     learned=[];hostPats=[];var seen={},hseen={};
     seeds.forEach(function(s){
@@ -299,22 +298,31 @@
     });
   }
 
-  /* ---------- variantes ---------- */
   function writingsFor(entry,style){
     var out=[],seen={};
     function push(w){if(w&&!seen[w]){seen[w]=1;out.push(w);}}
     function applyCase(b,c){return c==='upper'?b.toUpperCase():b;}
-    if(style){entry.wa.forEach(function(wa){push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);});});}
+    if(style){
+      entry.wa.forEach(function(wa){
+        push(style.prefix+applyCase(wa.join(style.sep),style.cas)+style.suffix);
+      });
+    }
     var seps=Object.keys(opt.seps).filter(function(k){return opt.seps[k];});
     var cases=opt.cases==='both'?['lower','upper']:[opt.cases];
     var arrays=opt.aliases?entry.wa:[entry.wa[0]];
-    arrays.forEach(function(wa){seps.forEach(function(sp){cases.forEach(function(c){push(applyCase(wa.join(sp),c));});});});
+    arrays.forEach(function(wa){
+      seps.forEach(function(sp){
+        cases.forEach(function(c){push(applyCase(wa.join(sp),c));});
+      });
+    });
     if(opt.hd){
-      arrays.forEach(function(wa){seps.forEach(function(sp){
-        var base=wa.join(sp);
-        ['_HD','-hd','HD'].forEach(function(s){push(base.toUpperCase()+s);});
-        ['_hd','-hd','hd'].forEach(function(s){push(base+s);});
-      });});
+      arrays.forEach(function(wa){
+        seps.forEach(function(sp){
+          var base=wa.join(sp);
+          ['_HD','-hd','HD'].forEach(function(s){push(base.toUpperCase()+s);});
+          ['_hd','-hd','hd'].forEach(function(s){push(base+s);});
+        });
+      });
     }
     if(opt.prefixAll&&learned.length&&learned[0].style&&learned[0].style.prefix){
       var pre=learned[0].style.prefix;
@@ -323,7 +331,6 @@
     return out;
   }
 
-  /* ---------- détection ---------- */
   function harvest(extraText,extraSrc){
     var found={},prio={json:4,champ:3,attribut:2,texte:1,gist:5,import:5,app:5};
     function add(u,name,src){
@@ -464,7 +471,6 @@
     document.getElementById('sh-dicocount').textContent=entries.length;
   }
 
-  /* ---------- presets ---------- */
   function ensureTpl(tpl,style){
     if(!templates.some(function(t){return t.tpl===tpl;}))templates.unshift({tpl:tpl,style:style,on:true,learned:true});
     else templates.forEach(function(t){if(t.tpl===tpl)t.on=true;});
@@ -492,7 +498,6 @@
     Array.prototype.forEach.call(document.querySelectorAll('#sh-mode button'),function(x){x.classList.toggle('on',x.getAttribute('data-m')===mode);});
   }
 
-  /* ---------- file ---------- */
   function buildQueue(){
     queue=[];var seen={};
     var sel=hosts.filter(function(h){return h.checked;});
@@ -536,7 +541,6 @@
     return queue.length;
   }
 
-  /* ---------- probe : direct d'abord, repli proxy ---------- */
   function attempt(url,via,ctrl){
     var p=via==='direct'?fetch(url,{cache:'no-store',mode:'cors',signal:ctrl.signal}):fetch(proxyBase+encodeURIComponent(url),{cache:'no-store',signal:ctrl.signal});
     return p.then(function(r){return r.text().then(function(t){return {via:via,status:r.status,txt:t,ok:r.ok};});});
@@ -657,7 +661,6 @@
     g.appendChild(row);
   }
 
-  /* ---------- export ---------- */
   function foundChannels(){
     var ok=results.filter(function(r){return r.ok;});
     var seen={},out=[];
@@ -699,7 +702,6 @@
     });
   }
 
-  /* ---------- lecture ---------- */
   function preview(url,name){
     var ov=document.getElementById('sh-player');
     document.getElementById('sh-ptitle').textContent=name;
@@ -728,7 +730,6 @@
     if(hlsInst){try{hlsInst.destroy();}catch(e){}hlsInst=null;}
   }
 
-  /* ---------- interface ---------- */
   var fab=document.createElement('button');fab.id='sh-fab';
   fab.innerHTML='<span class="sh-radar"></span>Scan par host';
   document.body.appendChild(fab);
