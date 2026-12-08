@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeslaTV · Patch Guide multi-jours</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0a0e17;color:#fff;max-width:860px;margin:0 auto;padding:24px;}
+h1{font-size:1.3rem;color:#00d9ff;}
+p{color:#8b93a7;line-height:1.5;}
+select,button{padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#151b2b;color:#fff;font-size:.95rem;cursor:pointer;}
+button.primary{background:#00d9ff;color:#000;font-weight:700;border:none;}
+button:disabled{opacity:.5;cursor:wait;}
+#log{background:#151b2b;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px;white-space:pre-wrap;font-size:.82rem;min-height:60px;margin-top:16px;}
+.card{background:#151b2b;border:1px solid rgba(0,217,255,.35);border-radius:12px;padding:14px;margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.card b{flex:1;min-width:200px;}
+.ok{color:#4ade80;}.bad{color:#ff3b3b;}
+</style>
+</head>
+<body>
+<h1>🗓️ Patch Guide TV multi-jours</h1>
+<p>Cette page lit ton repo GitHub, applique le patch « grille sur 3–4 jours » et te rend les fichiers complets à ré-uploader. Elle ne modifie rien en ligne.</p>
+<label>Jours affichés :
+<select id="nbDays"><option value="4" selected>4 jours (Auj. + 3)</option><option value="3">3 jours (Auj. + 2)</option></select>
+</label>
+<button class="primary" id="go">⚙️ Générer les fichiers patchés</button>
+<pre id="log">Prêt.</pre>
+<div id="results"></div>
+<script>
+var RAW='https://raw.githubusercontent.com/mikefri/Teslatv/main/';
+var logEl=document.getElementById('log');
+function log(m){logEl.textContent+='\n'+m;}
+function dl(name,text){var b=new Blob([text],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);}
+function cp(text,btn){function ok(){btn.textContent='✅ Copié !';setTimeout(function(){btn.textContent='📋 Copier';},2000);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,function(){fallback();});}else fallback();
+  function fallback(){var t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){alert('Copie impossible, utilise ⬇ Télécharger.');}t.remove();}}
+function card(name,text,before){var d=document.createElement('div');d.className='card';
+  d.innerHTML='<b>📄 '+name+'</b><span style="color:#8b93a7;font-size:.8rem">'+before+' → '+text.length+' octets</span>';
+  var b1=document.createElement('button');b1.textContent='⬇ Télécharger';b1.onclick=function(){dl(name,text);};
+  var b2=document.createElement('button');b2.textContent='📋 Copier';b2.onclick=function(){cp(text,b2);};
+  d.appendChild(b1);d.appendChild(b2);document.getElementById('results').appendChild(d);}
+
+/* ══════════ BLOC A : helpers multi-jours + fetchEPG (inchangé) ══════════ */
+var BLOCK_A=`/* 🗓️ ===== grille multi-jours (Auj. / Demain / J+2 / J+3) ===== */
+var gridDay=0,dayStore={},dayBusy={},dayErr={};
+function dayStartOf(d){var t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+d);return t.getTime();}
+function dayEndOf(d){var t=new Date(dayStartOf(d));t.setDate(t.getDate()+1);return t.getTime();}
+function mergeDay(resp){if(!resp||!resp.channels||!data)return;
+  for(var n in resp.channels){var src=resp.channels[n];if(!src)continue;
+    var dst=data.channels[n];
+    if(!dst){data.channels[n]=src;continue;}
+    if(!dst.epg&&src.epg){dst.epg=src.epg;dst.icon=src.icon;}
+    var m={};(dst.programmes||[]).concat(src.programmes||[]).forEach(function(p){m[p.start]=p;});
+    dst.programmes=Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return a.start-b.start;});
+  }}
+async function fetchDay(d,names){
+  var r=await fetch(API+'?names='+encodeURIComponent(names.join(','))+'&from='+dayStartOf(d)+'&to='+dayEndOf(d));
+  if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function ensureDay(d){
+  if(d===0||!data){render();return;}
+  if(dayStore[d]){mergeDay(dayStore[d]);render();return;}
+  if(dayBusy[d])return;
+  dayBusy[d]=true;render();
+  try{var j=await fetchDay(d,chans.map(function(c){return c.name;}));dayStore[d]=j;mergeDay(j);}
+  catch(e){dayErr[d]=true;toast('⚠️ Guide J+'+d+' : '+e.message);}
+  dayBusy[d]=false;if(isOpen()&&view==='grid')render();}
+async function fetchEPG(names){var key='epg_'+names.join('|').length+'_'+names.slice(0,5).join(',');try{var c=JSON.parse(localStorage.getItem('teslatv_epg')||'null');if(c&&c.ts>Date.now()-TTL&&c.key===key)return c.data;}catch(e){}var r=await fetch(API+'?names='+encodeURIComponent(names.join(',')));if(!r.ok)throw new Error('HTTP '+r.status);var d=await r.json();try{localStorage.setItem('teslatv_epg',JSON.stringify({ts:Date.now(),key:key,data:d}));}catch(e){}return d;}
+`;
+
+/* ══════════ BLOC B : load() ══════════ */
+var BLOCK_B=`async function load(force){el('epgStatus').textContent='Chargement du guide…';
+  try{if(!chans.length||force)chans=await loadChans();
+    if(!chans.length){el('epgStatus').textContent='Aucune chaîne TV trouvée.';return;}
+    if(force){dayStore={};dayErr={};}
+    data=await fetchEPG(chans.map(function(c){return c.name;}));
+    for(var k in dayStore)mergeDay(dayStore[k]);
+    var n=0;chans.forEach(function(c){var d=data.channels[c.name];if(d&&d.programmes&&d.programmes.length)n++;});
+    el('epgStatus').textContent=n+' chaînes avec guide · MàJ '+hhmm(data.updated);render();
+  }catch(e){el('epgStatus').textContent='Erreur guide : '+e.message;}}
+`;
+
+/* ══════════ BLOC C : renderGrid() avec barre des jours ══════════ */
+function makeBlockC(N){return `function renderGrid(){
+  if(gridDay>0&&!dayStore[gridDay]&&!dayBusy[gridDay]&&!dayErr[gridDay]){ensureDay(gridDay);return;}
+  var list=filtered(),n=Date.now(),start,end;
+  if(gridDay===0){start=n-30*60000;end=dayEndOf(0);}else{start=dayStartOf(gridDay);end=dayEndOf(gridDay);}
+  var W=(end-start)/60000*PPM;
+  var days='<div class="epg-days">';
+  for(var d=0;d<${N};d++){
+    var lbl=d===0?'Aujourd’hui':d===1?'Demain':new Date(dayStartOf(d)).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});
+    days+='<button class="epg-day'+(d===gridDay?' active':'')+'" data-day="'+d+'">'+lbl+(dayBusy[d]?' ⏳':'')+'</button>';
+  }
+  days+='<button class="epg-day epg-day-now" data-day="now" title="Revenir à maintenant">⦿ Maintenant</button></div>';
+  var axis='<div class="epg-axis"><div class="epg-ch-spacer"></div><div class="epg-axis-track" style="width:'+W+'px">';
+  for(var t=Math.ceil(start/1800000)*1800000;t<end;t+=1800000){axis+='<span style="left:'+((t-start)/60000*PPM)+'px">'+hhmm(t)+'</span>';}
+  axis+='</div></div>';var rows='',cnt=0;
+  list.forEach(function(c){var d=(data&&data.channels[c.name])||{programmes:[]};
+    rows+='<div class="epg-row"><div class="epg-ch" data-name="'+esc(c.name)+'">'+logoHtml(c,30)+'<span class="epg-ch-name">'+esc(c.name)+'</span></div><div class="epg-track" style="width:'+W+'px">';
+    d.programmes.forEach(function(p){if(p.stop<start||p.start>end)return;cnt++;
+      var l=Math.max(0,(p.start-start)/60000*PPM),w=Math.max(8,(Math.min(p.stop,end)-Math.max(p.start,start))/60000*PPM);
+      var live=p.start<=n&&n<p.stop,cl=findCloud(c.name,p.start),lo=findLocal(c.name,p.start);
+      rows+='<div class="epg-prog'+(live?' live':'')+(cl?' cloud':'')+(lo?' sched':'')+'" data-name="'+esc(c.name)+'" data-pstart="'+p.start+'" style="left:'+l+'px;width:'+w+'px" title="'+esc(p.title)+'"><b>'+hhmm(p.start)+'</b> '+esc(p.title)+(w>60?recBtn(c.name,p.start):'')+'</div>';});
+    rows+='</div></div>';});
+  var html=days;
+  if(!cnt&&gridDay>0){
+    html+='<div class="epg-day-empty">'+(dayBusy[gridDay]?'⏳ Chargement du guide…':(dayErr[gridDay]?'⚠️ Impossible de charger ce jour (réseau).<br>Clique l’onglet ou ↻ pour réessayer.':'📭 Pas de programmes pour ce jour.<br>La source EPG ne couvre pas encore cette date.'))+'</div>';
+  }else{
+    html+='<div class="epg-grid-wrap">'+axis+'<div class="epg-rows">'+rows;
+    if(n>=start&&n<=end)html+='<div class="epg-nowline" style="left:calc(160px + '+((n-start)/60000*PPM)+'px)"></div>';
+    var lim=n+MAX_SPAN;
+    if(lim>=start&&lim<=end)html+='<div class="epg-limitline" style="left:calc(160px + '+((lim-start)/60000*PPM)+'px)"><em>limite cloud 5h30</em></div>';
+    html+='</div></div>';
+  }
+  el('epgBody').innerHTML=html;
+  var dbs=el('epgBody').querySelectorAll('.epg-day');
+  for(var i=0;i<dbs.length;i++)(function(b){b.onclick=function(e){e.stopPropagation();var v=b.getAttribute('data-day');
+    if(v!=='now')dayErr[+v]=false;
+    gridDay=v==='now'?0:+v;ensureDay(gridDay);};})(dbs[i]);
+  var wrap=el('epgBody').querySelector('.epg-grid-wrap');
+  if(wrap)wrap.scrollLeft=gridDay===0?Math.max(0,(n-start)/60000*PPM-120):0;
+}
+`;}
+
+/* ══════════ BLOC D : CSS ══════════ */
+var CSS_BLOCK=`<style>
+/* 🗓️ barre des jours de la grille */
+#epgOverlay .epg-days{display:flex;gap:6px;padding:8px 10px;position:sticky;top:0;z-index:6;background:var(--bg-secondary);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+#epgOverlay .epg-day{padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-primary);color:var(--text-secondary);font-weight:600;font-size:.82rem;cursor:pointer;touch-action:manipulation;}
+#epgOverlay .epg-day.active{background:var(--accent);color:#000;border-color:var(--accent);}
+#epgOverlay .epg-day-now{margin-left:auto;color:var(--accent);}
+#epgOverlay .epg-day-empty{padding:40px 20px;text-align:center;color:var(--text-secondary);font-size:.9rem;line-height:1.6;}
+#epgOverlay .epg-ch,#epgOverlay .epg-ch-spacer{position:sticky;left:0;z-index:3;background:var(--bg-secondary);}
+#epgOverlay .epg-axis{position:sticky;top:0;z-index:4;background:var(--bg-secondary);}
+</style>
+`;
+
+/* ══════════ Patch api/epg.js ══════════ */
+var EPG_OLD='const lo = now - 2*3600e3, hi = now + 26*3600e3;';
+var EPG_NEW=`/* 🗓️ multi-jours : la grille envoie from/to (ms, heure locale du client). Sans from/to : fenêtre now-2h → now+26h (inchangé). */
+let lo = now - 2*3600e3, hi = now + 26*3600e3;
+const qFrom = +req.query.from || 0, qTo = +req.query.to || 0;
+if (qFrom && qTo && qTo > qFrom && qTo - qFrom <= 28*3600e3) { lo = qFrom; hi = qTo; }`;
+
+function count(s,m){return s.split(m).length-1;}
+function syntaxOK(code){try{new Function('(async function(){'+code+'\n})');return true;}catch(e){log('❌ Syntaxe : '+e.message);return false;}}
+
+document.getElementById('go').onclick=async function(){
+  var btn=this;btn.disabled=true;document.getElementById('results').innerHTML='';logEl.textContent='🚀 Démarrage…';
+  try{
+    var N=+document.getElementById('nbDays').value;
+    log('📥 Téléchargement des fichiers depuis GitHub…');
+    var r1=await fetch(RAW+'index.html?t='+Date.now(),{cache:'no-store'});if(!r1.ok)throw new Error('index.html HTTP '+r1.status);
+    var html=await r1.text();
+    var r2=await fetch(RAW+'api/epg.js?t='+Date.now(),{cache:'no-store'});if(!r2.ok)throw new Error('epg.js HTTP '+r2.status);
+    var epg=await r2.text();
+    log('✅ index.html : '+html.length+' octets · epg.js : '+epg.length+' octets');
+
+    /* ---- index.html ---- */
+    if(html.indexOf('grille multi-jours')>=0){log('ℹ️ index.html déjà patché — rien à faire.');}
+    else{
+      var anchors=['async function fetchEPG(names){','async function tune(ch){','async function load(force){','function filtered(){','function renderGrid(){','/* ✅ FIX : statuts cloud enrichis'];
+      var idx=anchors.map(function(a){return html.indexOf(a);});
+      for(var i=0;i<anchors.length;i++){
+        if(idx[i]<0)throw new Error('Ancre introuvable dans index.html : '+anchors[i]);
+        if(count(html,anchors[i])!==1)throw new Error('Ancre en double : '+anchors[i]);
+        if(i>0&&idx[i]<=idx[i-1])throw new Error('Ordre des ancres inattendu : '+anchors[i]);
+      }
+      if(count(html,'</head>')!==1)throw new Error('</head> introuvable ou en double');
+      log('✅ 6 ancres vérifiées');
+      var out=html.slice(0,idx[0])+BLOCK_A+'\n  '+html.slice(idx[1],idx[2])+BLOCK_B+'\n  '+html.slice(idx[3],idx[4])+makeBlockC(N)+'\n  '+html.slice(idx[5]);
+      out=out.replace('</head>',CSS_BLOCK+'</head>');
+      var mi=out.indexOf('grille multi-jours'),s0=out.lastIndexOf('<script',mi),s1=out.indexOf('>',s0),s2=out.indexOf('</script>',mi);
+      if(!syntaxOK(out.slice(s1+1,s2)))throw new Error('Le script du guide ne compile pas — abandon (rien n’est cassé).');
+      log('✅ Syntaxe JS du guide validée · '+N+' jours');
+      card('index.html',out,html.length);
+    }
+
+    /* ---- api/epg.js ---- */
+    if(epg.indexOf('qFrom')>=0){log('ℹ️ epg.js déjà patché — rien à faire.');}
+    else{
+      if(count(epg,EPG_OLD)!==1)throw new Error('Ligne « const lo = now - 2*3600e3… » introuvable dans epg.js');
+      var epgOut=epg.replace(EPG_OLD,EPG_NEW);
+      if(!syntaxOK(epgOut.replace('export default','')))throw new Error('epg.js ne compile pas — abandon.');
+      log('✅ epg.js patché et validé');
+      card('epg.js',epgOut,epg.length);
+    }
+    log('🎉 Terminé. Ré-uploade sur GitHub :');
+    log('   • index.html → à la racine du repo');
+    log('   • epg.js → DANS le dossier api/ (ouvre api/ puis Add file → Upload files)');
+    log('   Puis commit → Vercel redéploie → recharge l’app 2× (service worker).');
+  }catch(e){log('❌ ERREUR : '+e.message);log('Aucun fichier n’a été généré : ton repo est intact. Réessaie ou fais le patch à la main.');}
+  btn.disabled=false;
+};
+</script>
+</body>
+</html>
