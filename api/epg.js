@@ -38,7 +38,10 @@ export default async function handler(req, res) {
     }
     const progs = {};
     const pRe = /<programme start="([^"]+)" stop="([^"]+)" channel="([^"]+)">([\s\S]*?)<\/programme>/g;
-    const lo = now - 2*3600e3, hi = now + 26*3600e3;
+    /* 🗓️ multi-jours : la grille envoie from/to (ms, heure locale du client). Sans from/to : fenêtre now-2h → now+26h (inchangé). */
+let lo = now - 2*3600e3, hi = now + 26*3600e3;
+const qFrom = +req.query.from || 0, qTo = +req.query.to || 0;
+if (qFrom && qTo && qTo > qFrom && qTo - qFrom <= 28*3600e3) { lo = qFrom; hi = qTo; }
     while ((m = pRe.exec(xml))) {
       const ch = m[3]; if (!wanted.has(ch)) continue;
       const start = pdate(m[1]), stop = pdate(m[2]);
