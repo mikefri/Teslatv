@@ -907,13 +907,15 @@ function render() {
 /* ── ZONALIVE ── */
 function zlKey(url) {
     const u = String(url);
-    let m = u.match(/\/live\/([a-z0-9_-]+\/[a-z0-9_-]+)\.m3u8/i);
-    if (m) return m[1];
+    let m = u.match(/\/(live|cartelive)\/([a-z0-9_-]+\/[a-z0-9_-]+)\.m3u8/i);
+    if (m) return m[1].toLowerCase() + '/' + m[2];
     m = u.match(/zonalive\.click\/player\/([a-z0-9_-]+\/[a-z0-9_-]+)/i);
-    return m ? m[1] : null;
+    if (m) return 'live/' + m[1];
+    m = u.match(/cartelive\.club\/player\/([a-z0-9_-]+\/[a-z0-9_-]+)/i);
+    return m ? 'cartelive/' + m[1] : null;
 }
 function zlLoad(key, videoEl, loaderEl, setHls, getIframe, notify, unmute = true, alive = () => true) {
-    const nativeUrl = '/live/' + key + '.m3u8';
+ const nativeUrl = '/' + key + '.m3u8';
     let done = false, played = false;
     const f0 = getIframe(); f0.style.display = 'none'; f0.src = '';
 
@@ -925,7 +927,7 @@ function zlLoad(key, videoEl, loaderEl, setHls, getIframe, notify, unmute = true
         loaderEl.classList.remove('active');
         if (remember) localStorage.setItem('zl_bad', Date.now());
         const f = getIframe();
-        f.src = 'https://zonalive.click/player/' + key;
+        f.src = (key.startsWith('cartelive/') ? 'https://cartelive.club/player/' : 'https://zonalive.click/player/') + key.split('/').slice(1).join('/');
         f.style.display = 'block';
         if (msg) notify(msg);
     };
@@ -998,7 +1000,7 @@ async function checkZlHealth(force) {
         const results = await Promise.all([
             zlProbe('https://zonalive.click/favicon.ico?_=' + Date.now(), { mode: 'no-cors' }, 6000)
                 .then(() => true).catch(() => false),
-            zlProbe('/live/' + key + '.m3u8', {}, 9000)
+            zlProbe('/' + key + '.m3u8', {}, 9000)
                 .then(r => r.ok).catch(() => false)
         ]);
         zlHealth = (results[0] || results[1]) ? 'ok' : 'down';
