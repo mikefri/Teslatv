@@ -1992,6 +1992,98 @@ function cloudStatus(j){
 })();
 </script>
 <script src="cloud-delete.js"></script>
-<script src="replay.js"></script>  
+<script src="replay.js"></script> 
+    <!-- === TeslaTV · créneaux sans diffusion : hachures rouges / masqués === -->
+<style>
+  .tt-noevent{
+    background:repeating-linear-gradient(45deg,
+      rgba(255,77,77,.22) 0 6px,
+      rgba(255,77,77,.05) 6px 12px) !important;
+    border:1px solid rgba(255,77,77,.32) !important;
+    box-shadow:none !important;
+    color:transparent !important;
+  }
+  .tt-noevent *{ color:transparent !important; opacity:0 !important; }
+  .tt-noevent:hover{
+    background:repeating-linear-gradient(45deg,
+      rgba(255,77,77,.36) 0 6px,
+      rgba(255,77,77,.12) 6px 12px) !important;
+  }
+  body.tt-hide-noevent .tt-noevent{ display:none !important; }
+
+  #ttNoevToggle{
+    position:fixed; right:14px; bottom:14px; z-index:9999;
+    display:flex; align-items:center; gap:8px;
+    padding:9px 14px; border-radius:999px;
+    background:rgba(13,20,36,.92); color:#e8eefc;
+    border:1px solid rgba(255,77,77,.45);
+    font:600 12px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    letter-spacing:.2px; cursor:pointer; backdrop-filter:blur(6px);
+    box-shadow:0 6px 20px rgba(0,0,0,.45);
+    transition:transform .15s ease, border-color .15s ease;
+  }
+  #ttNoevToggle:hover{ transform:translateY(-1px); border-color:rgba(255,77,77,.8); }
+  #ttNoevToggle .dot{
+    width:14px; height:14px; border-radius:4px;
+    background:repeating-linear-gradient(45deg,#ff4d4d 0 3px,rgba(255,77,77,.15) 3px 6px);
+  }
+  body.tt-hide-noevent #ttNoevToggle .dot{
+    background:transparent; border:1px dashed rgba(255,77,77,.7);
+  }
+</style>
+<script>
+(function(){
+  'use strict';
+  var KEY='tt_noev_mode';
+  var isNoev=function(t){
+    return t.indexOf('Pas de match ou de diffusion')>-1 ||
+      /vivez en direct les év[èe]nements de canal/i.test(t);
+  };
+  function cellOf(el){
+    while(el && el!==document.body){
+      if(el.style && (el.style.width || el.style.left)) return el;
+      if(el.className && /prog|cell|event|block|slot/i.test(String(el.className))) return el;
+      el=el.parentElement;
+    }
+    return null;
+  }
+  function reconcile(){
+    document.querySelectorAll('.tt-noevent').forEach(function(c){
+      if(!isNoev(c.textContent||'')){ c.classList.remove('tt-noevent'); c.removeAttribute('title'); }
+    });
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), n;
+    while((n=w.nextNode())){
+      if(!isNoev(n.nodeValue||'')) continue;
+      var cell=cellOf(n.parentElement);
+      if(cell && !cell.classList.contains('tt-noevent')){
+        cell.classList.add('tt-noevent');
+        cell.title='Aucun match ou événement en direct sur ce créneau';
+      }
+    }
+  }
+  var raf=0;
+  function schedule(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; reconcile(); }); }
+  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
+
+  var hide=false;
+  try{ hide=localStorage.getItem(KEY)==='hide'; }catch(e){}
+  var btn=document.createElement('button');
+  btn.id='ttNoevToggle'; btn.type='button';
+  btn.innerHTML='<span class="dot"></span><span></span>';
+  function apply(){
+    document.body.classList.toggle('tt-hide-noevent',hide);
+    btn.setAttribute('aria-pressed',String(hide));
+    btn.lastChild.textContent=hide?'Sans prog. : masqués':'Sans prog. : hachures';
+  }
+  btn.addEventListener('click',function(){
+    hide=!hide;
+    try{ localStorage.setItem(KEY,hide?'hide':'hatch'); }catch(e){}
+    apply();
+  });
+  document.body.appendChild(btn);
+  apply();
+  reconcile();
+})();
+</script>
 </body>
 </html>
