@@ -13,13 +13,15 @@ export default async function handler(req, res) {
     if (!m) return 0; const tz = m[7] ? m[7].slice(0,3) + ':' + m[7].slice(3) : 'Z';
     return Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${tz}`); };
   const OV = { automoto:'AutomotoLaChaine.fr', automotolachaine:'AutomotoLaChaine.fr', canalsport:'CANAL+SPORT360.fr' };
-  /* 🚫 Message "pas de diffusion" — modifie le texte ici si tu veux.
-     Aucune fusion : chaque créneau garde ses horaires, seul le texte change. */
+  /* 🚫 Créneaux sans diffusion (Canal+ Live & beIN SPORTS) — aucun regroupement */
   const NOEVENT = 'Pas de match ou de diffusion durant cette période';
-  const isFiller = t => norm(t).startsWith('vivezendirectlesevenementsdecanal');
+  const isFiller = t => {
+    const n = norm(t);
+    return n.startsWith('vivezendirectlesevenementsdecanal') || n.includes('leplusgranddesspectacles');
+  };
   const compact = list => list.map(p => isFiller(p.title)
     ? { ...p, title: NOEVENT,
-        desc: 'Chaîne événementielle : aucun match ou événement en direct sur ce créneau.',
+        desc: 'Aucun match ou événement en direct sur ce créneau.',
         category: '', icon: '' }
     : p);
   const fields = b => ({
@@ -57,7 +59,7 @@ export default async function handler(req, res) {
     }
     const progs = {};
     const pRe = /<programme start="([^"]+)" stop="([^"]+)" channel="([^"]+)">([\s\S]*?)<\/programme>/g;
-    /* 🗓️ multi-jours : la grille envoie from/to (ms, heure locale du client). Sans from/to : fenêtre now-2h → now+26h (inchangé). */
+    /* 🗓️ multi-jours : la grille envoie from/to (ms, heure locale du client). Sans from/to : fenêtre now-2h → now+26h. */
     let lo = now - 2*3600e3, hi = now + 26*3600e3;
     const qFrom = +req.query.from || 0, qTo = +req.query.to || 0;
     if (qFrom && qTo && qTo > qFrom && qTo - qFrom <= 28*3600e3) { lo = qFrom; hi = qTo; }
@@ -68,8 +70,7 @@ export default async function handler(req, res) {
       if (!start || !stop || stop < lo || start > hi) continue;
       (progs[ch] || (progs[ch] = [])).push({ start, stop, ...fields(m[4]) });
     }
-    /* 📡 SOURCE SECONDAIRE : epgshare01 FR1 — contient CANAL+ LIVE 1→19 (absents d'iptv-epg.org).
-       Consultée uniquement pour les chaînes non résolues ou sans programmes. */
+    /* 📡 SOURCE SECONDAIRE : epgshare01 FR1 — CANAL+ LIVE 1→19 (absents d'iptv-epg.org). */
     const resolved2 = {}; const progs2 = {};
     const missing = names.filter(nm => { const h = resolved[nm]; return !h || !(progs[h.id] || []).length; });
     if (missing.length) {
@@ -91,7 +92,6 @@ export default async function handler(req, res) {
             const h2 = idx2[norm(nm)];
             if (h2) { resolved2[nm] = h2; wanted2.add(h2.id); }
           }
-          /* ⚠️ ici les attributs sont dans l'ordre channel/start/stop → lecture tolérante à l'ordre */
           const pRe2 = /<programme\s+([^>]*)>([\s\S]*?)<\/programme>/g;
           while ((m = pRe2.exec(xml2))) {
             const at = {}; for (const a of m[1].matchAll(/([\w-]+)="([^"]*)"/g)) at[a[1]] = a[2];
