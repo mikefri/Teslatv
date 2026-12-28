@@ -1994,6 +1994,7 @@ function cloudStatus(j){
 <script src="cloud-delete.js"></script>
 <script src="replay.js"></script> 
     <!-- === TeslaTV · créneaux sans diffusion : hachures rouges / masqués === -->
+<!-- === TeslaTV · créneaux sans diffusion (Canal+ Live & beIN) : hachures / masqués === -->
 <style>
   .tt-noevent{
     background:repeating-linear-gradient(45deg,
@@ -2037,7 +2038,8 @@ function cloudStatus(j){
   var KEY='tt_noev_mode';
   var isNoev=function(t){
     return t.indexOf('Pas de match ou de diffusion')>-1 ||
-      /vivez en direct les év[èe]nements de canal/i.test(t);
+      /vivez en direct les év[èe]nements de canal/i.test(t) ||
+      /le plus grand des spectacles/i.test(t);
   };
   function cellOf(el){
     while(el && el!==document.body){
