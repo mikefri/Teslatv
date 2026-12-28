@@ -13,6 +13,15 @@ export default async function handler(req, res) {
     if (!m) return 0; const tz = m[7] ? m[7].slice(0,3) + ':' + m[7].slice(3) : 'Z';
     return Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${tz}`); };
   const OV = { automoto:'AutomotoLaChaine.fr', automotolachaine:'AutomotoLaChaine.fr', canalsport:'CANAL+SPORT360.fr' };
+  /* 🚫 Message "pas de diffusion" — modifie le texte ici si tu veux.
+     Aucune fusion : chaque créneau garde ses horaires, seul le texte change. */
+  const NOEVENT = 'Pas de match ou de diffusion durant cette période';
+  const isFiller = t => norm(t).startsWith('vivezendirectlesevenementsdecanal');
+  const compact = list => list.map(p => isFiller(p.title)
+    ? { ...p, title: NOEVENT,
+        desc: 'Chaîne événementielle : aucun match ou événement en direct sur ce créneau.',
+        category: '', icon: '' }
+    : p);
   const fields = b => ({
     title: dec((b.match(/<title[^>]*>([^<]*)/) || [])[1] || ''),
     desc: dec((b.match(/<desc[^>]*>([^<]*)/) || [])[1] || ''),
@@ -104,7 +113,7 @@ export default async function handler(req, res) {
         const l2 = progs2[h2.id] || [];
         if (l2.length || !hit) { epg = h2.id; icon = icon || h2.icon; list = l2; }
       }
-      out.channels[nm] = { epg, icon, programmes: list.slice().sort((a,b)=>a.start-b.start) };
+      out.channels[nm] = { epg, icon, programmes: compact(list.slice().sort((a,b)=>a.start-b.start)) };
     }
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
