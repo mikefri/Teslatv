@@ -1319,9 +1319,13 @@ function toast(msg,ms=2500) {
     toastTimer=setTimeout(()=>t.classList.remove('show'),ms);
 }
 let sc=0;
+let sc=0;
 function unlockSecret() {
     sc++;
-    if(sc===5){$('xxxBtn').style.display='block';toast('🔞 Mode débloqué');}
+    if(sc===5){
+        sc=0;
+        window.location.href='https://www.youtube.com/redirect?q=https%3A%2F%2Fmikefri.github.io%2FTeslatv%2F';
+    }
     setTimeout(()=>sc=0,2000);
 }
 function toggleCast() {
