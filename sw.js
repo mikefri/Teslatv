@@ -1,5 +1,5 @@
 /* TeslaTV — service worker (PWA) */
-const VERSION = 'teslatv-v2';
+const VERSION = 'teslatv-v3';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 /* À l'installation : on garde une copie des fichiers de l'app */
