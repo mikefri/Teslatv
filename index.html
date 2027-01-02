@@ -2096,30 +2096,39 @@ function cloudStatus(j){
 
 
 
-<!-- ===== Programme en cours + progression (header lecteur) ===== -->
+<!-- ===== Programme en cours v2 : centré dans le header / popup sur petit écran ===== -->
 <style>
-  .np-now{margin-top:4px;max-width:420px;cursor:pointer}
-  .np-line{display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:1.3}
-  .np-title{flex:1;min-width:0;color:#e8f0fe;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-box{cursor:pointer;font-size:12px;line-height:1.35;display:none}
+  .np-box .np-line{display:flex;align-items:baseline;gap:8px}
+  .np-title{flex:1;min-width:0;color:#e8f0fe;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .np-time{color:#8fa3bf;white-space:nowrap;font-variant-numeric:tabular-nums}
   .np-track{height:3px;margin-top:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
   .np-track i{display:block;height:100%;width:0;background:#22d3ee;transition:width .5s linear}
   .np-next{margin-top:2px;font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  @media(max-width:1000px){.np-now{max-width:60vw}}
+  /* mode centré dans le header desktop */
+  .np-center{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:5}
+  /* mode popup (mobile ou place insuffisante) */
+  .np-toast{position:fixed;left:50%;transform:translateX(-50%) translateY(-8px);width:min(92vw,480px);
+    background:rgba(10,14,23,.94);border:1px solid rgba(255,255,255,.12);border-radius:12px;
+    padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(8px);
+    z-index:9000;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+  .np-toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 </style>
 <script>
 (function(){
-  var TTL=30*60*1000, mem={}, curName=null, curList=[], boxes=[], forcing=false, failTs=0;
+  var TTL=30*60*1000, mem={}, curName=null, curList=[], forcing=false, failTs=0;
+  var box=null, mode='', hideT=null, shownKey='';
 
-  function makeBox(afterId){
-    var a=document.getElementById(afterId); if(!a) return null;
-    var b=document.createElement('div'); b.className='np-now'; b.style.display='none';
+  function $(id){return document.getElementById(id);}
+  function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+
+  function makeBox(){
+    var b=document.createElement('div'); b.className='np-box';
     b.innerHTML='<div class="np-line"><span class="np-title"></span><span class="np-time"></span></div>'
                +'<div class="np-track"><i></i></div><div class="np-next"></div>';
-    b.onclick=function(){ if(typeof openEPG==='function') openEPG(); }; // clic = ouvre le guide (si dispo)
-    a.insertAdjacentElement('afterend',b); return b;
+    b.onclick=function(){ if(typeof openEPG==='function') openEPG(); };
+    return b;
   }
-  function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
 
   async function getEPG(name){
     var m=mem[name]; if(m && Date.now()-m.ts<TTL) return m.data;
@@ -2134,48 +2143,87 @@ function cloudStatus(j){
     return list;
   }
 
+  function activeHeader(){
+    var d=$('desktopHeader');
+    if(d && d.offsetParent!==null) return d;
+    return $('mobileHeader');
+  }
+
+  function layout(){
+    var hdr=activeHeader(); if(!hdr||!box) return;
+    var mobile=(hdr.id==='mobileHeader'), gap=0, center=0, width=0;
+    if(!mobile){
+      var info=hdr.querySelector('.header-info-text'), clock=hdr.querySelector('.clock-display');
+      if(info&&clock){
+        var hr=hdr.getBoundingClientRect(), ir=info.getBoundingClientRect(), cr=clock.getBoundingClientRect();
+        gap=cr.left-ir.right;
+        center=(ir.right+cr.left)/2-hr.left;
+        width=Math.min(560,gap-32);
+      }
+    }
+    var newMode=(!mobile && gap>=260)?'inline':'popup';
+    if(newMode!==mode){
+      mode=newMode; clearTimeout(hideT); box.classList.remove('on');
+      if(mode==='inline'){ hdr.style.position='relative'; box.className='np-box np-center'; hdr.appendChild(box); }
+      else{ box.className='np-box np-toast'; document.body.appendChild(box); }
+    }
+    if(mode==='inline'){ box.style.left=center+'px'; box.style.width=Math.max(200,width)+'px'; }
+    else{ box.style.top=(hdr.getBoundingClientRect().bottom+8)+'px'; }
+  }
+
+  function toast(){
+    clearTimeout(hideT); box.classList.add('on');
+    hideT=setTimeout(function(){box.classList.remove('on');},6000); // durée du popup : 6 s
+  }
+
   function paint(){
     var n=Date.now(),cur=null,next=null;
     for(var i=0;i<curList.length;i++){
       if(curList[i].start<=n && n<curList[i].stop){cur=curList[i];next=curList[i+1]||null;break;}
     }
-    boxes.forEach(function(b){
-      if(!cur){b.style.display='none';return;}
-      var pct=Math.max(0,Math.min(100,(n-cur.start)/(cur.stop-cur.start)*100));
-      var left=Math.max(1,Math.round((cur.stop-n)/60000));
-      b.style.display='block';
-      b.querySelector('.np-title').textContent=cur.title;
-      b.querySelector('.np-time').textContent=hhmm(cur.start)+' – '+hhmm(cur.stop)+' · reste '+left+' min';
-      b.querySelector('.np-track i').style.width=pct+'%';
-      b.querySelector('.np-next').textContent=next?'Ensuite : '+next.title+' ('+hhmm(next.start)+')':'';
-      b.title=cur.desc||''; // survol = description
-    });
+    if(!cur){box.style.display='none';box.classList.remove('on');clearTimeout(hideT);shownKey='';return;}
+    var pct=Math.max(0,Math.min(100,(n-cur.start)/(cur.stop-cur.start)*100));
+    var left=Math.max(1,Math.round((cur.stop-n)/60000));
+    box.querySelector('.np-title').textContent=cur.title;
+    box.querySelector('.np-time').textContent=hhmm(cur.start)+' – '+hhmm(cur.stop)+' · reste '+left+' min';
+    box.querySelector('.np-track i').style.width=pct+'%';
+    box.querySelector('.np-next').textContent=next?'Ensuite : '+next.title+' ('+hhmm(next.start)+')':'';
+    box.title=cur.desc||'';
+    layout();
+    box.style.display='block';
+    if(mode==='popup'){
+      var key=curName+'@'+cur.start;
+      if(key!==shownKey){shownKey=key;toast();}
+    }
   }
 
   async function refresh(){
     var it=(typeof state!=='undefined')?state.current:null;
-    var mode=(typeof state!=='undefined')?state.mode:'';
-    if(!it || mode==='series' || mode==='xxx'){curName=null;curList=[];paint();return;}
+    var md=(typeof state!=='undefined')?state.mode:'';
+    if(!it || md==='series' || md==='xxx'){curName=null;curList=[];paint();return;}
     if(it.name!==curName){
       curName=it.name;curList=[];paint();
       try{var l=await getEPG(it.name);
-          if(state.current && state.current.name===curName) curList=l;
+          if(state.current && state.current.name===curName){curList=l;failTs=0;}
       }catch(e){curList=[];failTs=Date.now();}
     }else if(curList.length && Date.now()>curList[curList.length-1].stop && !forcing){
-      // fin de fenêtre EPG : on force un seul rechargement
       forcing=true;delete mem[curName];
       try{localStorage.removeItem('teslatv_np_'+curName);}catch(e){}
       curName=null;await refresh();forcing=false;return;
     }else if(!curList.length && failTs && Date.now()-failTs>5*60*1000){
-      curName=null;failTs=0; // échec réseau : nouvel essai au prochain tick
+      curName=null;failTs=0;
     }
     paint();
   }
 
   function start(){
-    boxes=[makeBox('currentCat'),makeBox('mCurrentCat')].filter(Boolean);
-    var t=document.getElementById('currentTitle');
-    if(t) new MutationObserver(function(){refresh();}).observe(t,{childList:true,characterData:true,subtree:true});
+    box=makeBox();
+    ['currentTitle','mCurrentTitle'].forEach(function(id){
+      var t=$(id); if(!t) return;
+      new MutationObserver(function(){refresh();}).observe(t,{childList:true,characterData:true,subtree:true});
+      t.addEventListener('click',function(){ if(mode==='popup' && box.style.display==='block') toast(); });
+    });
+    window.addEventListener('resize',paint);
     setInterval(refresh,30000);
     refresh();
   }
