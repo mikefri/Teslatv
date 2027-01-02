@@ -2090,5 +2090,99 @@ function cloudStatus(j){
   reconcile();
 })();
 </script>
+
+
+
+
+
+
+<!-- ===== Programme en cours + progression (header lecteur) ===== -->
+<style>
+  .np-now{margin-top:4px;max-width:420px;cursor:pointer}
+  .np-line{display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:1.3}
+  .np-title{flex:1;min-width:0;color:#e8f0fe;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-time{color:#8fa3bf;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .np-track{height:3px;margin-top:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
+  .np-track i{display:block;height:100%;width:0;background:#22d3ee;transition:width .5s linear}
+  .np-next{margin-top:2px;font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:1000px){.np-now{max-width:60vw}}
+</style>
+<script>
+(function(){
+  var TTL=30*60*1000, mem={}, curName=null, curList=[], boxes=[], forcing=false, failTs=0;
+
+  function makeBox(afterId){
+    var a=document.getElementById(afterId); if(!a) return null;
+    var b=document.createElement('div'); b.className='np-now'; b.style.display='none';
+    b.innerHTML='<div class="np-line"><span class="np-title"></span><span class="np-time"></span></div>'
+               +'<div class="np-track"><i></i></div><div class="np-next"></div>';
+    b.onclick=function(){ if(typeof openEPG==='function') openEPG(); }; // clic = ouvre le guide (si dispo)
+    a.insertAdjacentElement('afterend',b); return b;
+  }
+  function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+
+  async function getEPG(name){
+    var m=mem[name]; if(m && Date.now()-m.ts<TTL) return m.data;
+    try{var c=JSON.parse(localStorage.getItem('teslatv_np_'+name)||'null');
+        if(c && Date.now()-c.ts<TTL){mem[name]=c;return c.data;}}catch(e){}
+    var r=await fetch('/api/epg?names='+encodeURIComponent(name));
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var j=await r.json();
+    var list=(j.channels && j.channels[name] && j.channels[name].programmes)||[];
+    mem[name]={ts:Date.now(),data:list};
+    try{localStorage.setItem('teslatv_np_'+name,JSON.stringify(mem[name]));}catch(e){}
+    return list;
+  }
+
+  function paint(){
+    var n=Date.now(),cur=null,next=null;
+    for(var i=0;i<curList.length;i++){
+      if(curList[i].start<=n && n<curList[i].stop){cur=curList[i];next=curList[i+1]||null;break;}
+    }
+    boxes.forEach(function(b){
+      if(!cur){b.style.display='none';return;}
+      var pct=Math.max(0,Math.min(100,(n-cur.start)/(cur.stop-cur.start)*100));
+      var left=Math.max(1,Math.round((cur.stop-n)/60000));
+      b.style.display='block';
+      b.querySelector('.np-title').textContent=cur.title;
+      b.querySelector('.np-time').textContent=hhmm(cur.start)+' – '+hhmm(cur.stop)+' · reste '+left+' min';
+      b.querySelector('.np-track i').style.width=pct+'%';
+      b.querySelector('.np-next').textContent=next?'Ensuite : '+next.title+' ('+hhmm(next.start)+')':'';
+      b.title=cur.desc||''; // survol = description
+    });
+  }
+
+  async function refresh(){
+    var it=(typeof state!=='undefined')?state.current:null;
+    var mode=(typeof state!=='undefined')?state.mode:'';
+    if(!it || mode==='series' || mode==='xxx'){curName=null;curList=[];paint();return;}
+    if(it.name!==curName){
+      curName=it.name;curList=[];paint();
+      try{var l=await getEPG(it.name);
+          if(state.current && state.current.name===curName) curList=l;
+      }catch(e){curList=[];failTs=Date.now();}
+    }else if(curList.length && Date.now()>curList[curList.length-1].stop && !forcing){
+      // fin de fenêtre EPG : on force un seul rechargement
+      forcing=true;delete mem[curName];
+      try{localStorage.removeItem('teslatv_np_'+curName);}catch(e){}
+      curName=null;await refresh();forcing=false;return;
+    }else if(!curList.length && failTs && Date.now()-failTs>5*60*1000){
+      curName=null;failTs=0; // échec réseau : nouvel essai au prochain tick
+    }
+    paint();
+  }
+
+  function start(){
+    boxes=[makeBox('currentCat'),makeBox('mCurrentCat')].filter(Boolean);
+    var t=document.getElementById('currentTitle');
+    if(t) new MutationObserver(function(){refresh();}).observe(t,{childList:true,characterData:true,subtree:true});
+    setInterval(refresh,30000);
+    refresh();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+
+    
 </body>
 </html>
